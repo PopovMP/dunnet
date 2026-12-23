@@ -1,0 +1,125 @@
+import { strict as assert } from "node:assert";
+import { test } from "node:test";
+
+import { createGameState, dispatchCommand } from "../src/game.ts";
+import { loadGameState, loadSpeechPreference, saveGameState, saveSpeechPreference } from "../src/persistence.ts";
+import type { PersistenceStorage } from "../src/persistence.ts";
+
+class MemoryStorage implements PersistenceStorage {
+  readonly values = new Map<string, string>();
+
+  getItem(key: string): string | null {
+    return this.values.get(key) ?? null;
+  }
+
+  setItem(key: string, value: string): void {
+    this.values.set(key, value);
+  }
+}
+
+void test("round-trips the complete mutable game state", () => {
+  const storage = new MemoryStorage();
+  const state = dispatchCommand(dispatchCommand(createGameState(), "east").state, "east").state;
+
+  saveGameState(storage, state);
+
+  assert.deepEqual(loadGameState(storage), state);
+});
+
+void test("rejects unsupported save versions without inventing a fallback", () => {
+  const storage = new MemoryStorage();
+  saveGameState(storage, createGameState());
+  storage.setItem(
+    "dunnet.game.v1",
+    JSON.stringify({
+      version: 2,
+      state: createGameState(),
+    }),
+  );
+
+  assert.throws(() => loadGameState(storage), /Unsupported saved-game version/);
+});
+
+void test("rejects malformed saved state and persists the speech preference", () => {
+  const storage = new MemoryStorage();
+  storage.setItem("dunnet.game.v1", "{bad json");
+
+  assert.throws(() => loadGameState(storage), /not valid JSON/);
+
+  saveSpeechPreference(storage, true);
+  assert.equal(loadSpeechPreference(storage), true);
+  saveSpeechPreference(storage, false);
+  assert.equal(loadSpeechPreference(storage), false);
+});
+
+void test("rejects saves with duplicate discoveries or misplaced items", () => {
+  const duplicateRoom = saveWithState(createGameState(), (state) => {
+    state.visitedRooms.push("dead-end");
+  });
+  const nonPortableInventory = saveWithState(createGameState(), (state) => {
+    state.inventory.push("bear");
+    state.roomObjects["bear-hangout"] = [];
+  });
+  const duplicateItem = saveWithState(createGameState(), (state) => {
+    state.inventory.push("food");
+  });
+  const nonPortableDiggable = saveWithState(createGameState(), (state) => {
+    state.inventory = [];
+    state.diggables.fork = ["boulder"];
+  });
+
+  assert.throws(() => loadGameState(duplicateRoom), /visitedRooms must not contain duplicates/);
+  assert.throws(() => loadGameState(nonPortableInventory), /non-portable item/);
+  assert.throws(() => loadGameState(duplicateItem), /same item more than once/);
+  assert.throws(() => loadGameState(nonPortableDiggable), /diggables contains non-portable item/);
+});
+
+void test("rejects saves with inconsistent movement and overloaded inventory", () => {
+  const inconsistentMovement = saveWithState(createGameState(), (state) => {
+    state.previousRoom = "dirt-road";
+  });
+  const overloaded = saveWithState(createGameState(), (state) => {
+    state.inventory.push("food");
+    state.roomObjects["southeast-road"] = [];
+    state.capacity = 1;
+  });
+
+  assert.throws(() => loadGameState(inconsistentMovement), /inconsistent previous movement/);
+  assert.throws(() => loadGameState(overloaded), /exceeds its carrying capacity/);
+});
+
+function saveWithState(
+  state: ReturnType<typeof createGameState>,
+  mutate: (state: MutableGameState) => void,
+): MemoryStorage {
+  const storage = new MemoryStorage();
+  saveGameState(storage, state);
+  const envelope = JSON.parse(storage.values.get("dunnet.game.v1") ?? "") as {
+    version: number;
+    state: MutableGameState;
+  };
+  mutate(envelope.state);
+  storage.setItem("dunnet.game.v1", JSON.stringify(envelope));
+  return storage;
+}
+
+interface MutableGameState {
+  currentRoom: ReturnType<typeof createGameState>["currentRoom"];
+  previousRoom: ReturnType<typeof createGameState>["previousRoom"];
+  lastMovement: ReturnType<typeof createGameState>["lastMovement"];
+  visitedRooms: ReturnType<typeof createGameState>["visitedRooms"][number][];
+  inventory: ReturnType<typeof createGameState>["inventory"][number][];
+  roomObjects: Record<
+    ReturnType<typeof createGameState>["currentRoom"],
+    ReturnType<typeof createGameState>["inventory"][number][]
+  >;
+  diggables: Record<
+    ReturnType<typeof createGameState>["currentRoom"],
+    ReturnType<typeof createGameState>["inventory"][number][] | null
+  >;
+  turn: number;
+  score: number;
+  capacity: number;
+  buildingGateOpen: boolean;
+  lifecycle: "playing" | "dead";
+}

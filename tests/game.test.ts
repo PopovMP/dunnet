@@ -1,0 +1,414 @@
+import { strict as assert } from "node:assert";
+import { test } from "node:test";
+
+import { selectActionPanelActions } from "../src/action-panel.ts";
+import { selectFocusAction } from "../src/focus.ts";
+import { createGameState, createGameView, describeRoom, dispatchCommand, runCommand } from "../src/game.ts";
+import { createCommandNarration, expandSpokenDirections } from "../src/speech.ts";
+import type { CommandResult, GameState } from "../src/game.ts";
+
+void test("creates the opening slice with a persistent lamp inventory", () => {
+  const state = createGameState();
+  const view = createGameView(state);
+
+  assert.equal(state.currentRoom, "dead-end");
+  assert.deepEqual(state.inventory, ["lamp"]);
+  assert.deepEqual(state.roomObjects["dead-end"], ["shovel"]);
+  assert.deepEqual(state.roomObjects["dirt-road"], ["boulder"]);
+  assert.deepEqual(state.roomObjects["southeast-road"], ["food"]);
+  assert.deepEqual(state.roomObjects["bear-hangout"], ["bear"]);
+  assert.equal(view.status.turn, 0);
+  assert.equal(view.status.carriedWeight, 1);
+  assert.match(describeRoom(state), /dead end of a dirt road/i);
+});
+
+void test("moves without mutating the prior state", () => {
+  const state = createGameState();
+  const result = dispatchCommand(state, "east");
+
+  assert.equal(state.currentRoom, "dead-end");
+  assert.equal(result.state.currentRoom, "dirt-road");
+  assert.equal(result.state.previousRoom, "dead-end");
+  assert.equal(result.state.lastMovement, "east");
+  assert.equal(result.state.turn, 1);
+  assert.deepEqual(result.state.visitedRooms, ["dead-end", "dirt-road"]);
+  assert.deepEqual(result.state.inventory, ["lamp"]);
+  assert.equal(result.messages[0], "E/W Dirt road");
+});
+
+void test("supports both roads and diagonal directions from the fork", () => {
+  const northeast = runCommands(createGameState(), "east", "east", "ne", "ne");
+  const southeast = runCommands(createGameState(), "e", "e", "southeast", "se");
+
+  assert.equal(northeast.state.currentRoom, "building-front");
+  assert.equal(southeast.state.currentRoom, "bear-hangout");
+  assert.equal(runCommands(southeast.state, "nw").state.currentRoom, "southeast-road");
+  assert.equal(northeast.state.turn, 4);
+});
+
+void test("rejects an invalid exit without changing rooms", () => {
+  const result = runCommand(createGameState(), "north");
+
+  assert.equal(result.state.currentRoom, "dead-end");
+  assert.equal(result.state.turn, 1);
+  assert.deepEqual(result.messages, ["You can't go that way."]);
+});
+
+void test("projects only discovered locations as a spoiler-free minimap", () => {
+  const startMap = createGameView(createGameState()).mapRows.join("\n");
+  const roadMap = createGameView(dispatchCommand(createGameState(), "east")).mapRows.join("\n");
+  const forkMap = createGameView(runCommands(createGameState(), "east", "east")).mapRows.join("\n");
+  const diagonalMap = createGameView(runCommands(createGameState(), "east", "east", "northeast")).mapRows.join("\n");
+
+  assert.equal(startMap, "@");
+  assert.equal(roadMap, "#...@");
+  assert.equal(forkMap, "#...#...@");
+  assert.doesNotMatch(forkMap, /fork|dirt|building|bear|food|boulder/i);
+  assert.match(diagonalMap, /@/);
+  assert.match(diagonalMap, /\//);
+});
+
+void test("draws the current room, local items, and roads separately from the minimap", () => {
+  const start = createGameView(createGameState());
+  const dirtRoad = createGameView(dispatchCommand(createGameState(), "east"));
+  const atFood = createGameView(runCommands(createGameState(), "east", "east", "southeast"));
+
+  assert.match(start.locationRows.join("\n"), /@ DEAD END/);
+  assert.match(start.locationRows.join("\n"), /\* Shovel/);
+  assert.match(start.locationRows.join("\n"), /\^ Royal palms/);
+  assert.doesNotMatch(start.locationRows.join("\n"), /# Boulder/);
+  assert.match(start.locationRows.join("\n"), /\.{4} E/);
+  assert.doesNotMatch(start.locationRows.join("\n"), /Fork|Building front/);
+  assert.match(dirtRoad.locationRows.join("\n"), /# Boulder/);
+  assert.match(atFood.locationRows.join("\n"), /@ SE\/NW ROAD/);
+  assert.match(atFood.locationRows.join("\n"), /\* Food/);
+  assert.match(atFood.locationRows.join("\n"), /NW/);
+  assert.match(atFood.locationRows.join("\n"), /SE/);
+});
+
+void test("exposes interactive road and item segments derived from actions", () => {
+  const startView = createGameView(createGameState());
+  const eastSegment = findMovementSegment(startView, "east");
+  assert.equal(eastSegment.text, " .... E");
+  assert.equal(eastSegment.action.targetId, "dirt-road");
+  assert.deepEqual(
+    eastSegment.action,
+    startView.actions.find((action) => action.command === "east"),
+  );
+
+  const shovelSegment = findItemSegment(startView, "shovel");
+  assert.deepEqual(
+    shovelSegment.actions,
+    startView.actions.filter((action) => action.category === "object" && action.targetId === "shovel"),
+  );
+  assert.ok(!startView.locationSegments.flat().some((segment) => segment.kind === "item" && segment.itemId === "lamp"));
+
+  const dirtRoadView = createGameView(dispatchCommand(createGameState(), "east"));
+  assert.equal(findMovementSegment(dirtRoadView, "west").text, "W .... ");
+  for (const view of [startView, dirtRoadView]) {
+    assert.deepEqual(
+      view.locationRows,
+      view.locationSegments.map((row) => row.map((segment) => segment.text).join("")),
+    );
+  }
+
+  const gateView = createGameView(runCommands(createGameState(), "east", "east", "ne", "ne"));
+  assert.equal(findMovementSegment(gateView, "in").action.disabledReason, "Requires brass key");
+  assert.ok(startView.locationRows.some((row) => row.trimStart().startsWith(`+${"-".repeat(40)}+`)));
+});
+
+void test("removes map movement and room-item actions from the available actions panel", () => {
+  const view = createGameView(createGameState());
+  const panelActions = selectActionPanelActions(view);
+  const panelCommands = panelActions.map((action) => action.command);
+
+  assert.ok(!panelCommands.includes("east"));
+  assert.ok(!panelCommands.includes("take shovel"));
+  assert.ok(!panelCommands.includes("examine tree"));
+  assert.ok(!panelCommands.includes("shake tree"));
+  assert.ok(panelCommands.includes("examine lamp"));
+  assert.ok(panelCommands.includes("drop lamp"));
+  assert.ok(panelCommands.includes("score"));
+  assert.ok(panelCommands.includes("help"));
+
+  const atGate = createGameView(runCommands(createGameState(), "east", "east", "ne", "ne"));
+  const gatePanel = selectActionPanelActions(atGate);
+  assert.ok(!gatePanel.some((action) => action.command === "in"));
+  assert.ok(!gatePanel.some((action) => action.command === "southwest"));
+  assert.ok(!gatePanel.some((action) => action.command === "examine gate"));
+  assert.ok(gatePanel.some((action) => action.command === "examine lamp"));
+});
+
+void test("derives only useful contextual actions and disabled reasons", () => {
+  const openingActions = createGameView(createGameState()).actions;
+  const atFork = createGameView(runCommands(createGameState(), "east", "east"));
+  const atForkWithShovel = createGameView(runCommands(createGameState(), "take shovel", "east", "east"));
+  const buildingView = createGameView(runCommands(createGameState(), "east", "east", "ne", "ne"));
+
+  assert.ok(openingActions.some((action) => action.command === "examine tree"));
+  assert.ok(openingActions.some((action) => action.command === "shake tree"));
+  assert.ok(openingActions.some((action) => action.command === "take shovel"));
+  assert.ok(openingActions.some((action) => action.command === "drop lamp"));
+  assert.ok(!openingActions.some((action) => action.command === "shake lamp"));
+  assert.ok(!openingActions.some((action) => action.command === "look"));
+  assert.ok(!openingActions.some((action) => action.command === "inventory"));
+  assert.ok(!openingActions.some((action) => action.command === "clear"));
+  assert.ok(!openingActions.some((action) => action.command === "dig"));
+  assert.equal(atFork.actions.find((action) => action.command === "dig")?.disabledReason, "Requires shovel");
+  assert.equal(atForkWithShovel.actions.find((action) => action.command === "dig")?.disabledReason, null);
+  assert.equal(
+    buildingView.actions.find((action) => action.command === "northeast")?.disabledReason,
+    "Requires brass key",
+  );
+});
+
+void test("a clicked action command and typed command produce identical results", () => {
+  const state = createGameState();
+  const eastAction = createGameView(state).actions.find((action) => action.command === "east");
+
+  assert.ok(eastAction);
+  assert.deepEqual(dispatchCommand(state, "east"), dispatchCommand(state, eastAction.command));
+});
+
+void test("creates story-like narration for actions and their output", () => {
+  const state = createGameState();
+  const eastAction = createGameView(state).actions.find((action) => action.command === "east");
+  const dropAction = createGameView(state).actions.find((action) => action.command === "drop lamp");
+  assert.ok(eastAction);
+  assert.ok(dropAction);
+
+  const movement = dispatchCommand(state, eastAction.command);
+  const dropped = dispatchCommand(state, dropAction.command);
+
+  assert.equal(
+    createCommandNarration(eastAction, state, movement),
+    "You head east. You arrive at east west Dirt road. You are on the continuation of a dirt road. There are more trees on both sides of you. The road continues to the east and west.",
+  );
+  assert.equal(createCommandNarration(dropAction, state, dropped), "You drop the lamp. You set it down beside you.");
+});
+
+void test("expands every compass abbreviation for voice-over", () => {
+  assert.equal(
+    expandSpokenDirections("N/S E/W NE/SW NW/SE"),
+    "north south east west northeast southwest northwest southeast",
+  );
+  assert.equal(
+    expandSpokenDirections("N S E W NE SE NW SW"),
+    "north south east west northeast southeast northwest southwest",
+  );
+});
+
+void test("takes and drops portable room items while preserving weight", () => {
+  const atFood = runCommands(createGameState(), "east", "east", "se");
+  const taken = dispatchCommand(atFood.state, "take the food");
+  const dropped = dispatchCommand(taken.state, "drop at food");
+
+  assert.ok(taken.state.inventory.includes("food"));
+  assert.ok(!taken.state.roomObjects["southeast-road"].includes("food"));
+  assert.equal(createGameView(taken).status.carriedWeight, 2);
+  assert.ok(!dropped.state.inventory.includes("food"));
+  assert.ok(dropped.state.roomObjects["southeast-road"].includes("food"));
+});
+
+void test("feed bear removes the food and bear and reveals the key", () => {
+  const withFood = runCommands(createGameState(), "east", "east", "se", "take food", "se");
+  const fed = dispatchCommand(withFood.state, "feed the bear");
+
+  assert.deepEqual(fed.state.inventory, ["lamp"]);
+  assert.ok(!fed.state.roomObjects["bear-hangout"].includes("bear"));
+  assert.ok(!fed.state.roomObjects["bear-hangout"].includes("food"));
+  assert.ok(fed.state.roomObjects["bear-hangout"].includes("key"));
+  assert.match(fed.messages[0] ?? "", /left something behind/i);
+});
+
+void test("the bear passage is dangerous only while the bear is present", () => {
+  const atBear = runCommands(createGameState(), "east", "east", "se", "take food", "se").state;
+  const dangerous = createGameView(atBear).actions.find((action) => action.command === "southeast");
+  const fed = dispatchCommand(atBear, "feed bear");
+  const afterBear = createGameView(fed).actions.find((action) => action.command === "southeast");
+
+  assert.ok(dangerous);
+  assert.equal(dangerous.label, "Southeast (dangerous)");
+  assert.equal(dangerous.disabledReason, null);
+  assert.ok(afterBear);
+  assert.equal(afterBear.disabledReason, "You can't go that way.");
+  assert.deepEqual(dispatchCommand(fed.state, "southeast").messages, ["You can't go that way."]);
+});
+
+void test("the opening puzzle can unlock the building gate through actions", () => {
+  let state = runCommands(
+    createGameState(),
+    "east",
+    "east",
+    "southeast",
+    "take food",
+    "southeast",
+    "feed bear",
+    "take key",
+    "northwest",
+    "northwest",
+    "northeast",
+    "northeast",
+  ).state;
+  const unlock = createGameView(state).actions.find((action) => action.command === "northeast");
+
+  assert.ok(unlock);
+  assert.equal(unlock.disabledReason, null);
+  state = dispatchCommand(state, unlock.command).state;
+
+  assert.equal(state.currentRoom, "building-front");
+  assert.equal(state.buildingGateOpen, true);
+  assert.ok(state.inventory.includes("key"));
+  assert.equal(
+    createGameView(state).actions.find((action) => action.command === "northeast")?.disabledReason,
+    "Beyond the implemented rooms",
+  );
+});
+
+void test("the dead-end shovel makes the fork dig puzzle reachable", () => {
+  const atFork = runCommands(createGameState(), "east", "east");
+  const noShovel = dispatchCommand(atFork.state, "dig");
+  const withShovel = runCommands(createGameState(), "take shovel", "east", "east");
+  const dug = dispatchCommand(withShovel.state, "dig");
+  const dugAgain = dispatchCommand(dug.state, "dig");
+
+  assert.equal(noShovel.messages[0], "You have nothing with which to dig.");
+  assert.ok(withShovel.state.inventory.includes("shovel"));
+  assert.ok(dug.state.roomObjects.fork.includes("cpu"));
+  assert.equal(dug.state.diggables.fork, null);
+  assert.ok(createGameView(withShovel.state).actions.some((action) => action.command === "dig"));
+  assert.ok(!createGameView(dug).actions.some((action) => action.command === "dig"));
+  assert.equal(dugAgain.messages[0], "Digging here reveals nothing.");
+});
+
+void test("shaking coconuts is harmless and is not advertised as dangerous", () => {
+  const state = createGameState();
+  const result = dispatchCommand(state, "shake the coconut");
+
+  assert.equal(result.state.lifecycle, "playing");
+  assert.deepEqual(result.messages, ["You cannot shake that."]);
+  assert.ok(!createGameView(state).actions.some((action) => action.command === "shake coconut"));
+});
+
+void test("taking visible permanent scenery reports that it cannot be moved", () => {
+  const atDirtRoad = dispatchCommand(createGameState(), "east").state;
+  const result = dispatchCommand(atDirtRoad, "take boulder");
+  const elsewhere = dispatchCommand(createGameState(), "take gate");
+
+  assert.deepEqual(result.messages, ["You cannot take that."]);
+  assert.deepEqual(elsewhere.messages, ["You don't see that here."]);
+});
+
+void test("shaking a palm applies the original deadly result and restart resets state", () => {
+  const dead = dispatchCommand(createGameState(), "shake the tree");
+  const blocked = dispatchCommand(dead.state, "east");
+  const restarted = dispatchCommand(dead.state, "restart");
+
+  assert.equal(dead.state.lifecycle, "dead");
+  assert.equal(createGameView(dead).status.dead, true);
+  assert.deepEqual(
+    createGameView(dead).actions.map((action) => action.command),
+    ["restart"],
+  );
+  assert.equal(blocked.state.currentRoom, "dead-end");
+  assert.equal(restarted.state.lifecycle, "playing");
+  assert.deepEqual(restarted.state.inventory, ["lamp"]);
+  assert.equal(restarted.state.currentRoom, "dead-end");
+});
+
+void test("examines visible items and reports the compact inventory", () => {
+  const state = createGameState();
+  const lamp = dispatchCommand(state, "examine lamp");
+  const atDirtRoad = dispatchCommand(lamp.state, "east").state;
+  const boulder = dispatchCommand(atDirtRoad, "x the boulder");
+  const inventory = dispatchCommand(boulder.state, "inventory");
+
+  assert.match(lamp.messages[0] ?? "", /hand-crafted/);
+  assert.match(boulder.messages[0] ?? "", /cannot be moved/i);
+  assert.equal(inventory.messages[0], "Inventory: Lamp (1 lb)");
+  assert.equal(inventory.state.turn, 4);
+});
+
+void test("dangerous actions are ordered safely and include a spoken warning", () => {
+  const atBear = runCommands(createGameState(), "east", "east", "se", "take food", "se");
+  const view = createGameView(atBear.state);
+  const dangerousMove = view.actions.find((action) => action.command === "southeast");
+  const shakeBear = view.actions.find((action) => action.command === "shake bear");
+  const feedBear = view.actions.find((action) => action.command === "feed bear");
+
+  assert.ok(dangerousMove);
+  assert.equal(dangerousMove.spokenAction, "You head southeast. This is dangerous.");
+  assert.ok(shakeBear);
+  assert.equal(shakeBear.spokenAction, "You shake the bear. This is dangerous.");
+  assert.ok(feedBear);
+  assert.ok(view.actions.indexOf(feedBear) < view.actions.indexOf(shakeBear));
+});
+
+void test("focus falls back to the first enabled action after a command disables itself", () => {
+  const atGate = runCommands(
+    createGameState(),
+    "east",
+    "east",
+    "se",
+    "take food",
+    "se",
+    "feed bear",
+    "take key",
+    "nw",
+    "nw",
+    "ne",
+    "ne",
+  ).state;
+  const opened = dispatchCommand(atGate, "northeast");
+  const nextFocus = selectFocusAction(createGameView(opened).actions, "northeast");
+
+  assert.ok(nextFocus);
+  assert.equal(nextFocus.command, "southwest");
+  assert.equal(nextFocus.disabledReason, null);
+});
+
+void test("the building entrance action uses natural speech for the in direction", () => {
+  const buildingView = createGameView(runCommands(createGameState(), "east", "east", "ne", "ne"));
+  const entrance = buildingView.actions.find((action) => action.command === "in");
+
+  assert.ok(entrance);
+  assert.equal(entrance.spokenAction, "You try the key in the gate ahead.");
+  assert.doesNotMatch(entrance.spokenAction, /\bthe in\b/);
+});
+
+void test("clear is represented as a view effect", () => {
+  const result = dispatchCommand(createGameState(), "clear");
+
+  assert.deepEqual(result.effects, [{ type: "clear-messages" }]);
+  assert.deepEqual(createGameView(result).messages, []);
+});
+
+function findMovementSegment(view: ReturnType<typeof createGameView>, command: string) {
+  const segment = view.locationSegments
+    .flat()
+    .find((candidate) => candidate.kind === "movement" && candidate.action.command === command);
+  assert.ok(segment);
+  if (segment.kind !== "movement") {
+    throw new Error(`Expected a movement segment for "${command}".`);
+  }
+  return segment;
+}
+
+function findItemSegment(view: ReturnType<typeof createGameView>, itemId: string) {
+  const segment = view.locationSegments
+    .flat()
+    .find((candidate) => candidate.kind === "item" && candidate.itemId === itemId);
+  assert.ok(segment);
+  if (segment.kind !== "item") {
+    throw new Error(`Expected an item segment for "${itemId}".`);
+  }
+  return segment;
+}
+
+function runCommands(state: GameState, ...commands: string[]): CommandResult {
+  return commands.reduce<CommandResult>((result, command) => dispatchCommand(result.state, command), {
+    state,
+    messages: [],
+    effects: [],
+  });
+}
