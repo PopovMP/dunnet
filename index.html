@@ -24,7 +24,7 @@
         </div>
       </header>
 
-      <article class="game-terminal" aria-label="Dunnet game">
+      <article id="game-terminal" class="game-terminal" aria-label="Dunnet game">
         <header class="status-bar" aria-label="Game status">
           <span>STATUS: <strong id="status-room"></strong></span>
           <span>MODE: <strong id="status-mode"></strong></span>
@@ -44,6 +44,7 @@
           <div id="location-map" class="ascii-map location-art" tabindex="0">
             <pre id="location-rows"></pre>
           </div>
+          <div id="location-legend" class="legend location-legend" aria-label="Interaction legend"></div>
           <p id="location-hint" class="interaction-hint"></p>
           <ul id="blocked-exits" class="blocked-exits" aria-label="Blocked exits"></ul>
           <p id="room-description" class="room-description"></p>
@@ -66,6 +67,7 @@
             <h2 id="inventory-heading">Inventory</h2>
             <span id="capacity"></span>
           </div>
+          <progress id="capacity-progress" class="capacity-progress" max="11" value="0"></progress>
           <ul id="inventory" class="inventory-list"></ul>
         </section>
 

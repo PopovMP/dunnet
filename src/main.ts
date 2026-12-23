@@ -15,6 +15,7 @@ const statusTurn = requireElement("#status-turn");
 const statusScore = requireElement("#status-score");
 const statusProgressElement = requireElement("#status-progress");
 const statusTreasures = requireElement("#status-treasures");
+const gameTerminal = requireElement("#game-terminal");
 const map = requireElement("#map");
 const mapRows = requireElement("#map-rows");
 const locationMap = requireElement("#location-map");
@@ -26,8 +27,10 @@ const roomDescription = requireElement("#room-description");
 const locationHint = requireElement("#location-hint");
 const blockedExits = requireElement("#blocked-exits");
 const legend = requireElement("#legend");
+const locationLegend = requireElement("#location-legend");
 const inventory = requireElement("#inventory");
 const capacity = requireElement("#capacity");
+const capacityProgressElement = requireElement("#capacity-progress");
 const actions = requireElement("#actions");
 const messages = requireElement("#messages");
 const journal = requireElement("#clue-journal");
@@ -42,7 +45,11 @@ if (!(speechToggleElement instanceof HTMLInputElement) || !(restartLink instance
 if (!(statusProgressElement instanceof HTMLProgressElement)) {
   throw new Error("The Dunnet score progress could not be initialized.");
 }
+if (!(capacityProgressElement instanceof HTMLProgressElement)) {
+  throw new Error("The Dunnet capacity progress could not be initialized.");
+}
 const statusProgress = statusProgressElement;
+const capacityProgress = capacityProgressElement;
 
 const speechToggle = speechToggleElement;
 let storage: PersistenceStorage | null = null;
@@ -274,6 +281,7 @@ function render(view: GameView): void {
     `Score progress: ${String(view.status.score)} of ${String(view.status.maximumScore)} points`,
   );
   statusTreasures.textContent = `${String(view.status.treasuresScored)} / ${String(view.status.maximumTreasures)} treasures`;
+  gameTerminal.dataset["atmosphere"] = view.atmosphere;
 
   mapRegion.textContent = view.activeRegion;
   renderMinimap(view);
@@ -314,14 +322,20 @@ function renderBlockedExits(view: GameView): void {
 }
 
 function renderLegend(view: GameView): void {
-  const entries = view.legend.map((entry) => {
+  renderLegendEntries(view.legend, legend);
+  renderLegendEntries(view.locationLegend, locationLegend);
+}
+
+function renderLegendEntries(entries: GameView["legend"], target: HTMLElement): void {
+  const items = entries.map((entry) => {
     const item = document.createElement("span");
+    item.dataset["legendId"] = entry.id;
     const glyph = document.createElement("b");
     glyph.textContent = entry.glyph;
     item.append(glyph, document.createTextNode(` ${entry.label}`));
     return item;
   });
-  legend.replaceChildren(...entries);
+  target.replaceChildren(...items);
 }
 
 function renderMinimap(view: GameView): void {
@@ -451,6 +465,12 @@ function closeLocationTooltip(anchor?: HTMLElement): void {
 
 function renderInventory(view: GameView): void {
   capacity.textContent = `Capacity: ${String(view.status.carriedWeight)} / ${String(view.status.capacity)} lb`;
+  capacityProgress.max = view.status.capacity;
+  capacityProgress.value = view.status.carriedWeight;
+  capacityProgress.setAttribute(
+    "aria-label",
+    `Inventory capacity: ${String(view.status.carriedWeight)} of ${String(view.status.capacity)} pounds`,
+  );
 
   if (view.inventory.length === 0) {
     const empty = document.createElement("li");
@@ -462,19 +482,34 @@ function renderInventory(view: GameView): void {
 
   const entries = view.inventory.map((item) => {
     const entry = document.createElement("li");
+    entry.className = `inventory-entry item-category-${item.category}`;
     const name = document.createElement("span");
+    const category = document.createElement("small");
     const weight = document.createElement("small");
-    const contents = document.createElement("small");
+    const contents = document.createElement("span");
     name.textContent = `${item.glyph} ${item.name}`;
+    category.className = "inventory-category";
+    category.textContent = `${item.categoryGlyph} ${item.categoryLabel}`;
     weight.textContent = `[${String(item.weight)} lb]`;
-    contents.textContent =
-      item.contents.length === 0 ? "" : `[Contains: ${item.contents.map((content) => content.name).join(", ")}]`;
+    contents.className = "inventory-contents";
+    if (item.contents.length > 0) {
+      const contentsLabel = document.createElement("strong");
+      contentsLabel.textContent = "Contains";
+      contents.append(
+        contentsLabel,
+        ...item.contents.map((content) => {
+          const contentEntry = document.createElement("small");
+          contentEntry.textContent = `${content.glyph} ${content.name}`;
+          return contentEntry;
+        }),
+      );
+    }
 
     if (item.actions.length === 0) {
       const staticEntry = document.createElement("span");
-      staticEntry.className = "inventory-item-static";
-      staticEntry.append(name, weight);
-      if (contents.textContent.length > 0) {
+      staticEntry.className = `inventory-item-static item-category-${item.category}`;
+      staticEntry.append(name, category, weight);
+      if (item.contents.length > 0) {
         staticEntry.append(contents);
       }
       entry.append(staticEntry);
@@ -483,13 +518,16 @@ function renderInventory(view: GameView): void {
 
     const button = document.createElement("button");
     button.type = "button";
-    button.className = "inventory-item-button";
+    button.className = `inventory-item-button item-category-${item.category}`;
     button.dataset["itemId"] = item.id;
     button.setAttribute("aria-haspopup", "menu");
     button.setAttribute("aria-expanded", "false");
-    button.setAttribute("aria-label", `${item.name}, ${String(item.weight)} lb. Choose an action.`);
-    button.append(name, weight);
-    if (contents.textContent.length > 0) {
+    button.setAttribute(
+      "aria-label",
+      `${item.name}, ${item.categoryLabel}, ${String(item.weight)} lb. Choose an action.`,
+    );
+    button.append(name, category, weight);
+    if (item.contents.length > 0) {
       button.append(contents);
     }
     button.addEventListener("click", () => {
@@ -721,13 +759,14 @@ function renderLocation(view: GameView): void {
       } else if (segment.kind === "movement") {
         const button = document.createElement("button");
         button.className = "map-token movement-token";
+        button.dataset["exitState"] = segment.action.disabledReason === null ? "available" : "blocked";
         button.textContent = segment.text;
         setupActionButton(button, segment.action, segment.action.label);
         attachLocationPreview(button, segment.preview);
         line.append(button);
       } else {
         const button = document.createElement("button");
-        button.className = "map-token item-token";
+        button.className = `map-token item-token item-category-${segment.category}`;
         button.textContent = segment.text;
         button.dataset["itemId"] = segment.itemId;
         button.setAttribute("aria-haspopup", "menu");

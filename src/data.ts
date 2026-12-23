@@ -5,10 +5,11 @@ import ftpCommands from "./data/commands/ftp.json" with { type: "json" };
 import dosCommands from "./data/commands/dos.json" with { type: "json" };
 import unixCommands from "./data/commands/unix.json" with { type: "json" };
 import symbols from "./data/ui-symbols.json" with { type: "json" };
+import uiClassification from "./data/ui-classification.json" with { type: "json" };
 import initialState from "./data/world/initial-state.json" with { type: "json" };
 import items from "./data/world/items.json" with { type: "json" };
 import rooms from "./data/world/rooms.json" with { type: "json" };
-import type { ClueId, Direction, ItemId, RoomId } from "./types.ts";
+import type { ClueId, Direction, ExitState, ItemCategory, ItemId, RegionAtmosphere, RoomId } from "./types.ts";
 
 export interface RoomDefinition {
   readonly id: RoomId;
@@ -38,12 +39,31 @@ export interface ItemDefinition {
   readonly unixFile: string | null;
   readonly aliases: readonly string[];
   readonly examination: string;
+  readonly category: ItemCategory;
 }
 
 export interface SymbolDefinition {
   readonly id: string;
   readonly glyph: string;
   readonly label: string;
+}
+
+export interface ItemCategoryDefinition {
+  readonly id: ItemCategory;
+  readonly glyph: string;
+  readonly label: string;
+  readonly itemIds: readonly ItemId[];
+}
+
+export interface ExitStateDefinition {
+  readonly id: ExitState;
+  readonly glyph: string;
+  readonly label: string;
+}
+
+export interface RegionAtmosphereDefinition {
+  readonly id: RegionAtmosphere;
+  readonly regions: readonly string[];
 }
 
 export interface ModeCommandDefinition {
@@ -267,10 +287,39 @@ const clueIds = new Set<string>([
   "classroom-rule",
   "endgame-name",
 ]);
+const itemCategoryIds = new Set<string>(["treasure", "tool", "container", "clue", "hazard", "scenery"]);
+const regionAtmosphereIds = new Set<string>(["outdoors", "building", "cave", "town", "museum", "endgame"]);
+const exitStateIds = new Set<string>(["available", "blocked"]);
 
+export const itemCategoryDefinitions = expectArray(
+  uiClassification.itemCategories,
+  "ui-classification.itemCategories",
+).map((category, index) => parseItemCategory(category, index));
+const itemCategoryByItemId = new Map(
+  itemCategoryDefinitions.flatMap((category) => category.itemIds.map((itemId) => [itemId, category] as const)),
+);
 export const roomDefinitions = rooms.map((room, index) => parseRoom(room, index));
-export const itemDefinitions = items.map((item, index) => parseItem(item, index));
+export const itemDefinitions = items.map((item, index) => {
+  const parsed = parseItem(item, index);
+  const category = itemCategoryByItemId.get(parsed.id);
+  if (category === undefined) {
+    throw new Error(`Item "${parsed.id}" is missing a UI category.`);
+  }
+  return { ...parsed, category: category.id };
+});
 export const symbolDefinitions = symbols.map((symbol, index) => parseSymbol(symbol, index));
+export const exitStateDefinitions = expectArray(uiClassification.exitStates, "ui-classification.exitStates").map(
+  (state, index) => parseExitState(state, index),
+);
+export const regionAtmosphereDefinitions = expectArray(
+  uiClassification.regionAtmospheres,
+  "ui-classification.regionAtmospheres",
+).map((atmosphere, index) => parseRegionAtmosphere(atmosphere, index));
+export const regionAtmosphereByRegion = new Map(
+  regionAtmosphereDefinitions.flatMap((atmosphere) =>
+    atmosphere.regions.map((region) => [region, atmosphere.id] as const),
+  ),
+);
 export const gameMessages = messages;
 export const questionDefinitions = questions.map((question, index) => parseQuestion(question, index));
 export const clueDefinitions = clues.map((clue, index) => parseClue(clue, index));
@@ -356,6 +405,18 @@ function validateResources(): void {
     "endgame question",
   );
   assertUnique(
+    itemCategoryDefinitions.map((category) => category.id),
+    "item category",
+  );
+  assertUnique(
+    exitStateDefinitions.map((state) => state.id),
+    "exit state",
+  );
+  assertUnique(
+    regionAtmosphereDefinitions.map((atmosphere) => atmosphere.id),
+    "region atmosphere",
+  );
+  assertUnique(
     clueDefinitions.map((clue) => clue.id),
     "clue",
   );
@@ -387,12 +448,34 @@ function validateResources(): void {
     "symbol",
   );
   assertCompleteIds(
+    itemCategoryDefinitions.map((category) => category.id),
+    itemCategoryIds,
+    "item category",
+  );
+  assertCompleteIds(
+    exitStateDefinitions.map((state) => state.id),
+    exitStateIds,
+    "exit state",
+  );
+  assertCompleteIds(
+    regionAtmosphereDefinitions.map((atmosphere) => atmosphere.id),
+    regionAtmosphereIds,
+    "region atmosphere",
+  );
+  assertCompleteIds(
     clueDefinitions.map((clue) => clue.id),
     clueIds,
     "clue",
   );
 
   const itemDefinitionsById = new Map(itemDefinitions.map((item) => [item.id, item]));
+  const categorizedItemIds = itemCategoryDefinitions.flatMap((category) => category.itemIds);
+  assertUnique(categorizedItemIds, "item category assignment");
+  assertCompleteIds(categorizedItemIds, itemIds, "categorized item");
+  const themedRegions = regionAtmosphereDefinitions.flatMap((atmosphere) => atmosphere.regions);
+  assertUnique(themedRegions, "region atmosphere assignment");
+  const roomRegions = new Set(roomDefinitions.map((room) => room.region));
+  assertCompleteIds(themedRegions, roomRegions, "themed region");
   const layoutPositions = new Set<string>();
   for (const room of roomDefinitions) {
     if (!roomIds.has(room.id)) {
@@ -593,7 +676,7 @@ function parseRoom(value: unknown, index: number): RoomDefinition {
   };
 }
 
-function parseItem(value: unknown, index: number): ItemDefinition {
+function parseItem(value: unknown, index: number): Omit<ItemDefinition, "category"> {
   const path = `items[${String(index)}]`;
   const item = expectRecord(value, path);
 
@@ -611,6 +694,52 @@ function parseItem(value: unknown, index: number): ItemDefinition {
       expectString(alias, `${path}.aliases[${String(aliasIndex)}]`),
     ),
     examination: expectString(item["examination"], `${path}.examination`),
+  };
+}
+
+function parseItemCategory(value: unknown, index: number): ItemCategoryDefinition {
+  const path = `ui-classification.itemCategories[${String(index)}]`;
+  const category = expectRecord(value, path);
+  const id = expectString(category["id"], `${path}.id`);
+  if (!itemCategoryIds.has(id)) {
+    throw new Error(`${path}.id references an unknown item category.`);
+  }
+  return {
+    id: id as ItemCategory,
+    glyph: expectString(category["glyph"], `${path}.glyph`),
+    label: expectString(category["label"], `${path}.label`),
+    itemIds: expectArray(category["itemIds"], `${path}.itemIds`).map((itemId, itemIndex) =>
+      expectItemId(itemId, `${path}.itemIds[${String(itemIndex)}]`),
+    ),
+  };
+}
+
+function parseExitState(value: unknown, index: number): ExitStateDefinition {
+  const path = `ui-classification.exitStates[${String(index)}]`;
+  const state = expectRecord(value, path);
+  const id = expectString(state["id"], `${path}.id`);
+  if (!exitStateIds.has(id)) {
+    throw new Error(`${path}.id references an unknown exit state.`);
+  }
+  return {
+    id: id as ExitState,
+    glyph: expectString(state["glyph"], `${path}.glyph`),
+    label: expectString(state["label"], `${path}.label`),
+  };
+}
+
+function parseRegionAtmosphere(value: unknown, index: number): RegionAtmosphereDefinition {
+  const path = `ui-classification.regionAtmospheres[${String(index)}]`;
+  const atmosphere = expectRecord(value, path);
+  const id = expectString(atmosphere["id"], `${path}.id`);
+  if (!regionAtmosphereIds.has(id)) {
+    throw new Error(`${path}.id references an unknown region atmosphere.`);
+  }
+  return {
+    id: id as RegionAtmosphere,
+    regions: expectArray(atmosphere["regions"], `${path}.regions`).map((region, regionIndex) =>
+      expectString(region, `${path}.regions[${String(regionIndex)}]`),
+    ),
   };
 }
 

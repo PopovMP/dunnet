@@ -427,6 +427,91 @@
     { id: "connection", glyph: ". / \\", label: "discovered connection" },
   ];
 
+  // src/data/ui-classification.json
+  var ui_classification_default = {
+    itemCategories: [
+      {
+        id: "treasure",
+        glyph: "$",
+        label: "treasure",
+        itemIds: [
+          "diamond",
+          "gold",
+          "silver",
+          "platinum",
+          "emerald",
+          "coins",
+          "egg",
+          "ruby",
+          "amethyst",
+          "mona",
+          "bill",
+        ],
+      },
+      {
+        id: "tool",
+        glyph: "*",
+        label: "tool or supply",
+        itemIds: [
+          "shovel",
+          "lamp",
+          "cpu",
+          "food",
+          "key",
+          "rms",
+          "weight",
+          "life-preserver",
+          "axe",
+          "floppy",
+          "computer",
+          "dial",
+          "ladder",
+          "button",
+          "pc",
+          "bus",
+          "switch",
+          "train",
+        ],
+      },
+      {
+        id: "container",
+        glyph: "J",
+        label: "container",
+        itemIds: ["jar", "urinal", "chute", "box", "mail", "tanks", "disposal"],
+      },
+      {
+        id: "clue",
+        glyph: "?",
+        label: "clue",
+        itemIds: ["paper", "license", "towel", "bone", "bins", "painting", "blackboard", "gate"],
+      },
+      {
+        id: "hazard",
+        glyph: "!",
+        label: "hazard",
+        itemIds: ["nitric", "glycerine", "coconuts", "bear", "protoplasm", "lake", "urine", "cliff"],
+      },
+      {
+        id: "scenery",
+        glyph: "=",
+        label: "scenery",
+        itemIds: ["boulder", "trees", "soft-ground", "bed", "pipes", "cable", "skeleton", "fish"],
+      },
+    ],
+    exitStates: [
+      { id: "available", glyph: "E/W", label: "available road" },
+      { id: "blocked", glyph: "!E/W", label: "blocked road" },
+    ],
+    regionAtmospheres: [
+      { id: "outdoors", regions: ["Scoring", "Opening roads", "Health Club and Lake", "Cave Entrance"] },
+      { id: "building", regions: ["Old Building", "Remote Computer", "PC Preparation"] },
+      { id: "cave", regions: ["Maze", "Upper Cave", "Containers", "Lower Cave", "Colored Cave", "Deep Cave"] },
+      { id: "town", regions: ["Town"] },
+      { id: "museum", regions: ["Museum", "Subway"] },
+      { id: "endgame", regions: ["Endgame Approach", "Endgame"] },
+    ],
+  };
+
   // src/data/world/initial-state.json
   var initial_state_default = {
     currentRoom: "dead-end",
@@ -3571,9 +3656,36 @@
     "classroom-rule",
     "endgame-name",
   ]);
+  var itemCategoryIds = /* @__PURE__ */ new Set(["treasure", "tool", "container", "clue", "hazard", "scenery"]);
+  var regionAtmosphereIds = /* @__PURE__ */ new Set(["outdoors", "building", "cave", "town", "museum", "endgame"]);
+  var exitStateIds = /* @__PURE__ */ new Set(["available", "blocked"]);
+  var itemCategoryDefinitions = expectArray(
+    ui_classification_default.itemCategories,
+    "ui-classification.itemCategories",
+  ).map((category, index) => parseItemCategory(category, index));
+  var itemCategoryByItemId = new Map(
+    itemCategoryDefinitions.flatMap((category) => category.itemIds.map((itemId) => [itemId, category])),
+  );
   var roomDefinitions = rooms_default.map((room, index) => parseRoom(room, index));
-  var itemDefinitions = items_default.map((item, index) => parseItem(item, index));
+  var itemDefinitions = items_default.map((item, index) => {
+    const parsed = parseItem(item, index);
+    const category = itemCategoryByItemId.get(parsed.id);
+    if (category === void 0) {
+      throw new Error(`Item "${parsed.id}" is missing a UI category.`);
+    }
+    return { ...parsed, category: category.id };
+  });
   var symbolDefinitions = ui_symbols_default.map((symbol, index) => parseSymbol(symbol, index));
+  var exitStateDefinitions = expectArray(ui_classification_default.exitStates, "ui-classification.exitStates").map(
+    (state2, index) => parseExitState(state2, index),
+  );
+  var regionAtmosphereDefinitions = expectArray(
+    ui_classification_default.regionAtmospheres,
+    "ui-classification.regionAtmospheres",
+  ).map((atmosphere, index) => parseRegionAtmosphere(atmosphere, index));
+  var regionAtmosphereByRegion = new Map(
+    regionAtmosphereDefinitions.flatMap((atmosphere) => atmosphere.regions.map((region) => [region, atmosphere.id])),
+  );
   var gameMessages = messages_default;
   var questionDefinitions = questions_default.map((question, index) => parseQuestion(question, index));
   var clueDefinitions = clues_default.map((clue, index) => parseClue(clue, index));
@@ -3621,6 +3733,18 @@
       "endgame question",
     );
     assertUnique(
+      itemCategoryDefinitions.map((category) => category.id),
+      "item category",
+    );
+    assertUnique(
+      exitStateDefinitions.map((state2) => state2.id),
+      "exit state",
+    );
+    assertUnique(
+      regionAtmosphereDefinitions.map((atmosphere) => atmosphere.id),
+      "region atmosphere",
+    );
+    assertUnique(
       clueDefinitions.map((clue) => clue.id),
       "clue",
     );
@@ -3652,11 +3776,33 @@
       "symbol",
     );
     assertCompleteIds(
+      itemCategoryDefinitions.map((category) => category.id),
+      itemCategoryIds,
+      "item category",
+    );
+    assertCompleteIds(
+      exitStateDefinitions.map((state2) => state2.id),
+      exitStateIds,
+      "exit state",
+    );
+    assertCompleteIds(
+      regionAtmosphereDefinitions.map((atmosphere) => atmosphere.id),
+      regionAtmosphereIds,
+      "region atmosphere",
+    );
+    assertCompleteIds(
       clueDefinitions.map((clue) => clue.id),
       clueIds,
       "clue",
     );
     const itemDefinitionsById = new Map(itemDefinitions.map((item) => [item.id, item]));
+    const categorizedItemIds = itemCategoryDefinitions.flatMap((category) => category.itemIds);
+    assertUnique(categorizedItemIds, "item category assignment");
+    assertCompleteIds(categorizedItemIds, itemIds, "categorized item");
+    const themedRegions = regionAtmosphereDefinitions.flatMap((atmosphere) => atmosphere.regions);
+    assertUnique(themedRegions, "region atmosphere assignment");
+    const roomRegions = new Set(roomDefinitions.map((room) => room.region));
+    assertCompleteIds(themedRegions, roomRegions, "themed region");
     const layoutPositions = /* @__PURE__ */ new Set();
     for (const room of roomDefinitions) {
       if (!roomIds.has(room.id)) {
@@ -3862,6 +4008,49 @@
         expectString(alias, `${path}.aliases[${String(aliasIndex)}]`),
       ),
       examination: expectString(item["examination"], `${path}.examination`),
+    };
+  }
+  function parseItemCategory(value, index) {
+    const path = `ui-classification.itemCategories[${String(index)}]`;
+    const category = expectRecord(value, path);
+    const id = expectString(category["id"], `${path}.id`);
+    if (!itemCategoryIds.has(id)) {
+      throw new Error(`${path}.id references an unknown item category.`);
+    }
+    return {
+      id,
+      glyph: expectString(category["glyph"], `${path}.glyph`),
+      label: expectString(category["label"], `${path}.label`),
+      itemIds: expectArray(category["itemIds"], `${path}.itemIds`).map((itemId, itemIndex) =>
+        expectItemId(itemId, `${path}.itemIds[${String(itemIndex)}]`),
+      ),
+    };
+  }
+  function parseExitState(value, index) {
+    const path = `ui-classification.exitStates[${String(index)}]`;
+    const state2 = expectRecord(value, path);
+    const id = expectString(state2["id"], `${path}.id`);
+    if (!exitStateIds.has(id)) {
+      throw new Error(`${path}.id references an unknown exit state.`);
+    }
+    return {
+      id,
+      glyph: expectString(state2["glyph"], `${path}.glyph`),
+      label: expectString(state2["label"], `${path}.label`),
+    };
+  }
+  function parseRegionAtmosphere(value, index) {
+    const path = `ui-classification.regionAtmospheres[${String(index)}]`;
+    const atmosphere = expectRecord(value, path);
+    const id = expectString(atmosphere["id"], `${path}.id`);
+    if (!regionAtmosphereIds.has(id)) {
+      throw new Error(`${path}.id references an unknown region atmosphere.`);
+    }
+    return {
+      id,
+      regions: expectArray(atmosphere["regions"], `${path}.regions`).map((region, regionIndex) =>
+        expectString(region, `${path}.regions[${String(regionIndex)}]`),
+      ),
     };
   }
   function parseSymbol(value, index) {
@@ -4589,6 +4778,10 @@
     const locationSegments = createLocationSegments(state2, actions2);
     const locationRows2 = locationSegments.map((row) => row.map((segment) => segment.text).join(""));
     const minimap = createMinimap(state2, locationRows2);
+    const atmosphere = regionAtmosphereByRegion.get(room.region);
+    if (atmosphere === void 0) {
+      throw new Error(`Region "${room.region}" is missing an atmosphere.`);
+    }
     const blockedExits2 = actions2.flatMap((action) =>
       action.category === "movement" && action.disabledReason !== null
         ? [{ label: action.label, reason: action.disabledReason }]
@@ -4604,13 +4797,18 @@
         description: describeRoom(state2),
       },
       activeRegion: room.region,
+      atmosphere,
       locationHint: gameMessages.locationHint,
       blockedExits: blockedExits2,
       locationRows: locationRows2,
       locationSegments,
       mapRows: minimap.rows,
       mapMarkers: minimap.markers,
-      legend: symbolDefinitions.map(({ glyph, label }) => ({ glyph, label })),
+      legend: symbolDefinitions.map(({ id, glyph, label }) => ({ id, glyph, label })),
+      locationLegend: [
+        ...exitStateDefinitions.map(({ id, glyph, label }) => ({ id, glyph, label })),
+        ...itemCategoryDefinitions.map(({ id, glyph, label }) => ({ id, glyph, label })),
+      ],
       inventory: state2.inventory.map((itemId) => {
         const item = getItem(itemId);
         return {
@@ -4618,6 +4816,9 @@
           glyph: item.glyph,
           name: item.name,
           weight: item.weight,
+          category: item.category,
+          categoryGlyph: getItemCategory(item.category).glyph,
+          categoryLabel: getItemCategory(item.category).label,
           contents:
             item.id === "jar"
               ? state2.jarContents.map((itemId2) => {
@@ -6818,7 +7019,7 @@
     return { kind: "text", text };
   }
   function itemSegment(text, itemId, name, actions2) {
-    return { kind: "item", text, itemId, name, actions: actions2 };
+    return { kind: "item", text, itemId, name, actions: actions2, category: getItem(itemId).category };
   }
   function trimTrailingSpaces(row) {
     const trimmed = [...row];
@@ -7242,6 +7443,13 @@ ${fogPreviewArtRows.join("\n")}`,
       return `Step ${prompt.field === "username" ? "1" : "2"} of 2`;
     }
     return "Password choice";
+  }
+  function getItemCategory(category) {
+    const definition = itemCategoryDefinitions.find((candidate) => candidate.id === category);
+    if (definition === void 0) {
+      throw new Error(`Unknown item category "${category}".`);
+    }
+    return definition;
   }
 
   // src/action-panel.ts
@@ -7881,6 +8089,7 @@ ${fogPreviewArtRows.join("\n")}`,
   var statusScore = requireElement("#status-score");
   var statusProgressElement = requireElement("#status-progress");
   var statusTreasures = requireElement("#status-treasures");
+  var gameTerminal = requireElement("#game-terminal");
   var map = requireElement("#map");
   var mapRows = requireElement("#map-rows");
   var locationMap = requireElement("#location-map");
@@ -7892,8 +8101,10 @@ ${fogPreviewArtRows.join("\n")}`,
   var locationHint = requireElement("#location-hint");
   var blockedExits = requireElement("#blocked-exits");
   var legend = requireElement("#legend");
+  var locationLegend = requireElement("#location-legend");
   var inventory = requireElement("#inventory");
   var capacity = requireElement("#capacity");
+  var capacityProgressElement = requireElement("#capacity-progress");
   var actions = requireElement("#actions");
   var messages = requireElement("#messages");
   var journal = requireElement("#clue-journal");
@@ -7907,7 +8118,11 @@ ${fogPreviewArtRows.join("\n")}`,
   if (!(statusProgressElement instanceof HTMLProgressElement)) {
     throw new Error("The Dunnet score progress could not be initialized.");
   }
+  if (!(capacityProgressElement instanceof HTMLProgressElement)) {
+    throw new Error("The Dunnet capacity progress could not be initialized.");
+  }
   var statusProgress = statusProgressElement;
+  var capacityProgress = capacityProgressElement;
   var speechToggle = speechToggleElement;
   var storage = null;
   var state = createFreshGameState();
@@ -8117,6 +8332,7 @@ ${fogPreviewArtRows.join("\n")}`,
       `Score progress: ${String(view.status.score)} of ${String(view.status.maximumScore)} points`,
     );
     statusTreasures.textContent = `${String(view.status.treasuresScored)} / ${String(view.status.maximumTreasures)} treasures`;
+    gameTerminal.dataset["atmosphere"] = view.atmosphere;
     mapRegion.textContent = view.activeRegion;
     renderMinimap(view);
     locationName.textContent = view.currentRoom.name;
@@ -8156,14 +8372,19 @@ ${fogPreviewArtRows.join("\n")}`,
     blockedExits.toggleAttribute("hidden", entries.length === 0);
   }
   function renderLegend(view) {
-    const entries = view.legend.map((entry) => {
+    renderLegendEntries(view.legend, legend);
+    renderLegendEntries(view.locationLegend, locationLegend);
+  }
+  function renderLegendEntries(entries, target) {
+    const items = entries.map((entry) => {
       const item = document.createElement("span");
+      item.dataset["legendId"] = entry.id;
       const glyph = document.createElement("b");
       glyph.textContent = entry.glyph;
       item.append(glyph, document.createTextNode(` ${entry.label}`));
       return item;
     });
-    legend.replaceChildren(...entries);
+    target.replaceChildren(...items);
   }
   function renderMinimap(view) {
     closeLocationTooltip();
@@ -8281,6 +8502,12 @@ ${fogPreviewArtRows.join("\n")}`,
   }
   function renderInventory(view) {
     capacity.textContent = `Capacity: ${String(view.status.carriedWeight)} / ${String(view.status.capacity)} lb`;
+    capacityProgress.max = view.status.capacity;
+    capacityProgress.value = view.status.carriedWeight;
+    capacityProgress.setAttribute(
+      "aria-label",
+      `Inventory capacity: ${String(view.status.carriedWeight)} of ${String(view.status.capacity)} pounds`,
+    );
     if (view.inventory.length === 0) {
       const empty = document.createElement("li");
       empty.className = "empty-inventory";
@@ -8290,18 +8517,33 @@ ${fogPreviewArtRows.join("\n")}`,
     }
     const entries = view.inventory.map((item) => {
       const entry = document.createElement("li");
+      entry.className = `inventory-entry item-category-${item.category}`;
       const name = document.createElement("span");
+      const category = document.createElement("small");
       const weight = document.createElement("small");
-      const contents = document.createElement("small");
+      const contents = document.createElement("span");
       name.textContent = `${item.glyph} ${item.name}`;
+      category.className = "inventory-category";
+      category.textContent = `${item.categoryGlyph} ${item.categoryLabel}`;
       weight.textContent = `[${String(item.weight)} lb]`;
-      contents.textContent =
-        item.contents.length === 0 ? "" : `[Contains: ${item.contents.map((content) => content.name).join(", ")}]`;
+      contents.className = "inventory-contents";
+      if (item.contents.length > 0) {
+        const contentsLabel = document.createElement("strong");
+        contentsLabel.textContent = "Contains";
+        contents.append(
+          contentsLabel,
+          ...item.contents.map((content) => {
+            const contentEntry = document.createElement("small");
+            contentEntry.textContent = `${content.glyph} ${content.name}`;
+            return contentEntry;
+          }),
+        );
+      }
       if (item.actions.length === 0) {
         const staticEntry = document.createElement("span");
-        staticEntry.className = "inventory-item-static";
-        staticEntry.append(name, weight);
-        if (contents.textContent.length > 0) {
+        staticEntry.className = `inventory-item-static item-category-${item.category}`;
+        staticEntry.append(name, category, weight);
+        if (item.contents.length > 0) {
           staticEntry.append(contents);
         }
         entry.append(staticEntry);
@@ -8309,13 +8551,16 @@ ${fogPreviewArtRows.join("\n")}`,
       }
       const button = document.createElement("button");
       button.type = "button";
-      button.className = "inventory-item-button";
+      button.className = `inventory-item-button item-category-${item.category}`;
       button.dataset["itemId"] = item.id;
       button.setAttribute("aria-haspopup", "menu");
       button.setAttribute("aria-expanded", "false");
-      button.setAttribute("aria-label", `${item.name}, ${String(item.weight)} lb. Choose an action.`);
-      button.append(name, weight);
-      if (contents.textContent.length > 0) {
+      button.setAttribute(
+        "aria-label",
+        `${item.name}, ${item.categoryLabel}, ${String(item.weight)} lb. Choose an action.`,
+      );
+      button.append(name, category, weight);
+      if (item.contents.length > 0) {
         button.append(contents);
       }
       button.addEventListener("click", () => {
@@ -8524,13 +8769,14 @@ ${fogPreviewArtRows.join("\n")}`,
         } else if (segment.kind === "movement") {
           const button = document.createElement("button");
           button.className = "map-token movement-token";
+          button.dataset["exitState"] = segment.action.disabledReason === null ? "available" : "blocked";
           button.textContent = segment.text;
           setupActionButton(button, segment.action, segment.action.label);
           attachLocationPreview(button, segment.preview);
           line.append(button);
         } else {
           const button = document.createElement("button");
-          button.className = "map-token item-token";
+          button.className = `map-token item-token item-category-${segment.category}`;
           button.textContent = segment.text;
           button.dataset["itemId"] = segment.itemId;
           button.setAttribute("aria-haspopup", "menu");

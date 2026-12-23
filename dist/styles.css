@@ -155,11 +155,29 @@ button[aria-disabled="true"]:focus-visible {
   cursor: not-allowed;
 }
 .game-terminal {
+  --atmosphere-color: 119 212 151;
   overflow: hidden;
-  border: 1px solid #31503c;
+  border: 1px solid rgb(var(--atmosphere-color) / 35%);
   border-radius: 0.45rem;
   background: rgb(3 8 5 / 94%);
-  box-shadow: 0 1.5rem 5rem rgb(0 0 0 / 45%);
+  box-shadow:
+    0 0 4rem rgb(var(--atmosphere-color) / 8%),
+    0 1.5rem 5rem rgb(0 0 0 / 45%);
+}
+.game-terminal[data-atmosphere="building"] {
+  --atmosphere-color: 150 171 188;
+}
+.game-terminal[data-atmosphere="cave"] {
+  --atmosphere-color: 117 132 118;
+}
+.game-terminal[data-atmosphere="town"] {
+  --atmosphere-color: 201 158 91;
+}
+.game-terminal[data-atmosphere="museum"] {
+  --atmosphere-color: 104 164 177;
+}
+.game-terminal[data-atmosphere="endgame"] {
+  --atmosphere-color: 188 137 222;
 }
 .status-bar {
   display: grid;
@@ -225,7 +243,7 @@ button[aria-disabled="true"]:focus-visible {
   overflow-x: auto;
   padding: 1rem 0.25rem;
   background:
-    linear-gradient(rgb(17 32 23 / 60%), rgb(9 18 12 / 60%)),
+    linear-gradient(rgb(var(--atmosphere-color, 119 212 151) / 8%), rgb(9 18 12 / 72%)),
     repeating-linear-gradient(90deg, transparent 0 4px, rgb(255 255 255 / 1%) 4px 5px);
   scrollbar-color: #375947 #0b130f;
 }
@@ -334,6 +352,41 @@ button[aria-disabled="true"]:focus-visible {
   cursor: not-allowed;
   text-decoration: line-through dotted;
 }
+.movement-token[data-exit-state="available"] {
+  color: #f4d37f;
+}
+.movement-token[data-exit-state="blocked"] {
+  color: #91a097;
+  text-decoration-style: dotted;
+}
+.item-category-treasure {
+  --item-category-color: #f4d37f;
+  --item-category-tint: 244 211 127;
+}
+.item-category-tool {
+  --item-category-color: #9cd9af;
+  --item-category-tint: 156 217 175;
+}
+.item-category-container {
+  --item-category-color: #8fc6d9;
+  --item-category-tint: 143 198 217;
+}
+.item-category-clue {
+  --item-category-color: #d4ace7;
+  --item-category-tint: 212 172 231;
+}
+.item-category-hazard {
+  --item-category-color: #ef8e78;
+  --item-category-tint: 239 142 120;
+}
+.item-category-scenery {
+  --item-category-color: #aab6ad;
+  --item-category-tint: 170 182 173;
+}
+.map-token.item-token[class*="item-category-"] {
+  color: var(--item-category-color);
+  text-decoration-color: rgb(var(--item-category-tint) / 78%);
+}
 .item-action-menu {
   position: fixed;
   z-index: 100;
@@ -380,6 +433,35 @@ button[aria-disabled="true"]:focus-visible {
   color: #f4d37f;
   font-weight: 700;
 }
+.location-legend {
+  border-block: 1px solid #243b2d;
+  padding: 0.55rem 0;
+}
+[data-legend-id="available"] b {
+  color: #f4d37f;
+}
+[data-legend-id="blocked"] b {
+  color: #91a097;
+  text-decoration: line-through;
+}
+[data-legend-id="treasure"] b {
+  color: #f4d37f;
+}
+[data-legend-id="tool"] b {
+  color: #9cd9af;
+}
+[data-legend-id="container"] b {
+  color: #8fc6d9;
+}
+[data-legend-id="clue"] b {
+  color: #d4ace7;
+}
+[data-legend-id="hazard"] b {
+  color: #ef8e78;
+}
+[data-legend-id="scenery"] b {
+  color: #aab6ad;
+}
 .room-description {
   margin: 0;
   color: #b8c5bc;
@@ -418,9 +500,25 @@ button[aria-disabled="true"]:focus-visible {
 .inventory-list li {
   display: flex;
 }
+.capacity-progress {
+  display: block;
+  width: 100%;
+  height: 0.45rem;
+  margin: -0.25rem 0 0.75rem;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0.2rem;
+  accent-color: #77d497;
+  background: #16251b;
+}
+.inventory-entry {
+  border-left: 2px solid rgb(var(--item-category-tint, 119 212 151) / 72%);
+}
 .inventory-item-button,
 .inventory-item-static {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 0.6rem;
   border: 1px solid #2e4838;
   padding: 0.55rem 0.7rem;
@@ -442,6 +540,31 @@ button[aria-disabled="true"]:focus-visible {
 }
 .inventory-list small {
   color: #9aaca0;
+}
+.inventory-category {
+  color: var(--item-category-color) !important;
+  font-size: 0.64rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.inventory-contents {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  padding-top: 0.15rem;
+  color: #a9c2b0;
+  font-size: 0.68rem;
+}
+.inventory-contents strong {
+  color: #d8eadc;
+  font-weight: 700;
+}
+.inventory-contents small {
+  border: 1px solid #2e4838;
+  border-radius: 0.15rem;
+  padding: 0.05rem 0.3rem;
+  background: #071009;
 }
 .empty-inventory {
   color: #93a198;

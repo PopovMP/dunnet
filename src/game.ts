@@ -1,10 +1,13 @@
 import {
   clueDefinitions,
+  exitStateDefinitions,
   gameMessages,
   initialGameState,
+  itemCategoryDefinitions,
   itemsByAlias,
   itemsById,
   questionDefinitions,
+  regionAtmosphereByRegion,
   roomDefinitions,
   roomsById,
   symbolDefinitions,
@@ -16,6 +19,7 @@ import type {
   Direction,
   GameState,
   GameView,
+  ItemCategory,
   ItemId,
   LocationItemSegment,
   LocationPreview,
@@ -595,6 +599,10 @@ export function createGameView(stateOrResult: GameState | CommandResult, message
   const locationSegments = createLocationSegments(state, actions);
   const locationRows = locationSegments.map((row) => row.map((segment) => segment.text).join(""));
   const minimap = createMinimap(state, locationRows);
+  const atmosphere = regionAtmosphereByRegion.get(room.region);
+  if (atmosphere === undefined) {
+    throw new Error(`Region "${room.region}" is missing an atmosphere.`);
+  }
   const blockedExits = actions.flatMap((action) =>
     action.category === "movement" && action.disabledReason !== null
       ? [{ label: action.label, reason: action.disabledReason }]
@@ -611,13 +619,18 @@ export function createGameView(stateOrResult: GameState | CommandResult, message
       description: describeRoom(state),
     },
     activeRegion: room.region,
+    atmosphere,
     locationHint: gameMessages.locationHint,
     blockedExits,
     locationRows,
     locationSegments,
     mapRows: minimap.rows,
     mapMarkers: minimap.markers,
-    legend: symbolDefinitions.map(({ glyph, label }) => ({ glyph, label })),
+    legend: symbolDefinitions.map(({ id, glyph, label }) => ({ id, glyph, label })),
+    locationLegend: [
+      ...exitStateDefinitions.map(({ id, glyph, label }) => ({ id, glyph, label })),
+      ...itemCategoryDefinitions.map(({ id, glyph, label }) => ({ id, glyph, label })),
+    ],
     inventory: state.inventory.map((itemId) => {
       const item = getItem(itemId);
       return {
@@ -625,6 +638,9 @@ export function createGameView(stateOrResult: GameState | CommandResult, message
         glyph: item.glyph,
         name: item.name,
         weight: item.weight,
+        category: item.category,
+        categoryGlyph: getItemCategory(item.category).glyph,
+        categoryLabel: getItemCategory(item.category).label,
         contents:
           item.id === "jar"
             ? state.jarContents.map((itemId) => {
@@ -2915,7 +2931,7 @@ function textSegment(text: string): LocationSegment {
 }
 
 function itemSegment(text: string, itemId: ItemId, name: string, actions: readonly ViewAction[]): LocationItemSegment {
-  return { kind: "item", text, itemId, name, actions };
+  return { kind: "item", text, itemId, name, actions, category: getItem(itemId).category };
 }
 
 function trimTrailingSpaces(row: LocationRow): LocationRow {
@@ -3408,4 +3424,12 @@ function promptProgress(state: GameState): string {
     return `Step ${prompt.field === "username" ? "1" : "2"} of 2`;
   }
   return "Password choice";
+}
+
+function getItemCategory(category: ItemCategory): (typeof itemCategoryDefinitions)[number] {
+  const definition = itemCategoryDefinitions.find((candidate) => candidate.id === category);
+  if (definition === undefined) {
+    throw new Error(`Unknown item category "${category}".`);
+  }
+  return definition;
 }

@@ -1,0 +1,83 @@
+{
+  "itemCategories": [
+    {
+      "id": "treasure",
+      "glyph": "$",
+      "label": "treasure",
+      "itemIds": [
+        "diamond",
+        "gold",
+        "silver",
+        "platinum",
+        "emerald",
+        "coins",
+        "egg",
+        "ruby",
+        "amethyst",
+        "mona",
+        "bill"
+      ]
+    },
+    {
+      "id": "tool",
+      "glyph": "*",
+      "label": "tool or supply",
+      "itemIds": [
+        "shovel",
+        "lamp",
+        "cpu",
+        "food",
+        "key",
+        "rms",
+        "weight",
+        "life-preserver",
+        "axe",
+        "floppy",
+        "computer",
+        "dial",
+        "ladder",
+        "button",
+        "pc",
+        "bus",
+        "switch",
+        "train"
+      ]
+    },
+    {
+      "id": "container",
+      "glyph": "J",
+      "label": "container",
+      "itemIds": ["jar", "urinal", "chute", "box", "mail", "tanks", "disposal"]
+    },
+    {
+      "id": "clue",
+      "glyph": "?",
+      "label": "clue",
+      "itemIds": ["paper", "license", "towel", "bone", "bins", "painting", "blackboard", "gate"]
+    },
+    {
+      "id": "hazard",
+      "glyph": "!",
+      "label": "hazard",
+      "itemIds": ["nitric", "glycerine", "coconuts", "bear", "protoplasm", "lake", "urine", "cliff"]
+    },
+    {
+      "id": "scenery",
+      "glyph": "=",
+      "label": "scenery",
+      "itemIds": ["boulder", "trees", "soft-ground", "bed", "pipes", "cable", "skeleton", "fish"]
+    }
+  ],
+  "exitStates": [
+    { "id": "available", "glyph": "E/W", "label": "available road" },
+    { "id": "blocked", "glyph": "!E/W", "label": "blocked road" }
+  ],
+  "regionAtmospheres": [
+    { "id": "outdoors", "regions": ["Scoring", "Opening roads", "Health Club and Lake", "Cave Entrance"] },
+    { "id": "building", "regions": ["Old Building", "Remote Computer", "PC Preparation"] },
+    { "id": "cave", "regions": ["Maze", "Upper Cave", "Containers", "Lower Cave", "Colored Cave", "Deep Cave"] },
+    { "id": "town", "regions": ["Town"] },
+    { "id": "museum", "regions": ["Museum", "Subway"] },
+    { "id": "endgame", "regions": ["Endgame Approach", "Endgame"] }
+  ]
+}

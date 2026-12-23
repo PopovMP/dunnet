@@ -178,6 +178,9 @@ export type ItemId =
   | "train"
   | "disposal"
   | "gate";
+export type ItemCategory = "treasure" | "tool" | "container" | "clue" | "hazard" | "scenery";
+export type RegionAtmosphere = "outdoors" | "building" | "cave" | "town" | "museum" | "endgame";
+export type ExitState = "available" | "blocked";
 export type ClueId =
   | "pokey-name"
   | "mailroom-names"
@@ -278,6 +281,7 @@ export interface CommandResult {
 }
 
 export interface LegendEntry {
+  readonly id: string;
   readonly glyph: string;
   readonly label: string;
 }
@@ -287,6 +291,9 @@ export interface InventoryEntry {
   readonly glyph: string;
   readonly name: string;
   readonly weight: number;
+  readonly category: ItemCategory;
+  readonly categoryGlyph: string;
+  readonly categoryLabel: string;
   readonly contents: readonly {
     readonly id: ItemId;
     readonly glyph: string;
@@ -332,6 +339,7 @@ export interface LocationItemSegment {
   readonly itemId: ItemId;
   readonly name: string;
   readonly actions: readonly ViewAction[];
+  readonly category: ItemCategory;
 }
 
 export type LocationSegment = LocationTextSegment | LocationMovementSegment | LocationItemSegment;
@@ -353,6 +361,7 @@ export interface GameView {
     readonly description: string;
   };
   readonly activeRegion: string;
+  readonly atmosphere: RegionAtmosphere;
   readonly locationHint: string;
   readonly blockedExits: readonly {
     readonly label: string;
@@ -363,6 +372,7 @@ export interface GameView {
   readonly mapRows: readonly string[];
   readonly mapMarkers: readonly MapMarker[];
   readonly legend: readonly LegendEntry[];
+  readonly locationLegend: readonly LegendEntry[];
   readonly inventory: readonly InventoryEntry[];
   readonly actions: readonly ViewAction[];
   readonly journal: readonly {

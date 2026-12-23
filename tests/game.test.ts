@@ -246,6 +246,41 @@ void test("draws the current room, local items, and roads separately from the mi
   assert.match(atFood.locationRows.join("\n"), /SE/);
 });
 
+void test("projects data-driven item categories, interaction legends, and atmosphere", () => {
+  const view = createGameView(createGameState());
+  const shovel = findItemSegment(view, "shovel");
+  const coconut = findItemSegment(view, "coconuts");
+  const lamp = view.inventory.find((item) => item.id === "lamp");
+
+  assert.equal(view.atmosphere, "outdoors");
+  assert.equal(shovel.category, "tool");
+  assert.equal(coconut.category, "hazard");
+  assert.equal(lamp?.category, "tool");
+  assert.ok(view.locationLegend.some((entry) => entry.id === "available"));
+  assert.ok(view.locationLegend.some((entry) => entry.id === "blocked"));
+  assert.ok(view.locationLegend.some((entry) => entry.id === "treasure"));
+});
+
+void test("inventory entries preserve category and nested container details", () => {
+  const state = createGameState();
+  const view = createGameView({
+    ...state,
+    inventory: ["jar", "diamond"],
+    jarContents: ["nitric"],
+  });
+  const jar = view.inventory.find((item) => item.id === "jar");
+  const diamond = view.inventory.find((item) => item.id === "diamond");
+
+  assert.ok(jar);
+  assert.ok(diamond);
+  assert.equal(jar.category, "container");
+  assert.deepEqual(
+    jar.contents.map((item) => item.name),
+    ["Nitric acid"],
+  );
+  assert.equal(diamond.category, "treasure");
+});
+
 void test("exposes interactive road and item segments derived from actions", () => {
   const startView = createGameView(createGameState());
   const eastSegment = findMovementSegment(startView, "east");
