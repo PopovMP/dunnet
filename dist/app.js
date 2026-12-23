@@ -8197,14 +8197,14 @@ ${fogPreviewArtRows.join("\n")}`,
     if (button === null || isActionDisabled(button)) {
       return;
     }
-    dispatchFromButton(button);
+    dispatchFromButton(button, event.detail > 0);
   });
   locationRows.addEventListener("click", (event) => {
     const button = resolveActionButton(event.target);
     if (button === null || button.dataset["itemId"] !== void 0 || isActionDisabled(button)) {
       return;
     }
-    dispatchFromButton(button);
+    dispatchFromButton(button, event.detail > 0);
   });
   document.addEventListener("click", (event) => {
     if (openItemMenu === null) {
@@ -8262,7 +8262,7 @@ ${fogPreviewArtRows.join("\n")}`,
     },
     true,
   );
-  function dispatch(command, spokenAction) {
+  function dispatch(command, spokenAction, pointerActivated = false) {
     const previousState = state;
     const action = createGameView(state).actions.find((viewAction) => viewAction.command === command);
     const result2 = dispatchCommand(state, command);
@@ -8303,7 +8303,7 @@ ${fogPreviewArtRows.join("\n")}`,
     ];
     const matchingButton = enabledButtons.find((button) => button.dataset["command"] === focusAction?.command);
     if (matchingButton !== void 0) {
-      matchingButton.focus();
+      focusAfterAction(matchingButton, pointerActivated);
       return;
     }
     const targetId = focusAction?.targetId;
@@ -8314,7 +8314,13 @@ ${fogPreviewArtRows.join("\n")}`,
             ...Array.from(locationRows.querySelectorAll("button[data-item-id]")),
             ...Array.from(inventory.querySelectorAll("button[data-item-id]")),
           ].find((button) => button.dataset["itemId"] === targetId);
-    (itemButton ?? enabledButtons[0])?.focus();
+    focusAfterAction(itemButton ?? enabledButtons[0], pointerActivated);
+  }
+  function focusAfterAction(element, pointerActivated) {
+    element?.focus();
+    if (pointerActivated) {
+      closeLocationTooltip();
+    }
   }
   function render(view) {
     statusRoom.textContent = view.status.won
@@ -8805,11 +8811,11 @@ ${fogPreviewArtRows.join("\n")}`,
       `${accessibleName}. Command: ${action.command}${action.disabledReason === null ? "" : `. ${action.disabledReason}`}`,
     );
   }
-  function dispatchFromButton(button) {
+  function dispatchFromButton(button, pointerActivated) {
     const command = button.dataset["command"];
     const spokenAction = button.dataset["spokenAction"];
     if (command !== void 0 && spokenAction !== void 0) {
-      dispatch(command, spokenAction);
+      dispatch(command, spokenAction, pointerActivated);
     }
   }
   function openItemMenuFor(anchor, item) {
@@ -8840,12 +8846,12 @@ ${fogPreviewArtRows.join("\n")}`,
         reason.textContent = action.disabledReason;
         button.append(reason);
       }
-      button.addEventListener("click", () => {
+      button.addEventListener("click", (event) => {
         if (action.disabledReason !== null) {
           return;
         }
         closeItemMenu();
-        dispatch(action.command, action.spokenAction);
+        dispatch(action.command, action.spokenAction, event.detail > 0);
       });
       menu.append(button);
     }

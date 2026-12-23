@@ -138,7 +138,7 @@ actions.addEventListener("click", (event) => {
     return;
   }
 
-  dispatchFromButton(button);
+  dispatchFromButton(button, event.detail > 0);
 });
 
 locationRows.addEventListener("click", (event) => {
@@ -147,7 +147,7 @@ locationRows.addEventListener("click", (event) => {
     return;
   }
 
-  dispatchFromButton(button);
+  dispatchFromButton(button, event.detail > 0);
 });
 
 document.addEventListener("click", (event) => {
@@ -209,7 +209,7 @@ document.addEventListener(
   true,
 );
 
-function dispatch(command: string, spokenAction: string): void {
+function dispatch(command: string, spokenAction: string, pointerActivated = false): void {
   const previousState = state;
   const action = createGameView(state).actions.find((viewAction) => viewAction.command === command);
   const result = dispatchCommand(state, command);
@@ -251,7 +251,7 @@ function dispatch(command: string, spokenAction: string): void {
   ];
   const matchingButton = enabledButtons.find((button) => button.dataset["command"] === focusAction?.command);
   if (matchingButton !== undefined) {
-    matchingButton.focus();
+    focusAfterAction(matchingButton, pointerActivated);
     return;
   }
   const targetId = focusAction?.targetId;
@@ -262,7 +262,14 @@ function dispatch(command: string, spokenAction: string): void {
           ...Array.from(locationRows.querySelectorAll<HTMLButtonElement>("button[data-item-id]")),
           ...Array.from(inventory.querySelectorAll<HTMLButtonElement>("button[data-item-id]")),
         ].find((button) => button.dataset["itemId"] === targetId);
-  (itemButton ?? enabledButtons[0])?.focus();
+  focusAfterAction(itemButton ?? enabledButtons[0], pointerActivated);
+}
+
+function focusAfterAction(element: HTMLElement | undefined, pointerActivated: boolean): void {
+  element?.focus();
+  if (pointerActivated) {
+    closeLocationTooltip();
+  }
 }
 
 function render(view: GameView): void {
@@ -799,11 +806,14 @@ function setupActionButton(button: HTMLButtonElement, action: ViewAction, access
   );
 }
 
-function dispatchFromButton(button: { readonly dataset: Readonly<Record<string, string | undefined>> }): void {
+function dispatchFromButton(
+  button: { readonly dataset: Readonly<Record<string, string | undefined>> },
+  pointerActivated: boolean,
+): void {
   const command = button.dataset["command"];
   const spokenAction = button.dataset["spokenAction"];
   if (command !== undefined && spokenAction !== undefined) {
-    dispatch(command, spokenAction);
+    dispatch(command, spokenAction, pointerActivated);
   }
 }
 
@@ -840,12 +850,12 @@ function openItemMenuFor(
       reason.textContent = action.disabledReason;
       button.append(reason);
     }
-    button.addEventListener("click", () => {
+    button.addEventListener("click", (event) => {
       if (action.disabledReason !== null) {
         return;
       }
       closeItemMenu();
-      dispatch(action.command, action.spokenAction);
+      dispatch(action.command, action.spokenAction, event.detail > 0);
     });
     menu.append(button);
   }
