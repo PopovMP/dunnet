@@ -3,8 +3,8 @@ import type { Direction, GameState, ItemId, RoomId } from "./types.ts";
 
 const gameKey = "dunnet.game.v1";
 const speechKey = "dunnet.speech.v1";
-const saveVersion = 4;
-const previousSaveVersion = 3;
+const saveVersion = 5;
+const previousSaveVersion = 4;
 const roomIds = new Set<string>(roomDefinitions.map((room) => room.id));
 const itemIds = new Set<string>(itemDefinitions.map((item) => item.id));
 const portableItemIds = new Set<string>(itemDefinitions.filter((item) => item.portable).map((item) => item.id));
@@ -46,7 +46,7 @@ export function loadGameState(storage: PersistenceStorage): GameState | null {
 
   const envelope = expectRecord(parseJson(serialized, "saved game"), "saved game");
   const version = envelope["version"];
-  if (version === 1 || version === 2 || version === previousSaveVersion) {
+  if (version === 1 || version === 2 || version === 3 || version === previousSaveVersion) {
     return migratePreviousGameState(envelope["state"], version, "saved game state");
   }
   if (version !== saveVersion) {
@@ -100,6 +100,7 @@ function parseGameState(value: unknown, path: string): GameState {
     computerRepaired: expectBoolean(record["computerRepaired"], `${path}.computerRepaired`),
     saunaLevel: expectSaunaLevel(record["saunaLevel"], `${path}.saunaLevel`),
     keyLevel: expectNonNegativeInteger(record["keyLevel"], `${path}.keyLevel`),
+    needsUrination: expectBoolean(record["needsUrination"], `${path}.needsUrination`),
     lifecycle: expectLifecycle(record["lifecycle"], `${path}.lifecycle`),
   };
   validateGameState(state, path);
@@ -220,7 +221,7 @@ function emptyRoomSnapshots(): GameState["roomSnapshots"] {
   return createRoomRecord(() => null);
 }
 
-function migratePreviousGameState(value: unknown, version: 1 | 2 | 3, path: string): GameState {
+function migratePreviousGameState(value: unknown, version: 1 | 2 | 3 | 4, path: string): GameState {
   const previousState = expectRecord(value, path);
   const roomObjects = expectRecord(previousState["roomObjects"], `${path}.roomObjects`);
   const diggables = expectRecord(previousState["diggables"], `${path}.diggables`);
@@ -241,6 +242,7 @@ function migratePreviousGameState(value: unknown, version: 1 | 2 | 3, path: stri
       computerRepaired: previousStateValue(previousState, "computerRepaired", initialGameState.computerRepaired),
       saunaLevel: previousStateValue(previousState, "saunaLevel", initialGameState.saunaLevel),
       keyLevel: previousStateValue(previousState, "keyLevel", initialGameState.keyLevel),
+      needsUrination: previousStateValue(previousState, "needsUrination", initialGameState.needsUrination),
     },
     path,
   );

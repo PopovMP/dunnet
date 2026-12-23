@@ -41,7 +41,24 @@ export type RoomId =
   | "lakefront-south"
   | "hidden-area"
   | "cave-entrance"
-  | "misty-room";
+  | "misty-room"
+  | "cave-east-west-passage"
+  | "cave-north-south-west-junction"
+  | "north-end-cave-passage"
+  | "south-end-cave-passage"
+  | "bedroom"
+  | "bathroom"
+  | "urinal-room"
+  | "northeast-cave-passage-end"
+  | "cave-junction"
+  | "southwest-cave-passage-end"
+  | "east-end-cave-passage"
+  | "west-end-cave-passage"
+  | "horseshoe-boulder-room"
+  | "empty-cave-room"
+  | "blue-room"
+  | "yellow-room"
+  | "red-room";
 export type ItemId =
   | "shovel"
   | "lamp"
@@ -50,10 +67,13 @@ export type ItemId =
   | "key"
   | "rms"
   | "diamond"
+  | "gold"
   | "weight"
   | "life-preserver"
   | "silver"
   | "license"
+  | "platinum"
+  | "towel"
   | "emerald"
   | "floppy"
   | "boulder"
@@ -68,6 +88,11 @@ export type ItemId =
   | "button"
   | "lake"
   | "chute"
+  | "painting"
+  | "bed"
+  | "urinal"
+  | "urine"
+  | "pipes"
   | "gate";
 export type ActionCategory = "movement" | "object" | "utility";
 export type ActionTargetScope = "movement" | "room" | "inventory" | "utility";
@@ -92,6 +117,7 @@ export interface GameState {
   readonly computerRepaired: boolean;
   readonly saunaLevel: number;
   readonly keyLevel: number;
+  readonly needsUrination: boolean;
   readonly lifecycle: "playing" | "dead";
 }
 

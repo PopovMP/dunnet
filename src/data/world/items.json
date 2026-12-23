@@ -84,6 +84,18 @@
     "examination": "You see nothing special about the beautiful diamond."
   },
   {
+    "id": "gold",
+    "legacyId": 11,
+    "name": "Gold bar",
+    "glyph": "$",
+    "weight": 1,
+    "maximumCopies": 1,
+    "points": 10,
+    "portable": true,
+    "aliases": ["gold"],
+    "examination": "You see nothing special about the gold bar."
+  },
+  {
     "id": "weight",
     "legacyId": 8,
     "name": "10-pound weight",
@@ -130,6 +142,30 @@
     "portable": true,
     "aliases": ["license"],
     "examination": "It has your picture on it."
+  },
+  {
+    "id": "platinum",
+    "legacyId": 12,
+    "name": "Platinum bar",
+    "glyph": "$",
+    "weight": 1,
+    "maximumCopies": 1,
+    "points": 10,
+    "portable": true,
+    "aliases": ["platinum"],
+    "examination": "You see nothing special about the platinum bar."
+  },
+  {
+    "id": "towel",
+    "legacyId": 13,
+    "name": "Beach towel",
+    "glyph": "~",
+    "weight": 0,
+    "maximumCopies": 1,
+    "points": 0,
+    "portable": true,
+    "aliases": ["towel", "beach"],
+    "examination": "It has a picture of Snoopy on it."
   },
   {
     "id": "emerald",
@@ -298,6 +334,66 @@
     "portable": false,
     "aliases": ["chute"],
     "examination": "The sign says to put treasures here for points."
+  },
+  {
+    "id": "painting",
+    "legacyId": -10,
+    "name": "Velvet painting",
+    "glyph": "P",
+    "weight": 0,
+    "maximumCopies": 1,
+    "points": 0,
+    "portable": false,
+    "aliases": ["painting"],
+    "examination": "It is a velvet painting of Elvis Presley. It is nailed to the wall."
+  },
+  {
+    "id": "bed",
+    "legacyId": -11,
+    "name": "Queen-sized bed",
+    "glyph": "=",
+    "weight": 0,
+    "maximumCopies": 1,
+    "points": 0,
+    "portable": false,
+    "aliases": ["bed"],
+    "examination": "It is a queen-sized bed with a very firm mattress."
+  },
+  {
+    "id": "urinal",
+    "legacyId": -12,
+    "name": "Urinal",
+    "glyph": "U",
+    "weight": 0,
+    "maximumCopies": 1,
+    "points": 0,
+    "portable": false,
+    "aliases": ["urinal"],
+    "examination": "The urinal is clean. Its drain is a hole too small for a person, and the flush handle is spotless."
+  },
+  {
+    "id": "urine",
+    "legacyId": -13,
+    "name": "Urine",
+    "glyph": "~",
+    "weight": 0,
+    "maximumCopies": 99,
+    "points": 0,
+    "portable": false,
+    "aliases": ["urine"],
+    "examination": "It is best not to examine that."
+  },
+  {
+    "id": "pipes",
+    "legacyId": -14,
+    "name": "Exposed pipes",
+    "glyph": "|",
+    "weight": 0,
+    "maximumCopies": 1,
+    "points": 0,
+    "portable": false,
+    "aliases": ["pipes", "pipe"],
+    "examination": "The exposed pipes are where a sink used to be."
   },
   {
     "id": "gate",

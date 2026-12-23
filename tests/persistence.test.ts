@@ -32,7 +32,7 @@ void test("rejects unsupported save versions without inventing a fallback", () =
   storage.setItem(
     "dunnet.game.v1",
     JSON.stringify({
-      version: 5,
+      version: 6,
       state: createGameState(),
     }),
   );
@@ -193,4 +193,5 @@ interface MutableGameState {
   computerRepaired: boolean;
   saunaLevel: number;
   keyLevel: number;
+  needsUrination: boolean;
 }

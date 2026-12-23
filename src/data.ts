@@ -71,6 +71,23 @@ const roomIds = new Set<string>([
   "hidden-area",
   "cave-entrance",
   "misty-room",
+  "cave-east-west-passage",
+  "cave-north-south-west-junction",
+  "north-end-cave-passage",
+  "south-end-cave-passage",
+  "bedroom",
+  "bathroom",
+  "urinal-room",
+  "northeast-cave-passage-end",
+  "cave-junction",
+  "southwest-cave-passage-end",
+  "east-end-cave-passage",
+  "west-end-cave-passage",
+  "horseshoe-boulder-room",
+  "empty-cave-room",
+  "blue-room",
+  "yellow-room",
+  "red-room",
 ]);
 const itemIds = new Set<string>([
   "shovel",
@@ -80,10 +97,13 @@ const itemIds = new Set<string>([
   "key",
   "rms",
   "diamond",
+  "gold",
   "weight",
   "life-preserver",
   "silver",
   "license",
+  "platinum",
+  "towel",
   "emerald",
   "floppy",
   "boulder",
@@ -98,6 +118,11 @@ const itemIds = new Set<string>([
   "button",
   "lake",
   "chute",
+  "painting",
+  "bed",
+  "urinal",
+  "urine",
+  "pipes",
   "gate",
 ]);
 const directions = new Set<string>([
@@ -132,6 +157,7 @@ export const initialGameState: {
   readonly computerRepaired: boolean;
   readonly saunaLevel: number;
   readonly keyLevel: number;
+  readonly needsUrination: boolean;
 } = parseInitialState(initialState);
 
 validateResources();
@@ -415,6 +441,7 @@ function parseInitialState(value: unknown) {
     computerRepaired: expectBoolean(state["computerRepaired"], "initial-state.computerRepaired"),
     saunaLevel: expectNumber(state["saunaLevel"], "initial-state.saunaLevel"),
     keyLevel: expectNumber(state["keyLevel"], "initial-state.keyLevel"),
+    needsUrination: expectBoolean(state["needsUrination"], "initial-state.needsUrination"),
   };
 }
 

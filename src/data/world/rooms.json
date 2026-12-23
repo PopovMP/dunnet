@@ -420,8 +420,255 @@
     "region": "Upper Cave",
     "layout": { "x": 8, "y": 6 },
     "naturallyLit": false,
+    "exits": { "east": "cave-east-west-passage" },
+    "conditionalExits": [],
+    "scenery": []
+  },
+  {
+    "id": "cave-east-west-passage",
+    "legacyId": 30,
+    "name": "Cave E/W passage",
+    "description": "You are in an east/west passageway. The walls are made of multicolored rock and are quite beautiful.",
+    "region": "Upper Cave",
+    "layout": { "x": 9, "y": 6 },
+    "naturallyLit": false,
+    "exits": {
+      "east": "cave-north-south-west-junction",
+      "west": "misty-room"
+    },
+    "conditionalExits": [],
+    "scenery": []
+  },
+  {
+    "id": "cave-north-south-west-junction",
+    "legacyId": 31,
+    "name": "N/S/W Junction",
+    "description": "You are at the junction of two passages. One goes north/south, and the other goes west.",
+    "region": "Upper Cave",
+    "layout": { "x": 10, "y": 6 },
+    "naturallyLit": false,
+    "exits": {
+      "north": "north-end-cave-passage",
+      "south": "south-end-cave-passage",
+      "west": "cave-east-west-passage"
+    },
+    "conditionalExits": [],
+    "scenery": []
+  },
+  {
+    "id": "north-end-cave-passage",
+    "legacyId": 32,
+    "name": "North end of cave passage",
+    "description": "You are at the north end of a north/south passageway. Stairs lead down from here. There is also a door leading west.",
+    "region": "Upper Cave",
+    "layout": { "x": 10, "y": 4 },
+    "naturallyLit": false,
+    "exits": {
+      "south": "cave-north-south-west-junction",
+      "down": "bedroom"
+    },
+    "conditionalExits": ["west"],
+    "scenery": []
+  },
+  {
+    "id": "south-end-cave-passage",
+    "legacyId": 33,
+    "name": "South end of cave passage",
+    "description": "You are at the south end of a north/south passageway. There is a hole in the floor here, into which you could probably fit.",
+    "region": "Upper Cave",
+    "layout": { "x": 10, "y": 8 },
+    "naturallyLit": false,
+    "exits": {
+      "north": "cave-north-south-west-junction",
+      "down": "bathroom"
+    },
+    "conditionalExits": [],
+    "scenery": []
+  },
+  {
+    "id": "bedroom",
+    "legacyId": 34,
+    "name": "Bedroom",
+    "description": "You are in a worker's bedroom. A queen-sized bed is in the middle, and a painting hangs on the wall. A door leads south; stairways lead up and down.",
+    "region": "Upper Cave",
+    "layout": { "x": 11, "y": 4 },
+    "naturallyLit": false,
+    "exits": {
+      "south": "bathroom",
+      "up": "north-end-cave-passage",
+      "down": "northeast-cave-passage-end"
+    },
+    "conditionalExits": [],
+    "scenery": ["painting", "bed"]
+  },
+  {
+    "id": "bathroom",
+    "legacyId": 35,
+    "name": "Bathroom",
+    "description": "You are in a workers' bathroom. A urinal hangs on one wall, with exposed pipes opposite it. The bedroom is to the north.",
+    "region": "Upper Cave",
+    "layout": { "x": 11, "y": 8 },
+    "naturallyLit": false,
+    "exits": { "north": "bedroom" },
+    "conditionalExits": [],
+    "scenery": ["urinal", "pipes"]
+  },
+  {
+    "id": "urinal-room",
+    "legacyId": 36,
+    "name": "Urinal",
+    "description": "This hidden container tracks objects put through the urinal.",
+    "region": "Containers",
+    "layout": { "x": 0, "y": 10 },
+    "naturallyLit": false,
     "exits": {},
-    "conditionalExits": ["east"],
+    "conditionalExits": [],
+    "scenery": []
+  },
+  {
+    "id": "northeast-cave-passage-end",
+    "legacyId": 37,
+    "name": "NE end of NE/SW cave passage",
+    "description": "You are at the northeast end of a northeast/southwest passageway. Stairs lead up out of sight.",
+    "region": "Lower Cave",
+    "layout": { "x": 12, "y": 4 },
+    "naturallyLit": false,
+    "exits": {
+      "northwest": "cave-junction",
+      "up": "bedroom"
+    },
+    "conditionalExits": [],
+    "scenery": []
+  },
+  {
+    "id": "cave-junction",
+    "legacyId": 38,
+    "name": "NE/SW-E/W junction",
+    "description": "You are at the junction of northeast/southwest and east/west passages.",
+    "region": "Lower Cave",
+    "layout": { "x": 13, "y": 5 },
+    "naturallyLit": false,
+    "exits": {
+      "east": "east-end-cave-passage",
+      "west": "west-end-cave-passage",
+      "northeast": "northeast-cave-passage-end",
+      "northwest": "southwest-cave-passage-end"
+    },
+    "conditionalExits": [],
+    "scenery": []
+  },
+  {
+    "id": "southwest-cave-passage-end",
+    "legacyId": 39,
+    "name": "SW end of NE/SW cave passage",
+    "description": "You are at the southwest end of a northeast/southwest passageway.",
+    "region": "Lower Cave",
+    "layout": { "x": 14, "y": 4 },
+    "naturallyLit": false,
+    "exits": { "northeast": "cave-junction" },
+    "conditionalExits": [],
+    "scenery": []
+  },
+  {
+    "id": "east-end-cave-passage",
+    "legacyId": 40,
+    "name": "East end of E/W cave passage",
+    "description": "You are at the east end of an east/west passage. Stairs lead up to a room above.",
+    "region": "Lower Cave",
+    "layout": { "x": 15, "y": 5 },
+    "naturallyLit": false,
+    "exits": {
+      "west": "cave-junction",
+      "down": "horseshoe-boulder-room"
+    },
+    "conditionalExits": [],
+    "scenery": []
+  },
+  {
+    "id": "west-end-cave-passage",
+    "legacyId": 41,
+    "name": "West end of E/W cave passage",
+    "description": "You are at the west end of an east/west passage. A hole leads down out of sight.",
+    "region": "Lower Cave",
+    "layout": { "x": 12, "y": 5 },
+    "naturallyLit": false,
+    "exits": {
+      "east": "cave-junction",
+      "down": "empty-cave-room"
+    },
+    "conditionalExits": [],
+    "scenery": []
+  },
+  {
+    "id": "horseshoe-boulder-room",
+    "legacyId": 42,
+    "name": "Horseshoe boulder room",
+    "description": "You are in a bare room with a horseshoe-shaped boulder in the center. Stairs lead down from here.",
+    "region": "Lower Cave",
+    "layout": { "x": 16, "y": 5 },
+    "naturallyLit": false,
+    "exits": { "down": "east-end-cave-passage" },
+    "conditionalExits": [],
+    "scenery": ["boulder"]
+  },
+  {
+    "id": "empty-cave-room",
+    "legacyId": 43,
+    "name": "Empty room",
+    "description": "You are in a completely empty room. Doors lead out to the north and east.",
+    "region": "Colored Cave",
+    "layout": { "x": 11, "y": 6 },
+    "naturallyLit": false,
+    "exits": {
+      "north": "blue-room",
+      "east": "red-room"
+    },
+    "conditionalExits": [],
+    "scenery": []
+  },
+  {
+    "id": "blue-room",
+    "legacyId": 44,
+    "name": "Blue room",
+    "description": "You are in an empty room. The stones are painted blue. Doors lead east and south.",
+    "region": "Colored Cave",
+    "layout": { "x": 11, "y": 7 },
+    "naturallyLit": false,
+    "exits": {
+      "south": "empty-cave-room",
+      "east": "yellow-room"
+    },
+    "conditionalExits": [],
+    "scenery": []
+  },
+  {
+    "id": "yellow-room",
+    "legacyId": 45,
+    "name": "Yellow room",
+    "description": "You are in an empty room. The stones are painted yellow. Doors lead south and west.",
+    "region": "Colored Cave",
+    "layout": { "x": 12, "y": 7 },
+    "naturallyLit": false,
+    "exits": {
+      "south": "red-room",
+      "west": "blue-room"
+    },
+    "conditionalExits": [],
+    "scenery": []
+  },
+  {
+    "id": "red-room",
+    "legacyId": 46,
+    "name": "Red room",
+    "description": "You are in an empty room. The stones are painted red. Doors lead west and north.",
+    "region": "Colored Cave",
+    "layout": { "x": 12, "y": 8 },
+    "naturallyLit": false,
+    "exits": {
+      "north": "yellow-room",
+      "west": "empty-cave-room"
+    },
+    "conditionalExits": ["down"],
     "scenery": []
   }
 ]

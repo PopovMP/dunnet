@@ -99,9 +99,9 @@ const expectations: readonly LocationExpectation[] = [
   },
   {
     roomId: "misty-room",
-    itemIds: [],
+    itemIds: ["gold"],
     movementCommands: ["east"],
-    roomCommands: [],
+    roomCommands: ["take gold", "examine gold"],
   },
 ];
 

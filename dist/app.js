@@ -72,6 +72,19 @@
     rmsMelted: "The wax on the statuette melts away, leaving a beautiful diamond.",
     floppyMelted: "The floppy disk bursts into flames and disintegrates.",
     treasureDeposited: "You hear it slide down the chute and off into the distance.",
+    cannotSleepHere: "You try to sleep while standing up here, but cannot do it.",
+    caveDream: "You dream of cave workers, and of a hidden treasure in a horseshoe-shaped room.",
+    cannotUrinateHere: "You cannot do that here.",
+    noUrinationNeeded: "I am afraid you do not have to go now.",
+    urinationComplete: "That was refreshing.",
+    nothingToFlush: "I see nothing to flush.",
+    flushed: "Whoooosh!",
+    scoreResetByUrine: "The scoring room has been tainted. Your regular score is now zero.",
+    objectInUrinal: "You hear it plop into the water below.",
+    holeRevealedDescription: "There is a hole in the floor here.",
+    towelRevealsHole: "Taking the towel reveals a hole in the floor.",
+    towelBlocksHole: "The towel is covering the passage in the floor.",
+    urinalContentsPrefix: "The urinal contains: ",
     help: [
       "Choose an action below to move, inspect the room, manage your inventory, dig, check your score, or ask for help.",
       "The action list changes to reflect the current room and your inventory.",
@@ -121,7 +134,24 @@
       "lakefront-south": [],
       "hidden-area": ["emerald"],
       "cave-entrance": [],
-      "misty-room": [],
+      "misty-room": ["gold"],
+      "cave-east-west-passage": [],
+      "cave-north-south-west-junction": [],
+      "north-end-cave-passage": [],
+      "south-end-cave-passage": [],
+      bedroom: [],
+      bathroom: [],
+      "urinal-room": [],
+      "northeast-cave-passage-end": [],
+      "cave-junction": [],
+      "southwest-cave-passage-end": [],
+      "east-end-cave-passage": [],
+      "west-end-cave-passage": [],
+      "horseshoe-boulder-room": [],
+      "empty-cave-room": [],
+      "blue-room": [],
+      "yellow-room": [],
+      "red-room": ["towel"],
     },
     diggables: {
       "treasure-room": null,
@@ -154,6 +184,23 @@
       "hidden-area": null,
       "cave-entrance": null,
       "misty-room": null,
+      "cave-east-west-passage": null,
+      "cave-north-south-west-junction": null,
+      "north-end-cave-passage": null,
+      "south-end-cave-passage": null,
+      bedroom: null,
+      bathroom: null,
+      "urinal-room": null,
+      "northeast-cave-passage-end": null,
+      "cave-junction": null,
+      "southwest-cave-passage-end": null,
+      "east-end-cave-passage": null,
+      "west-end-cave-passage": null,
+      "horseshoe-boulder-room": ["platinum"],
+      "empty-cave-room": null,
+      "blue-room": null,
+      "yellow-room": null,
+      "red-room": null,
     },
     turn: 0,
     score: 0,
@@ -162,6 +209,7 @@
     computerRepaired: false,
     saunaLevel: 0,
     keyLevel: 0,
+    needsUrination: true,
   };
 
   // src/data/world/items.json
@@ -251,6 +299,18 @@
       examination: "You see nothing special about the beautiful diamond.",
     },
     {
+      id: "gold",
+      legacyId: 11,
+      name: "Gold bar",
+      glyph: "$",
+      weight: 1,
+      maximumCopies: 1,
+      points: 10,
+      portable: true,
+      aliases: ["gold"],
+      examination: "You see nothing special about the gold bar.",
+    },
+    {
       id: "weight",
       legacyId: 8,
       name: "10-pound weight",
@@ -297,6 +357,30 @@
       portable: true,
       aliases: ["license"],
       examination: "It has your picture on it.",
+    },
+    {
+      id: "platinum",
+      legacyId: 12,
+      name: "Platinum bar",
+      glyph: "$",
+      weight: 1,
+      maximumCopies: 1,
+      points: 10,
+      portable: true,
+      aliases: ["platinum"],
+      examination: "You see nothing special about the platinum bar.",
+    },
+    {
+      id: "towel",
+      legacyId: 13,
+      name: "Beach towel",
+      glyph: "~",
+      weight: 0,
+      maximumCopies: 1,
+      points: 0,
+      portable: true,
+      aliases: ["towel", "beach"],
+      examination: "It has a picture of Snoopy on it.",
     },
     {
       id: "emerald",
@@ -466,6 +550,66 @@
       portable: false,
       aliases: ["chute"],
       examination: "The sign says to put treasures here for points.",
+    },
+    {
+      id: "painting",
+      legacyId: -10,
+      name: "Velvet painting",
+      glyph: "P",
+      weight: 0,
+      maximumCopies: 1,
+      points: 0,
+      portable: false,
+      aliases: ["painting"],
+      examination: "It is a velvet painting of Elvis Presley. It is nailed to the wall.",
+    },
+    {
+      id: "bed",
+      legacyId: -11,
+      name: "Queen-sized bed",
+      glyph: "=",
+      weight: 0,
+      maximumCopies: 1,
+      points: 0,
+      portable: false,
+      aliases: ["bed"],
+      examination: "It is a queen-sized bed with a very firm mattress.",
+    },
+    {
+      id: "urinal",
+      legacyId: -12,
+      name: "Urinal",
+      glyph: "U",
+      weight: 0,
+      maximumCopies: 1,
+      points: 0,
+      portable: false,
+      aliases: ["urinal"],
+      examination: "The urinal is clean. Its drain is a hole too small for a person, and the flush handle is spotless.",
+    },
+    {
+      id: "urine",
+      legacyId: -13,
+      name: "Urine",
+      glyph: "~",
+      weight: 0,
+      maximumCopies: 99,
+      points: 0,
+      portable: false,
+      aliases: ["urine"],
+      examination: "It is best not to examine that.",
+    },
+    {
+      id: "pipes",
+      legacyId: -14,
+      name: "Exposed pipes",
+      glyph: "|",
+      weight: 0,
+      maximumCopies: 1,
+      points: 0,
+      portable: false,
+      aliases: ["pipes", "pipe"],
+      examination: "The exposed pipes are where a sink used to be.",
     },
     {
       id: "gate",
@@ -922,8 +1066,260 @@
       region: "Upper Cave",
       layout: { x: 8, y: 6 },
       naturallyLit: false,
+      exits: { east: "cave-east-west-passage" },
+      conditionalExits: [],
+      scenery: [],
+    },
+    {
+      id: "cave-east-west-passage",
+      legacyId: 30,
+      name: "Cave E/W passage",
+      description:
+        "You are in an east/west passageway. The walls are made of multicolored rock and are quite beautiful.",
+      region: "Upper Cave",
+      layout: { x: 9, y: 6 },
+      naturallyLit: false,
+      exits: {
+        east: "cave-north-south-west-junction",
+        west: "misty-room",
+      },
+      conditionalExits: [],
+      scenery: [],
+    },
+    {
+      id: "cave-north-south-west-junction",
+      legacyId: 31,
+      name: "N/S/W Junction",
+      description: "You are at the junction of two passages. One goes north/south, and the other goes west.",
+      region: "Upper Cave",
+      layout: { x: 10, y: 6 },
+      naturallyLit: false,
+      exits: {
+        north: "north-end-cave-passage",
+        south: "south-end-cave-passage",
+        west: "cave-east-west-passage",
+      },
+      conditionalExits: [],
+      scenery: [],
+    },
+    {
+      id: "north-end-cave-passage",
+      legacyId: 32,
+      name: "North end of cave passage",
+      description:
+        "You are at the north end of a north/south passageway. Stairs lead down from here. There is also a door leading west.",
+      region: "Upper Cave",
+      layout: { x: 10, y: 4 },
+      naturallyLit: false,
+      exits: {
+        south: "cave-north-south-west-junction",
+        down: "bedroom",
+      },
+      conditionalExits: ["west"],
+      scenery: [],
+    },
+    {
+      id: "south-end-cave-passage",
+      legacyId: 33,
+      name: "South end of cave passage",
+      description:
+        "You are at the south end of a north/south passageway. There is a hole in the floor here, into which you could probably fit.",
+      region: "Upper Cave",
+      layout: { x: 10, y: 8 },
+      naturallyLit: false,
+      exits: {
+        north: "cave-north-south-west-junction",
+        down: "bathroom",
+      },
+      conditionalExits: [],
+      scenery: [],
+    },
+    {
+      id: "bedroom",
+      legacyId: 34,
+      name: "Bedroom",
+      description:
+        "You are in a worker's bedroom. A queen-sized bed is in the middle, and a painting hangs on the wall. A door leads south; stairways lead up and down.",
+      region: "Upper Cave",
+      layout: { x: 11, y: 4 },
+      naturallyLit: false,
+      exits: {
+        south: "bathroom",
+        up: "north-end-cave-passage",
+        down: "northeast-cave-passage-end",
+      },
+      conditionalExits: [],
+      scenery: ["painting", "bed"],
+    },
+    {
+      id: "bathroom",
+      legacyId: 35,
+      name: "Bathroom",
+      description:
+        "You are in a workers' bathroom. A urinal hangs on one wall, with exposed pipes opposite it. The bedroom is to the north.",
+      region: "Upper Cave",
+      layout: { x: 11, y: 8 },
+      naturallyLit: false,
+      exits: { north: "bedroom" },
+      conditionalExits: [],
+      scenery: ["urinal", "pipes"],
+    },
+    {
+      id: "urinal-room",
+      legacyId: 36,
+      name: "Urinal",
+      description: "This hidden container tracks objects put through the urinal.",
+      region: "Containers",
+      layout: { x: 0, y: 10 },
+      naturallyLit: false,
       exits: {},
-      conditionalExits: ["east"],
+      conditionalExits: [],
+      scenery: [],
+    },
+    {
+      id: "northeast-cave-passage-end",
+      legacyId: 37,
+      name: "NE end of NE/SW cave passage",
+      description: "You are at the northeast end of a northeast/southwest passageway. Stairs lead up out of sight.",
+      region: "Lower Cave",
+      layout: { x: 12, y: 4 },
+      naturallyLit: false,
+      exits: {
+        northwest: "cave-junction",
+        up: "bedroom",
+      },
+      conditionalExits: [],
+      scenery: [],
+    },
+    {
+      id: "cave-junction",
+      legacyId: 38,
+      name: "NE/SW-E/W junction",
+      description: "You are at the junction of northeast/southwest and east/west passages.",
+      region: "Lower Cave",
+      layout: { x: 13, y: 5 },
+      naturallyLit: false,
+      exits: {
+        east: "east-end-cave-passage",
+        west: "west-end-cave-passage",
+        northeast: "northeast-cave-passage-end",
+        northwest: "southwest-cave-passage-end",
+      },
+      conditionalExits: [],
+      scenery: [],
+    },
+    {
+      id: "southwest-cave-passage-end",
+      legacyId: 39,
+      name: "SW end of NE/SW cave passage",
+      description: "You are at the southwest end of a northeast/southwest passageway.",
+      region: "Lower Cave",
+      layout: { x: 14, y: 4 },
+      naturallyLit: false,
+      exits: { northeast: "cave-junction" },
+      conditionalExits: [],
+      scenery: [],
+    },
+    {
+      id: "east-end-cave-passage",
+      legacyId: 40,
+      name: "East end of E/W cave passage",
+      description: "You are at the east end of an east/west passage. Stairs lead up to a room above.",
+      region: "Lower Cave",
+      layout: { x: 15, y: 5 },
+      naturallyLit: false,
+      exits: {
+        west: "cave-junction",
+        down: "horseshoe-boulder-room",
+      },
+      conditionalExits: [],
+      scenery: [],
+    },
+    {
+      id: "west-end-cave-passage",
+      legacyId: 41,
+      name: "West end of E/W cave passage",
+      description: "You are at the west end of an east/west passage. A hole leads down out of sight.",
+      region: "Lower Cave",
+      layout: { x: 12, y: 5 },
+      naturallyLit: false,
+      exits: {
+        east: "cave-junction",
+        down: "empty-cave-room",
+      },
+      conditionalExits: [],
+      scenery: [],
+    },
+    {
+      id: "horseshoe-boulder-room",
+      legacyId: 42,
+      name: "Horseshoe boulder room",
+      description: "You are in a bare room with a horseshoe-shaped boulder in the center. Stairs lead down from here.",
+      region: "Lower Cave",
+      layout: { x: 16, y: 5 },
+      naturallyLit: false,
+      exits: { down: "east-end-cave-passage" },
+      conditionalExits: [],
+      scenery: ["boulder"],
+    },
+    {
+      id: "empty-cave-room",
+      legacyId: 43,
+      name: "Empty room",
+      description: "You are in a completely empty room. Doors lead out to the north and east.",
+      region: "Colored Cave",
+      layout: { x: 11, y: 6 },
+      naturallyLit: false,
+      exits: {
+        north: "blue-room",
+        east: "red-room",
+      },
+      conditionalExits: [],
+      scenery: [],
+    },
+    {
+      id: "blue-room",
+      legacyId: 44,
+      name: "Blue room",
+      description: "You are in an empty room. The stones are painted blue. Doors lead east and south.",
+      region: "Colored Cave",
+      layout: { x: 11, y: 7 },
+      naturallyLit: false,
+      exits: {
+        south: "empty-cave-room",
+        east: "yellow-room",
+      },
+      conditionalExits: [],
+      scenery: [],
+    },
+    {
+      id: "yellow-room",
+      legacyId: 45,
+      name: "Yellow room",
+      description: "You are in an empty room. The stones are painted yellow. Doors lead south and west.",
+      region: "Colored Cave",
+      layout: { x: 12, y: 7 },
+      naturallyLit: false,
+      exits: {
+        south: "red-room",
+        west: "blue-room",
+      },
+      conditionalExits: [],
+      scenery: [],
+    },
+    {
+      id: "red-room",
+      legacyId: 46,
+      name: "Red room",
+      description: "You are in an empty room. The stones are painted red. Doors lead west and north.",
+      region: "Colored Cave",
+      layout: { x: 12, y: 8 },
+      naturallyLit: false,
+      exits: {
+        north: "yellow-room",
+        west: "empty-cave-room",
+      },
+      conditionalExits: ["down"],
       scenery: [],
     },
   ];
@@ -960,6 +1356,23 @@
     "hidden-area",
     "cave-entrance",
     "misty-room",
+    "cave-east-west-passage",
+    "cave-north-south-west-junction",
+    "north-end-cave-passage",
+    "south-end-cave-passage",
+    "bedroom",
+    "bathroom",
+    "urinal-room",
+    "northeast-cave-passage-end",
+    "cave-junction",
+    "southwest-cave-passage-end",
+    "east-end-cave-passage",
+    "west-end-cave-passage",
+    "horseshoe-boulder-room",
+    "empty-cave-room",
+    "blue-room",
+    "yellow-room",
+    "red-room",
   ]);
   var itemIds = /* @__PURE__ */ new Set([
     "shovel",
@@ -969,10 +1382,13 @@
     "key",
     "rms",
     "diamond",
+    "gold",
     "weight",
     "life-preserver",
     "silver",
     "license",
+    "platinum",
+    "towel",
     "emerald",
     "floppy",
     "boulder",
@@ -987,6 +1403,11 @@
     "button",
     "lake",
     "chute",
+    "painting",
+    "bed",
+    "urinal",
+    "urine",
+    "pipes",
     "gate",
   ]);
   var directions = /* @__PURE__ */ new Set([
@@ -1268,6 +1689,7 @@
       computerRepaired: expectBoolean(state2["computerRepaired"], "initial-state.computerRepaired"),
       saunaLevel: expectNumber(state2["saunaLevel"], "initial-state.saunaLevel"),
       keyLevel: expectNumber(state2["keyLevel"], "initial-state.keyLevel"),
+      needsUrination: expectBoolean(state2["needsUrination"], "initial-state.needsUrination"),
     };
   }
   function parseInitialRoomItems(value, path) {
@@ -1424,6 +1846,7 @@
       computerRepaired: initialGameState.computerRepaired,
       saunaLevel: initialGameState.saunaLevel,
       keyLevel: initialGameState.keyLevel,
+      needsUrination: initialGameState.needsUrination,
       lifecycle: "playing",
     };
   }
@@ -1505,6 +1928,15 @@
     if (verb === "swim") {
       return swim(nextState);
     }
+    if (verb === "sleep" || verb === "lie") {
+      return sleep(nextState);
+    }
+    if (verb === "urinate" || verb === "piss") {
+      return urinate(nextState);
+    }
+    if (verb === "flush") {
+      return flush(nextState);
+    }
     if (verb === "eat") {
       return eat(nextState, target);
     }
@@ -1529,6 +1961,14 @@
     }
     if (state2.currentRoom === "sauna") {
       return `${roomDescription2} ${saunaDescription(state2.saunaLevel)}`;
+    }
+    if (state2.currentRoom === "red-room") {
+      return state2.roomObjects["red-room"].includes("towel")
+        ? roomDescription2
+        : `${roomDescription2} ${gameMessages.holeRevealedDescription}`;
+    }
+    if (state2.currentRoom === "bathroom" && state2.roomObjects["urinal-room"].length > 0) {
+      return `${roomDescription2} ${gameMessages.urinalContentsPrefix}${state2.roomObjects["urinal-room"].map((itemId) => getItem(itemId).name).join(", ")}.`;
     }
     return roomDescription2;
   }
@@ -1683,6 +2123,15 @@
     if (room.id === "misty-room" && direction === "east") {
       return result(state2, [gameMessages.scopeBoundary]);
     }
+    if (room.id === "north-end-cave-passage" && direction === "west") {
+      return result(state2, [gameMessages.scopeBoundary]);
+    }
+    if (room.id === "red-room" && direction === "down") {
+      if (roomHasObject(state2, "towel")) {
+        return result(state2, [gameMessages.towelBlocksHole]);
+      }
+      return result(state2, [gameMessages.scopeBoundary]);
+    }
     return result(state2, [gameMessages.cannotGo]);
   }
   function enterRoom(state2, roomId, direction) {
@@ -1724,6 +2173,10 @@
     if (carriedWeight(state2) + item.weight > state2.capacity) {
       return result(state2, [gameMessages.loadTooHeavy]);
     }
+    const messages2 =
+      item.id === "towel" && state2.currentRoom === "red-room"
+        ? [gameMessages.taken, gameMessages.towelRevealsHole]
+        : [gameMessages.taken];
     return result(
       {
         ...state2,
@@ -1734,7 +2187,7 @@
           removeOne(state2.roomObjects[state2.currentRoom], item.id),
         ),
       },
-      [gameMessages.taken],
+      messages2,
     );
   }
   function drop(state2, target) {
@@ -1851,6 +2304,61 @@
       );
     }
     return enterRoom(state2, state2.currentRoom === "lakefront-north" ? "lakefront-south" : "lakefront-north", "in");
+  }
+  function sleep(state2) {
+    if (state2.currentRoom !== "bedroom") {
+      return result(state2, [gameMessages.cannotSleepHere]);
+    }
+    return result(
+      {
+        ...state2,
+        needsUrination: true,
+      },
+      [gameMessages.caveDream],
+    );
+  }
+  function urinate(state2) {
+    if (state2.currentRoom !== "bathroom") {
+      return result(state2, [gameMessages.cannotUrinateHere]);
+    }
+    if (!state2.needsUrination) {
+      return result(state2, [gameMessages.noUrinationNeeded]);
+    }
+    return result(
+      {
+        ...state2,
+        needsUrination: false,
+        roomObjects: withRoomObjects(state2.roomObjects, "urinal-room", [
+          ...state2.roomObjects["urinal-room"],
+          "urine",
+        ]),
+      },
+      [gameMessages.urinationComplete],
+    );
+  }
+  function flush(state2) {
+    if (state2.currentRoom !== "bathroom") {
+      return result(state2, [gameMessages.nothingToFlush]);
+    }
+    const contents = state2.roomObjects["urinal-room"];
+    const nextState = {
+      ...state2,
+      roomObjects: {
+        ...withRoomObjects(state2.roomObjects, "urinal-room", []),
+        "treasure-room": [...state2.roomObjects["treasure-room"], ...contents],
+      },
+      score: regularScore({
+        ...state2,
+        roomObjects: withRoomObjects(state2.roomObjects, "treasure-room", [
+          ...state2.roomObjects["treasure-room"],
+          ...contents,
+        ]),
+      }),
+    };
+    return result(
+      nextState,
+      contents.includes("urine") ? [gameMessages.flushed, gameMessages.scoreResetByUrine] : [gameMessages.flushed],
+    );
   }
   function eat(state2, target) {
     const item = itemsByAlias.get(target);
@@ -1982,6 +2490,19 @@
     }
     if (destination.id === "chute" && state2.currentRoom === "cave-entrance") {
       return depositTreasure(state2, object.id);
+    }
+    if (destination.id === "urinal" && state2.currentRoom === "bathroom") {
+      return result(
+        {
+          ...state2,
+          inventory: removeOne(state2.inventory, object.id),
+          roomObjects: withRoomObjects(state2.roomObjects, "urinal-room", [
+            ...state2.roomObjects["urinal-room"],
+            object.id,
+          ]),
+        },
+        [gameMessages.objectInUrinal],
+      );
     }
     return result(state2, [gameMessages.cannotCombine]);
   }
@@ -2149,6 +2670,13 @@
           ),
         );
       }
+      if (item.id === "bed") {
+        actions2.push(roomObjectAction("Sleep", "sleep", item.id));
+      }
+      if (item.id === "urinal") {
+        actions2.push(roomObjectAction("Urinate", "urinate", item.id));
+        actions2.push(roomObjectAction("Flush urinal", "flush", item.id));
+      }
       return actions2;
     });
     const inventoryActions = state2.inventory.flatMap((itemId) => {
@@ -2165,6 +2693,15 @@
           inventoryObjectAction(
             `Put ${item.name.toLowerCase()} in chute`,
             `put ${primaryAlias(item.id)} in chute`,
+            item.id,
+          ),
+        );
+      }
+      if (room.scenery.includes("urinal")) {
+        actions2.push(
+          inventoryObjectAction(
+            `Put ${item.name.toLowerCase()} in urinal`,
+            `put ${primaryAlias(item.id)} in urinal`,
             item.id,
           ),
         );
@@ -2308,6 +2845,23 @@
     if (state2.currentRoom === "misty-room" && direction === "east") {
       return scopeBoundaryAction(state2, direction);
     }
+    if (state2.currentRoom === "north-end-cave-passage" && direction === "west") {
+      return scopeBoundaryAction(state2, direction);
+    }
+    if (state2.currentRoom === "red-room" && direction === "down") {
+      if (roomHasObject(state2, "towel")) {
+        return {
+          label: "Down through the hole",
+          command: direction,
+          spokenAction: "You try to move through the hidden hole.",
+          category: "movement",
+          targetScope: "movement",
+          targetId: null,
+          disabledReason: "Take the towel to reveal the passage",
+        };
+      }
+      return scopeBoundaryAction(state2, direction);
+    }
     return movementAction(state2, direction, state2.currentRoom);
   }
   function scopeBoundaryAction(state2, direction) {
@@ -2342,11 +2896,19 @@
               ? "You type at the VAX console."
               : command === "swim"
                 ? "You swim across the lake."
-                : command === "put weight on button"
-                  ? "You put the weight on the maze button."
-                  : command.startsWith("put ") && command.endsWith(" in chute")
-                    ? `You put the ${itemName} in the treasure chute.`
-                    : `You ${verb} the ${itemName}.${dangerWarning}`;
+                : command === "sleep"
+                  ? "You lie down on the bed and sleep."
+                  : command === "urinate"
+                    ? "You use the urinal."
+                    : command === "flush"
+                      ? "You flush the urinal."
+                      : command === "put weight on button"
+                        ? "You put the weight on the maze button."
+                        : command.startsWith("put ") && command.endsWith(" in chute")
+                          ? `You put the ${itemName} in the treasure chute.`
+                          : command.startsWith("put ") && command.endsWith(" in urinal")
+                            ? `You put the ${itemName} in the urinal.`
+                            : `You ${verb} the ${itemName}.${dangerWarning}`;
     return {
       label,
       command,
@@ -2687,6 +3249,9 @@ ${fogPreviewArtRows.join("\n")}`,
     return state2.inventory.reduce((total, itemId) => total + getItem(itemId).weight, 0);
   }
   function regularScore(state2) {
+    if (state2.roomObjects["treasure-room"].includes("urine")) {
+      return 0;
+    }
     return state2.roomObjects["treasure-room"].reduce((total, itemId) => total + getItem(itemId).points, 0);
   }
   function removeOne(values, value) {
@@ -2903,8 +3468,8 @@ ${fogPreviewArtRows.join("\n")}`,
   // src/persistence.ts
   var gameKey = "dunnet.game.v1";
   var speechKey = "dunnet.speech.v1";
-  var saveVersion = 4;
-  var previousSaveVersion = 3;
+  var saveVersion = 5;
+  var previousSaveVersion = 4;
   var roomIds2 = new Set(roomDefinitions.map((room) => room.id));
   var itemIds2 = new Set(itemDefinitions.map((item) => item.id));
   var portableItemIds = new Set(itemDefinitions.filter((item) => item.portable).map((item) => item.id));
@@ -2938,7 +3503,7 @@ ${fogPreviewArtRows.join("\n")}`,
     }
     const envelope = expectRecord2(parseJson(serialized, "saved game"), "saved game");
     const version = envelope["version"];
-    if (version === 1 || version === 2 || version === previousSaveVersion) {
+    if (version === 1 || version === 2 || version === 3 || version === previousSaveVersion) {
       return migratePreviousGameState(envelope["state"], version, "saved game state");
     }
     if (version !== saveVersion) {
@@ -2987,6 +3552,7 @@ ${fogPreviewArtRows.join("\n")}`,
       computerRepaired: expectBoolean2(record["computerRepaired"], `${path}.computerRepaired`),
       saunaLevel: expectSaunaLevel(record["saunaLevel"], `${path}.saunaLevel`),
       keyLevel: expectNonNegativeInteger(record["keyLevel"], `${path}.keyLevel`),
+      needsUrination: expectBoolean2(record["needsUrination"], `${path}.needsUrination`),
       lifecycle: expectLifecycle(record["lifecycle"], `${path}.lifecycle`),
     };
     validateGameState(state2, path);
@@ -3117,6 +3683,7 @@ ${fogPreviewArtRows.join("\n")}`,
         computerRepaired: previousStateValue(previousState, "computerRepaired", initialGameState.computerRepaired),
         saunaLevel: previousStateValue(previousState, "saunaLevel", initialGameState.saunaLevel),
         keyLevel: previousStateValue(previousState, "keyLevel", initialGameState.keyLevel),
+        needsUrination: previousStateValue(previousState, "needsUrination", initialGameState.needsUrination),
       },
       path,
     );

@@ -48,6 +48,9 @@ Rooms 17 through 29 add the weight/button maze, health-club exit, lake swimming,
 irreversible cave entrance, and misty room. Treasure chute deposits update the regular score, while the original
 sauna also melts the wax statuette into a diamond and destroys an overheated floppy disk.
 
+Rooms 30 through 46 add the full upper and lower cave network, bedroom, bathroom, visible urinal contents, flush
+scoring, the platinum dig puzzle, and the colored-room loop. Taking the red-room towel exposes the next passage.
+
 The current-location drawing is interactive: road glyphs dispatch the same movement commands as the action buttons, and
 clicking a room item opens an accessible action menu populated from the current `GameView.actions` list. Carried items
 in the inventory open the same action menu, while the Available Actions panel keeps only utilities that are not already
@@ -64,8 +67,8 @@ Use this prompt for a review pass before starting the next content slice:
 ```text
 Audit, refactor, and bug-fix the current Dunnet implementation without adding
 new gameplay content. Treat ref/dunnet.el and AGENTS.md as the frozen behavior
-and design references. The current implemented scope ends with rooms 1–29 and
-Steps 0–4; do not extract rooms 30+ or add new puzzles, commands, items, modes,
+and design references. The current implemented scope ends with rooms 1–46 and
+Steps 0–5; do not extract rooms 47+ or add new puzzles, commands, items, modes,
 or simulated systems.
 
 Preserve the approved UX: button-only actions, compact header, detailed

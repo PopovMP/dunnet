@@ -121,6 +121,7 @@ export function createGameState(): GameState {
     computerRepaired: initialGameState.computerRepaired,
     saunaLevel: initialGameState.saunaLevel,
     keyLevel: initialGameState.keyLevel,
+    needsUrination: initialGameState.needsUrination,
     lifecycle: "playing",
   };
 }
@@ -209,6 +210,15 @@ export function dispatchCommand(state: GameState, input: string): CommandResult 
   if (verb === "swim") {
     return swim(nextState);
   }
+  if (verb === "sleep" || verb === "lie") {
+    return sleep(nextState);
+  }
+  if (verb === "urinate" || verb === "piss") {
+    return urinate(nextState);
+  }
+  if (verb === "flush") {
+    return flush(nextState);
+  }
   if (verb === "eat") {
     return eat(nextState, target);
   }
@@ -240,6 +250,16 @@ export function describeRoom(state: GameState): string {
   }
   if (state.currentRoom === "sauna") {
     return `${roomDescription} ${saunaDescription(state.saunaLevel)}`;
+  }
+  if (state.currentRoom === "red-room") {
+    return state.roomObjects["red-room"].includes("towel")
+      ? roomDescription
+      : `${roomDescription} ${gameMessages.holeRevealedDescription}`;
+  }
+  if (state.currentRoom === "bathroom" && state.roomObjects["urinal-room"].length > 0) {
+    return `${roomDescription} ${gameMessages.urinalContentsPrefix}${state.roomObjects["urinal-room"]
+      .map((itemId) => getItem(itemId).name)
+      .join(", ")}.`;
   }
   return roomDescription;
 }
@@ -400,6 +420,15 @@ function move(state: GameState, direction: Direction): CommandResult {
   if (room.id === "misty-room" && direction === "east") {
     return result(state, [gameMessages.scopeBoundary]);
   }
+  if (room.id === "north-end-cave-passage" && direction === "west") {
+    return result(state, [gameMessages.scopeBoundary]);
+  }
+  if (room.id === "red-room" && direction === "down") {
+    if (roomHasObject(state, "towel")) {
+      return result(state, [gameMessages.towelBlocksHole]);
+    }
+    return result(state, [gameMessages.scopeBoundary]);
+  }
 
   return result(state, [gameMessages.cannotGo]);
 }
@@ -446,6 +475,10 @@ function take(state: GameState, target: string): CommandResult {
     return result(state, [gameMessages.loadTooHeavy]);
   }
 
+  const messages =
+    item.id === "towel" && state.currentRoom === "red-room"
+      ? [gameMessages.taken, gameMessages.towelRevealsHole]
+      : [gameMessages.taken];
   return result(
     {
       ...state,
@@ -456,7 +489,7 @@ function take(state: GameState, target: string): CommandResult {
         removeOne(state.roomObjects[state.currentRoom], item.id),
       ),
     },
-    [gameMessages.taken],
+    messages,
   );
 }
 
@@ -583,6 +616,61 @@ function swim(state: GameState): CommandResult {
     );
   }
   return enterRoom(state, state.currentRoom === "lakefront-north" ? "lakefront-south" : "lakefront-north", "in");
+}
+
+function sleep(state: GameState): CommandResult {
+  if (state.currentRoom !== "bedroom") {
+    return result(state, [gameMessages.cannotSleepHere]);
+  }
+  return result(
+    {
+      ...state,
+      needsUrination: true,
+    },
+    [gameMessages.caveDream],
+  );
+}
+
+function urinate(state: GameState): CommandResult {
+  if (state.currentRoom !== "bathroom") {
+    return result(state, [gameMessages.cannotUrinateHere]);
+  }
+  if (!state.needsUrination) {
+    return result(state, [gameMessages.noUrinationNeeded]);
+  }
+  return result(
+    {
+      ...state,
+      needsUrination: false,
+      roomObjects: withRoomObjects(state.roomObjects, "urinal-room", [...state.roomObjects["urinal-room"], "urine"]),
+    },
+    [gameMessages.urinationComplete],
+  );
+}
+
+function flush(state: GameState): CommandResult {
+  if (state.currentRoom !== "bathroom") {
+    return result(state, [gameMessages.nothingToFlush]);
+  }
+  const contents = state.roomObjects["urinal-room"];
+  const nextState: GameState = {
+    ...state,
+    roomObjects: {
+      ...withRoomObjects(state.roomObjects, "urinal-room", []),
+      "treasure-room": [...state.roomObjects["treasure-room"], ...contents],
+    },
+    score: regularScore({
+      ...state,
+      roomObjects: withRoomObjects(state.roomObjects, "treasure-room", [
+        ...state.roomObjects["treasure-room"],
+        ...contents,
+      ]),
+    }),
+  };
+  return result(
+    nextState,
+    contents.includes("urine") ? [gameMessages.flushed, gameMessages.scoreResetByUrine] : [gameMessages.flushed],
+  );
 }
 
 function eat(state: GameState, target: string): CommandResult {
@@ -720,6 +808,19 @@ function put(state: GameState, argumentWords: readonly string[]): CommandResult 
   }
   if (destination.id === "chute" && state.currentRoom === "cave-entrance") {
     return depositTreasure(state, object.id);
+  }
+  if (destination.id === "urinal" && state.currentRoom === "bathroom") {
+    return result(
+      {
+        ...state,
+        inventory: removeOne(state.inventory, object.id),
+        roomObjects: withRoomObjects(state.roomObjects, "urinal-room", [
+          ...state.roomObjects["urinal-room"],
+          object.id,
+        ]),
+      },
+      [gameMessages.objectInUrinal],
+    );
   }
   return result(state, [gameMessages.cannotCombine]);
 }
@@ -884,6 +985,13 @@ function createActions(state: GameState): readonly ViewAction[] {
         ),
       );
     }
+    if (item.id === "bed") {
+      actions.push(roomObjectAction("Sleep", "sleep", item.id));
+    }
+    if (item.id === "urinal") {
+      actions.push(roomObjectAction("Urinate", "urinate", item.id));
+      actions.push(roomObjectAction("Flush urinal", "flush", item.id));
+    }
     return actions;
   });
   const inventoryActions = state.inventory.flatMap((itemId): ViewAction[] => {
@@ -900,6 +1008,15 @@ function createActions(state: GameState): readonly ViewAction[] {
         inventoryObjectAction(
           `Put ${item.name.toLowerCase()} in chute`,
           `put ${primaryAlias(item.id)} in chute`,
+          item.id,
+        ),
+      );
+    }
+    if (room.scenery.includes("urinal")) {
+      actions.push(
+        inventoryObjectAction(
+          `Put ${item.name.toLowerCase()} in urinal`,
+          `put ${primaryAlias(item.id)} in urinal`,
           item.id,
         ),
       );
@@ -1047,6 +1164,23 @@ function conditionalAction(state: GameState, direction: Direction): ViewAction {
   if (state.currentRoom === "misty-room" && direction === "east") {
     return scopeBoundaryAction(state, direction);
   }
+  if (state.currentRoom === "north-end-cave-passage" && direction === "west") {
+    return scopeBoundaryAction(state, direction);
+  }
+  if (state.currentRoom === "red-room" && direction === "down") {
+    if (roomHasObject(state, "towel")) {
+      return {
+        label: "Down through the hole",
+        command: direction,
+        spokenAction: "You try to move through the hidden hole.",
+        category: "movement",
+        targetScope: "movement",
+        targetId: null,
+        disabledReason: "Take the towel to reveal the passage",
+      };
+    }
+    return scopeBoundaryAction(state, direction);
+  }
 
   return movementAction(state, direction, state.currentRoom);
 }
@@ -1102,11 +1236,19 @@ function objectAction(
             ? "You type at the VAX console."
             : command === "swim"
               ? "You swim across the lake."
-              : command === "put weight on button"
-                ? "You put the weight on the maze button."
-                : command.startsWith("put ") && command.endsWith(" in chute")
-                  ? `You put the ${itemName} in the treasure chute.`
-                  : `You ${verb} the ${itemName}.${dangerWarning}`;
+              : command === "sleep"
+                ? "You lie down on the bed and sleep."
+                : command === "urinate"
+                  ? "You use the urinal."
+                  : command === "flush"
+                    ? "You flush the urinal."
+                    : command === "put weight on button"
+                      ? "You put the weight on the maze button."
+                      : command.startsWith("put ") && command.endsWith(" in chute")
+                        ? `You put the ${itemName} in the treasure chute.`
+                        : command.startsWith("put ") && command.endsWith(" in urinal")
+                          ? `You put the ${itemName} in the urinal.`
+                          : `You ${verb} the ${itemName}.${dangerWarning}`;
 
   return {
     label,
@@ -1499,6 +1641,9 @@ function carriedWeight(state: GameState): number {
 }
 
 function regularScore(state: GameState): number {
+  if (state.roomObjects["treasure-room"].includes("urine")) {
+    return 0;
+  }
   return state.roomObjects["treasure-room"].reduce((total, itemId) => total + getItem(itemId).points, 0);
 }
 
