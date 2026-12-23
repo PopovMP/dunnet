@@ -1,0 +1,112 @@
+[
+  {
+    "id": "shovel",
+    "legacyId": 0,
+    "name": "Shovel",
+    "glyph": "*",
+    "weight": 2,
+    "portable": true,
+    "aliases": ["shovel"],
+    "examination": "It is a normal shovel with a price tag attached that says $19.99."
+  },
+  {
+    "id": "lamp",
+    "legacyId": 1,
+    "name": "Lamp",
+    "glyph": "!",
+    "weight": 1,
+    "portable": true,
+    "aliases": ["lamp"],
+    "examination": "The lamp is hand-crafted by Geppetto."
+  },
+  {
+    "id": "cpu",
+    "legacyId": 2,
+    "name": "Computer board",
+    "glyph": "*",
+    "weight": 1,
+    "portable": true,
+    "aliases": ["cpu", "board", "card", "chip"],
+    "examination": "The CPU board has a VAX chip on it. It seems to have 2 megabytes of RAM onboard."
+  },
+  {
+    "id": "food",
+    "legacyId": 3,
+    "name": "Food",
+    "glyph": "*",
+    "weight": 1,
+    "portable": true,
+    "aliases": ["food"],
+    "examination": "It looks like some kind of meat and smells pretty bad."
+  },
+  {
+    "id": "key",
+    "legacyId": 4,
+    "name": "Brass key",
+    "glyph": "$",
+    "weight": 1,
+    "portable": true,
+    "aliases": ["key"],
+    "examination": "It is a shiny brass key."
+  },
+  {
+    "id": "boulder",
+    "legacyId": -1,
+    "name": "Boulder",
+    "glyph": "#",
+    "weight": 0,
+    "portable": false,
+    "aliases": ["boulder"],
+    "examination": "It is a large boulder. It cannot be moved."
+  },
+  {
+    "id": "trees",
+    "legacyId": -2,
+    "name": "Royal palms",
+    "glyph": "^",
+    "weight": 0,
+    "portable": false,
+    "aliases": ["tree", "trees", "palm", "palms"],
+    "examination": "The royal palms are tall and evenly spaced."
+  },
+  {
+    "id": "coconuts",
+    "legacyId": -30,
+    "name": "Coconuts",
+    "glyph": "o",
+    "weight": 0,
+    "portable": false,
+    "aliases": ["coconut", "coconuts"],
+    "examination": "The coconuts are hanging high in the royal palms."
+  },
+  {
+    "id": "bear",
+    "legacyId": -3,
+    "name": "Bear",
+    "glyph": "B",
+    "weight": 0,
+    "portable": false,
+    "aliases": ["bear"],
+    "examination": "It looks like a grizzly to me."
+  },
+  {
+    "id": "soft-ground",
+    "legacyId": 255,
+    "name": "Soft ground",
+    "glyph": "~",
+    "weight": 0,
+    "portable": false,
+    "aliases": ["ground", "dirt", "earth"],
+    "examination": "The ground is unusually soft, as if something is buried here."
+  },
+  {
+    "id": "gate",
+    "legacyId": -19,
+    "name": "Building gate",
+    "glyph": "=",
+    "weight": 0,
+    "portable": false,
+    "aliases": ["gate", "door"],
+    "examination": "It is a locked gate leading into the old building."
+  }
+]

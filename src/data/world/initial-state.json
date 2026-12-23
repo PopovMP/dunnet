@@ -1,0 +1,26 @@
+{
+  "currentRoom": "dead-end",
+  "inventory": ["lamp"],
+  "roomObjects": {
+    "dead-end": ["shovel"],
+    "dirt-road": ["boulder"],
+    "fork": [],
+    "northeast-road": [],
+    "building-front": [],
+    "southeast-road": ["food"],
+    "bear-hangout": ["bear"]
+  },
+  "diggables": {
+    "dead-end": null,
+    "dirt-road": null,
+    "fork": ["cpu"],
+    "northeast-road": null,
+    "building-front": null,
+    "southeast-road": null,
+    "bear-hangout": null
+  },
+  "turn": 0,
+  "score": 0,
+  "capacity": 11,
+  "buildingGateOpen": false
+}

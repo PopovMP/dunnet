@@ -1,0 +1,83 @@
+[
+  {
+    "id": "dead-end",
+    "legacyId": 1,
+    "name": "Dead end",
+    "description": "You are at a dead end of a dirt road. The road goes to the east. In the distance, it appears to fork. Tall royal palms are spaced evenly along it.",
+    "region": "Opening roads",
+    "layout": { "x": 0, "y": 1 },
+    "exits": { "east": "dirt-road" },
+    "conditionalExits": [],
+    "scenery": ["trees", "coconuts"]
+  },
+  {
+    "id": "dirt-road",
+    "legacyId": 2,
+    "name": "E/W Dirt road",
+    "description": "You are on the continuation of a dirt road. There are more trees on both sides of you. The road continues to the east and west.",
+    "region": "Opening roads",
+    "layout": { "x": 1, "y": 1 },
+    "exits": { "east": "fork", "west": "dead-end" },
+    "conditionalExits": [],
+    "scenery": ["trees", "coconuts"]
+  },
+  {
+    "id": "fork",
+    "legacyId": 3,
+    "name": "Fork",
+    "description": "You are at a fork of two passages, one to the northeast and one to the southeast. The ground here seems very soft. You can also go back west.",
+    "region": "Opening roads",
+    "layout": { "x": 2, "y": 1 },
+    "exits": {
+      "west": "dirt-road",
+      "northeast": "northeast-road",
+      "southeast": "southeast-road"
+    },
+    "conditionalExits": [],
+    "scenery": ["soft-ground"]
+  },
+  {
+    "id": "northeast-road",
+    "legacyId": 4,
+    "name": "NE/SW road",
+    "description": "You are on a northeast/southwest road.",
+    "region": "Opening roads",
+    "layout": { "x": 3, "y": 0 },
+    "exits": { "northeast": "building-front", "southwest": "fork" },
+    "conditionalExits": [],
+    "scenery": []
+  },
+  {
+    "id": "building-front",
+    "legacyId": 5,
+    "name": "Building front",
+    "description": "You are at the end of the road. There is a building in front of you to the northeast, and the road leads back to the southwest.",
+    "region": "Opening roads",
+    "layout": { "x": 4, "y": -1 },
+    "exits": { "southwest": "northeast-road" },
+    "conditionalExits": ["northeast", "in"],
+    "scenery": ["gate"]
+  },
+  {
+    "id": "southeast-road",
+    "legacyId": 6,
+    "name": "SE/NW road",
+    "description": "You are on a southeast/northwest road.",
+    "region": "Opening roads",
+    "layout": { "x": 3, "y": 2 },
+    "exits": { "southeast": "bear-hangout", "northwest": "fork" },
+    "conditionalExits": [],
+    "scenery": []
+  },
+  {
+    "id": "bear-hangout",
+    "legacyId": 7,
+    "name": "Bear hangout",
+    "description": "You are standing at the end of a road. A passage leads back to the northwest.",
+    "region": "Opening roads",
+    "layout": { "x": 4, "y": 3 },
+    "exits": { "northwest": "southeast-road" },
+    "conditionalExits": ["southeast"],
+    "scenery": []
+  }
+]
