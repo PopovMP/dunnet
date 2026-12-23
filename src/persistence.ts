@@ -3,8 +3,8 @@ import type { Direction, GameState, ItemId, RoomId } from "./types.ts";
 
 const gameKey = "dunnet.game.v1";
 const speechKey = "dunnet.speech.v1";
-const saveVersion = 6;
-const previousSaveVersion = 5;
+const saveVersion = 7;
+const previousSaveVersion = 6;
 const roomIds = new Set<string>(roomDefinitions.map((room) => room.id));
 const itemIds = new Set<string>(itemDefinitions.map((item) => item.id));
 const portableItemIds = new Set<string>(itemDefinitions.filter((item) => item.portable).map((item) => item.id));
@@ -46,7 +46,14 @@ export function loadGameState(storage: PersistenceStorage): GameState | null {
 
   const envelope = expectRecord(parseJson(serialized, "saved game"), "saved game");
   const version = envelope["version"];
-  if (version === 1 || version === 2 || version === 3 || version === 4 || version === previousSaveVersion) {
+  if (
+    version === 1 ||
+    version === 2 ||
+    version === 3 ||
+    version === 4 ||
+    version === 5 ||
+    version === previousSaveVersion
+  ) {
     return migratePreviousGameState(envelope["state"], version, "saved game state");
   }
   if (version !== saveVersion) {
@@ -104,6 +111,15 @@ function parseGameState(value: unknown, path: string): GameState {
     combination: expectCombination(record["combination"], `${path}.combination`),
     pendingPrompt: expectPendingPrompt(record["pendingPrompt"], `${path}.pendingPrompt`),
     ethernetConnected: expectBoolean(record["ethernetConnected"], `${path}.ethernetConnected`),
+    mode: expectGameMode(record["mode"], `${path}.mode`),
+    loggedIn: expectBoolean(record["loggedIn"], `${path}.loggedIn`),
+    unixDirectory: expectUnixDirectory(record["unixDirectory"], `${path}.unixDirectory`),
+    uncompressed: expectBoolean(record["uncompressed"], `${path}.uncompressed`),
+    sentUnixCommands: expectArray(record["sentUnixCommands"], `${path}.sentUnixCommands`).map((command, index) =>
+      expectString(command, `${path}.sentUnixCommands[${String(index)}]`),
+    ),
+    ftpTransferType: expectFtpTransferType(record["ftpTransferType"], `${path}.ftpTransferType`),
+    ftpIdentity: record["ftpIdentity"] === null ? null : expectString(record["ftpIdentity"], `${path}.ftpIdentity`),
     lifecycle: expectLifecycle(record["lifecycle"], `${path}.lifecycle`),
   };
   validateGameState(state, path);
@@ -162,8 +178,14 @@ function validateGameState(state: GameState, path: string): void {
   if (state.saunaLevel === 4 && state.lifecycle !== "dead") {
     throw new Error(`${path}.lifecycle must be "dead" at sauna level 4.`);
   }
-  if (state.pendingPrompt !== null && state.currentRoom !== "north-end-cave-passage") {
+  if (state.pendingPrompt?.kind === "combination" && state.currentRoom !== "north-end-cave-passage") {
     throw new Error(`${path}.pendingPrompt is invalid in the current room.`);
+  }
+  if ((state.pendingPrompt?.kind === "unix-login" || state.pendingPrompt?.kind === "rlogin") && state.mode !== "unix") {
+    throw new Error(`${path}.pendingPrompt is invalid in the current mode.`);
+  }
+  if (state.pendingPrompt?.kind === "ftp-login" && state.mode !== "ftp") {
+    throw new Error(`${path}.pendingPrompt is invalid in the current mode.`);
   }
 
   const placements = [
@@ -227,7 +249,7 @@ function emptyRoomSnapshots(): GameState["roomSnapshots"] {
   return createRoomRecord(() => null);
 }
 
-function migratePreviousGameState(value: unknown, version: 1 | 2 | 3 | 4 | 5, path: string): GameState {
+function migratePreviousGameState(value: unknown, version: 1 | 2 | 3 | 4 | 5 | 6, path: string): GameState {
   const previousState = expectRecord(value, path);
   const roomObjects = expectRecord(previousState["roomObjects"], `${path}.roomObjects`);
   const diggables = expectRecord(previousState["diggables"], `${path}.diggables`);
@@ -252,6 +274,13 @@ function migratePreviousGameState(value: unknown, version: 1 | 2 | 3 | 4 | 5, pa
       combination: previousStateValue(previousState, "combination", initialGameState.combination),
       pendingPrompt: null,
       ethernetConnected: previousStateValue(previousState, "ethernetConnected", initialGameState.ethernetConnected),
+      mode: previousStateValue(previousState, "mode", initialGameState.mode),
+      loggedIn: previousStateValue(previousState, "loggedIn", initialGameState.loggedIn),
+      unixDirectory: previousStateValue(previousState, "unixDirectory", initialGameState.unixDirectory),
+      uncompressed: previousStateValue(previousState, "uncompressed", initialGameState.uncompressed),
+      sentUnixCommands: previousStateValue(previousState, "sentUnixCommands", initialGameState.sentUnixCommands),
+      ftpTransferType: previousStateValue(previousState, "ftpTransferType", initialGameState.ftpTransferType),
+      ftpIdentity: previousStateValue(previousState, "ftpIdentity", initialGameState.ftpIdentity),
     },
     path,
   );
@@ -374,14 +403,55 @@ function expectPendingPrompt(value: unknown, path: string): GameState["pendingPr
     return null;
   }
   const prompt = expectRecord(value, path);
-  if (prompt["kind"] !== "combination") {
-    throw new Error(`${path}.kind must be "combination".`);
+  if (prompt["kind"] === "combination") {
+    const entered = expectString(prompt["entered"], `${path}.entered`);
+    if (entered.length > 3 || !/^\d*$/.test(entered)) {
+      throw new Error(`${path}.entered must contain at most three digits.`);
+    }
+    return { kind: "combination", entered };
   }
-  const entered = expectString(prompt["entered"], `${path}.entered`);
-  if (entered.length > 3 || !/^\d*$/.test(entered)) {
-    throw new Error(`${path}.entered must contain at most three digits.`);
+  if (prompt["kind"] === "rlogin") {
+    return { kind: "rlogin" };
   }
-  return { kind: "combination", entered };
+  if (prompt["kind"] === "unix-login" || prompt["kind"] === "ftp-login") {
+    const field = prompt["field"];
+    if (field !== "username" && field !== "password") {
+      throw new Error(`${path}.field must be "username" or "password".`);
+    }
+    const username = prompt["username"] === null ? null : expectString(prompt["username"], `${path}.username`);
+    return { kind: prompt["kind"], field, username };
+  }
+  throw new Error(`${path}.kind is invalid.`);
+}
+
+function expectGameMode(value: unknown, path: string): GameState["mode"] {
+  if (value !== "dungeon" && value !== "unix" && value !== "ftp" && value !== "dos") {
+    throw new Error(`${path} is invalid.`);
+  }
+  return value;
+}
+
+function expectUnixDirectory(value: unknown, path: string): GameState["unixDirectory"] {
+  const directory = expectRecord(value, path);
+  if (
+    directory["kind"] === "root" ||
+    directory["kind"] === "usr" ||
+    directory["kind"] === "home" ||
+    directory["kind"] === "rooms"
+  ) {
+    return { kind: directory["kind"] };
+  }
+  if (directory["kind"] === "room") {
+    return { kind: "room", roomId: expectRoomId(directory["roomId"], `${path}.roomId`) };
+  }
+  throw new Error(`${path}.kind is invalid.`);
+}
+
+function expectFtpTransferType(value: unknown, path: string): GameState["ftpTransferType"] {
+  if (value !== "ascii" && value !== "binary") {
+    throw new Error(`${path} must be "ascii" or "binary".`);
+  }
+  return value;
 }
 
 function expectBoolean(value: unknown, path: string): boolean {

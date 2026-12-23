@@ -5,6 +5,7 @@
     "describedby",
     "diggable",
     "diggables",
+    "drwxr",
     "dunnet",
     "Elisp",
     "esbuild",
@@ -14,9 +15,11 @@
     "playthrough",
     "reimplementation",
     "rlogin",
+    "rwxr",
     "stringly",
     "tsbuildinfo",
     "tseslint",
+    "toukmond",
     "verblist"
   ],
   "ignorePaths": [".cache", "dist", "node_modules", "package-lock.json", "ref"]

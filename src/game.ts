@@ -6,6 +6,7 @@ import {
   roomDefinitions,
   roomsById,
   symbolDefinitions,
+  unixCommandDefinitions,
 } from "./data.ts";
 import type {
   CommandResult,
@@ -53,6 +54,7 @@ const directions = [
   "in",
   "out",
 ] as const;
+const unixCommandIds = unixCommandDefinitions.map((command) => command.id);
 
 const directionAliases: Readonly<Record<string, Direction>> = {
   n: "north",
@@ -129,6 +131,13 @@ export function createGameState(random: () => number = () => 0.501): GameState {
     combination: 100 + Math.floor(randomValue * 900),
     pendingPrompt: null,
     ethernetConnected: initialGameState.ethernetConnected,
+    mode: initialGameState.mode,
+    loggedIn: initialGameState.loggedIn,
+    unixDirectory: initialGameState.unixDirectory,
+    uncompressed: initialGameState.uncompressed,
+    sentUnixCommands: [...initialGameState.sentUnixCommands],
+    ftpTransferType: initialGameState.ftpTransferType,
+    ftpIdentity: initialGameState.ftpIdentity,
     lifecycle: "playing",
   };
 }
@@ -155,6 +164,13 @@ export function dispatchCommand(state: GameState, input: string): CommandResult 
   if (state.pendingPrompt !== null) {
     return handlePrompt(nextState, command);
   }
+  if (state.mode === "unix") {
+    return handleUnixCommand(nextState, command);
+  }
+  if (state.mode === "ftp") {
+    return handleFtpCommand(nextState, command);
+  }
+
   if (command === "clear") {
     return {
       state: nextState,
@@ -252,6 +268,116 @@ function handlePrompt(state: GameState, command: string): CommandResult {
   const prompt = state.pendingPrompt;
   if (prompt === null) {
     throw new Error("Prompt handling requires a pending prompt.");
+  }
+  if (prompt.kind === "unix-login") {
+    if (command === "cancel login") {
+      return result(
+        {
+          ...state,
+          pendingPrompt: null,
+          mode: "dungeon",
+        },
+        [gameMessages.loginCancelled],
+      );
+    }
+    if (prompt.field === "username") {
+      const username = command.startsWith("login username ") ? command.slice("login username ".length) : "";
+      if (username.length === 0) {
+        return result(state, [gameMessages.promptActionRequired]);
+      }
+      return result(
+        {
+          ...state,
+          pendingPrompt: { kind: "unix-login", field: "password", username },
+        },
+        [],
+      );
+    }
+    const password = command.startsWith("login password ") ? command.slice("login password ".length) : "";
+    if (password.length === 0) {
+      return result(state, [gameMessages.promptActionRequired]);
+    }
+    if (prompt.username === "toukmond" && password === "robert") {
+      return result(
+        {
+          ...state,
+          pendingPrompt: null,
+          loggedIn: true,
+          mode: "unix",
+          unixDirectory: { kind: "home" },
+        },
+        [gameMessages.unixWelcome],
+      );
+    }
+    return result(
+      {
+        ...state,
+        pendingPrompt: { kind: "unix-login", field: "username", username: null },
+      },
+      [gameMessages.loginIncorrect],
+    );
+  }
+  if (prompt.kind === "ftp-login") {
+    if (command === "cancel login") {
+      return result(
+        {
+          ...state,
+          pendingPrompt: null,
+          mode: "unix",
+        },
+        [gameMessages.loginCancelled],
+      );
+    }
+    if (prompt.field === "username") {
+      const username = command.startsWith("ftp username ") ? command.slice("ftp username ".length) : "";
+      if (username.length === 0) {
+        return result(state, [gameMessages.promptActionRequired]);
+      }
+      if (username === "toukmond") {
+        return result(state, [gameMessages.ftpToukmondDenied]);
+      }
+      return result(
+        {
+          ...state,
+          pendingPrompt: { kind: "ftp-login", field: "password", username },
+        },
+        [],
+      );
+    }
+    const identity = command.startsWith("ftp password ") ? command.slice("ftp password ".length) : "";
+    if (identity.length === 0) {
+      return result(state, [gameMessages.promptActionRequired]);
+    }
+    if (prompt.username !== "anonymous") {
+      return result(
+        {
+          ...state,
+          pendingPrompt: { kind: "ftp-login", field: "username", username: null },
+        },
+        [gameMessages.ftpLoginFailed],
+      );
+    }
+    return result(
+      {
+        ...state,
+        pendingPrompt: null,
+        mode: "ftp",
+        ftpIdentity: identity,
+      },
+      [gameMessages.ftpConnected],
+    );
+  }
+  if (prompt.kind === "rlogin") {
+    const password = command.startsWith("rlogin password ") ? command.slice("rlogin password ".length) : "";
+    if (password.length === 0) {
+      return command === "cancel login"
+        ? result({ ...state, pendingPrompt: null }, [gameMessages.loginCancelled])
+        : result(state, [gameMessages.promptActionRequired]);
+    }
+    if (password !== "worms") {
+      return result({ ...state, pendingPrompt: null }, [gameMessages.loginIncorrect]);
+    }
+    return completeGammaRlogin(state);
   }
   if (command.startsWith("digit ")) {
     const digit = command.slice("digit ".length);
@@ -366,7 +492,7 @@ export function createGameView(stateOrResult: GameState | CommandResult, message
     }),
     actions,
     status: {
-      mode: "Dungeon",
+      mode: state.mode === "unix" ? "Unix" : state.mode === "ftp" ? "FTP" : state.mode === "dos" ? "DOS" : "Dungeon",
       score: state.score,
       maximumScore: 90,
       turn: state.turn,
@@ -379,10 +505,24 @@ export function createGameView(stateOrResult: GameState | CommandResult, message
       state.pendingPrompt === null
         ? null
         : {
-            kind: "combination",
-            title: "Locked computing-center door",
-            description: "Enter the three-digit combination using the buttons below.",
-            entered: state.pendingPrompt.entered,
+            kind: state.pendingPrompt.kind,
+            title:
+              state.pendingPrompt.kind === "combination"
+                ? "Locked computing-center door"
+                : state.pendingPrompt.kind === "unix-login"
+                  ? "Pokey UNIX login"
+                  : state.pendingPrompt.kind === "ftp-login"
+                    ? "Gamma FTP login"
+                    : "Gamma remote login",
+            description:
+              state.pendingPrompt.kind === "combination"
+                ? "Enter the three-digit combination using the buttons below."
+                : state.pendingPrompt.kind === "rlogin"
+                  ? "Choose the remote password."
+                  : state.pendingPrompt.field === "username"
+                    ? "Choose a user name."
+                    : "Choose a password or identity.",
+            entered: state.pendingPrompt.kind === "combination" ? state.pendingPrompt.entered : "",
           },
   };
 }
@@ -941,7 +1081,236 @@ function typeAtComputer(state: GameState): CommandResult {
   if (state.currentRoom !== "computer-room") {
     return result(state, [gameMessages.nothingToTypeOn]);
   }
-  return result(state, [state.computerRepaired ? gameMessages.unixModeDeferred : gameMessages.computerHasNoCpu]);
+  if (!state.computerRepaired) {
+    return result(state, [gameMessages.computerHasNoCpu]);
+  }
+  return result(
+    {
+      ...state,
+      mode: "unix",
+      pendingPrompt: state.loggedIn ? null : { kind: "unix-login", field: "username", username: null },
+    },
+    state.loggedIn ? [gameMessages.unixPrompt] : [gameMessages.unixLogin],
+  );
+}
+
+function handleUnixCommand(state: GameState, command: string): CommandResult {
+  if (command === "exit" || command === "quit") {
+    return result(
+      {
+        ...state,
+        mode: "dungeon",
+        pendingPrompt: null,
+      },
+      [gameMessages.unixExit],
+    );
+  }
+  if (command === "pwd") {
+    return result(state, [unixPath(state.unixDirectory)]);
+  }
+  if (command === "ls") {
+    return result(state, [unixListing(state)]);
+  }
+  if (command === "help") {
+    return result(state, [gameMessages.unixHelp]);
+  }
+  if (command.startsWith("cd ")) {
+    const directory = command.slice("cd ".length);
+    if (directory === "root") {
+      return result({ ...state, unixDirectory: { kind: "root" } }, [unixPath({ kind: "root" })]);
+    }
+    if (directory === "usr") {
+      return result({ ...state, unixDirectory: { kind: "usr" } }, [unixPath({ kind: "usr" })]);
+    }
+    if (directory === "home") {
+      return result({ ...state, unixDirectory: { kind: "home" } }, [unixPath({ kind: "home" })]);
+    }
+    if (directory === "rooms") {
+      return result({ ...state, unixDirectory: { kind: "rooms" } }, [unixPath({ kind: "rooms" })]);
+    }
+    const roomId = directory.slice("room ".length);
+    if (
+      directory.startsWith("room ") &&
+      state.visitedRooms.includes(roomId as RoomId) &&
+      roomsById.has(roomId as RoomId)
+    ) {
+      return result(
+        {
+          ...state,
+          unixDirectory: { kind: "room", roomId: roomId as RoomId },
+        },
+        [unixPath({ kind: "room", roomId: roomId as RoomId })],
+      );
+    }
+    return result(state, [gameMessages.noSuchDirectory]);
+  }
+  if (command === "cat description") {
+    return state.unixDirectory.kind === "room"
+      ? result(state, [getRoom(state.unixDirectory.roomId).description])
+      : result(state, [gameMessages.fileNotFound]);
+  }
+  if (command === "cat paper.o" || command === "cat paper.o.z") {
+    return state.unixDirectory.kind === "home"
+      ? result(state, [state.uncompressed ? gameMessages.paperAscii : gameMessages.asciiFilesOnly])
+      : result(state, [gameMessages.fileNotFound]);
+  }
+  if (command === "uncompress paper.o" || command === "uncompress paper.o.z") {
+    if (state.unixDirectory.kind !== "home" || state.uncompressed) {
+      return result(state, [gameMessages.uncompressFailed]);
+    }
+    return result(
+      {
+        ...state,
+        uncompressed: true,
+        inventory: [...state.inventory, "paper"],
+      },
+      [gameMessages.paperRecovered],
+    );
+  }
+  if (command === "ftp gamma") {
+    if (!state.ethernetConnected) {
+      return result(state, [gameMessages.hostNotResponding]);
+    }
+    return result(
+      {
+        ...state,
+        mode: "ftp",
+        pendingPrompt: { kind: "ftp-login", field: "username", username: null },
+      },
+      [gameMessages.ftpGreeting],
+    );
+  }
+  if (command === "rlogin gamma") {
+    if (!state.ethernetConnected) {
+      return result(state, [gameMessages.hostNotResponding]);
+    }
+    return result(
+      {
+        ...state,
+        pendingPrompt: { kind: "rlogin" },
+      },
+      [gameMessages.rloginPrompt],
+    );
+  }
+  return state.sentUnixCommands.includes(command)
+    ? result(state, [gameMessages.commandTransferred])
+    : result(state, [gameMessages.unixCommandNotFound]);
+}
+
+function completeGammaRlogin(state: GameState): CommandResult {
+  const transferred = enterRoom(
+    {
+      ...state,
+      mode: "dungeon",
+      pendingPrompt: null,
+      inventory: [],
+      roomObjects: withRoomObjects(state.roomObjects, "computer-room", [
+        ...state.roomObjects["computer-room"],
+        ...state.inventory,
+      ]),
+    },
+    "receiving-room",
+    "in",
+  );
+  return {
+    ...transferred,
+    messages: [gameMessages.rloginGamma, ...transferred.messages],
+  };
+}
+
+function handleFtpCommand(state: GameState, command: string): CommandResult {
+  if (command === "quit" || command === "exit") {
+    return result(
+      {
+        ...state,
+        mode: "unix",
+      },
+      [gameMessages.ftpExit],
+    );
+  }
+  if (command === "binary" || command === "type binary") {
+    return result({ ...state, ftpTransferType: "binary" }, [gameMessages.ftpBinary]);
+  }
+  if (command === "ascii" || command === "type ascii") {
+    return result({ ...state, ftpTransferType: "ascii" }, [gameMessages.ftpAscii]);
+  }
+  if (command === "help") {
+    return result(state, [gameMessages.ftpHelp]);
+  }
+  if (command.startsWith("send command ")) {
+    const commandName = command.slice("send command ".length);
+    if (!unixCommandIds.some((command) => command === commandName) || state.sentUnixCommands.includes(commandName)) {
+      return result(state, [gameMessages.fileNotFound]);
+    }
+    return result(
+      {
+        ...state,
+        sentUnixCommands: [...state.sentUnixCommands, commandName],
+      },
+      [gameMessages.transferComplete],
+    );
+  }
+  if (command.startsWith("send ")) {
+    const item = itemsByAlias.get(command.slice("send ".length));
+    if (item === undefined || !state.inventory.includes(item.id)) {
+      return result(state, [gameMessages.fileNotFound]);
+    }
+    const receivedItem: ItemId = state.ftpTransferType === "binary" ? item.id : "protoplasm";
+    return result(
+      {
+        ...state,
+        inventory: removeOne(state.inventory, item.id),
+        roomObjects: withRoomObjects(state.roomObjects, "receiving-room", [
+          ...state.roomObjects["receiving-room"],
+          receivedItem,
+        ]),
+      },
+      [gameMessages.transferComplete],
+    );
+  }
+  return result(state, [gameMessages.ftpCommandNotFound]);
+}
+
+function unixPath(directory: GameState["unixDirectory"]): string {
+  if (directory.kind === "root") {
+    return "/";
+  }
+  if (directory.kind === "usr") {
+    return "/usr";
+  }
+  if (directory.kind === "home") {
+    return "/usr/toukmond";
+  }
+  if (directory.kind === "rooms") {
+    return "/rooms";
+  }
+  return `/rooms/${getRoom(directory.roomId).id}`;
+}
+
+function unixListing(state: GameState): string {
+  if (state.unixDirectory.kind === "root") {
+    return "drwxr-xr-x usr\ndrwxr-xr-x rooms";
+  }
+  if (state.unixDirectory.kind === "usr") {
+    return "drwxr-xr-x toukmond";
+  }
+  if (state.unixDirectory.kind === "rooms") {
+    return state.visitedRooms.map((roomId) => getRoom(roomId).id).join("\n");
+  }
+  if (state.unixDirectory.kind === "room") {
+    return [
+      "description",
+      ...state.roomObjects[state.unixDirectory.roomId].map((itemId) => `${primaryAlias(itemId)}.o`),
+    ].join("\n");
+  }
+  const commands = unixCommandIds.filter((command) => !state.sentUnixCommands.includes(command));
+  return [
+    ...commands.map((command) => `-rwxr-xr-x ${command}`),
+    state.uncompressed ? "" : "-rwxr-xr-x paper.o.Z",
+    ...state.inventory.map((itemId) => `-rw-r--r-- ${primaryAlias(itemId)}.o`),
+  ]
+    .filter((line) => line.length > 0)
+    .join("\n");
 }
 
 function breakObject(state: GameState, target: string): CommandResult {
@@ -1061,6 +1430,12 @@ function createActions(state: GameState): readonly ViewAction[] {
   if (state.pendingPrompt !== null) {
     return createPromptActions(state);
   }
+  if (state.mode === "unix") {
+    return createUnixActions(state);
+  }
+  if (state.mode === "ftp") {
+    return createFtpActions(state);
+  }
 
   const room = getRoom(state.currentRoom);
   const movementActions = directions.flatMap((direction): ViewAction[] => {
@@ -1106,7 +1481,14 @@ function createActions(state: GameState): readonly ViewAction[] {
           ),
         );
       }
-      actions.push(roomObjectAction("Type at console", "type", item.id, "Unix mode is part of a later slice"));
+      actions.push(
+        roomObjectAction(
+          "Type at console",
+          "type",
+          item.id,
+          state.computerRepaired ? null : "Requires installed computer board",
+        ),
+      );
     }
     if (item.id === "dial") {
       actions.push(
@@ -1214,7 +1596,31 @@ function createActions(state: GameState): readonly ViewAction[] {
 }
 
 function createPromptActions(state: GameState): readonly ViewAction[] {
-  const enteredLength = state.pendingPrompt?.entered.length ?? 0;
+  const prompt = state.pendingPrompt;
+  if (prompt === null) {
+    throw new Error("Cannot create prompt actions without a pending prompt.");
+  }
+  if (prompt.kind === "unix-login") {
+    const values = prompt.field === "username" ? ["toukmond", "anonymous", "guest"] : ["robert", "worms", "guest"];
+    return [
+      ...values.map((value) => promptAction(value, `login ${prompt.field} ${value}`)),
+      promptAction("Cancel", "cancel login"),
+    ];
+  }
+  if (prompt.kind === "ftp-login") {
+    const values = prompt.field === "username" ? ["anonymous", "toukmond", "guest"] : ["foo", "reader", "guest"];
+    return [
+      ...values.map((value) => promptAction(value, `ftp ${prompt.field} ${value}`)),
+      promptAction("Cancel", "cancel login"),
+    ];
+  }
+  if (prompt.kind === "rlogin") {
+    return [
+      ...["worms", "robert", "guest"].map((value) => promptAction(value, `rlogin password ${value}`)),
+      promptAction("Cancel", "cancel login"),
+    ];
+  }
+  const enteredLength = prompt.entered.length;
   const digitActions = Array.from({ length: 10 }, (_, digit) =>
     promptAction(
       `Digit ${String(digit)}`,
@@ -1228,6 +1634,67 @@ function createPromptActions(state: GameState): readonly ViewAction[] {
     promptAction("Clear combination", "clear combination"),
     promptAction("Cancel combination", "cancel combination"),
   ];
+}
+
+function createUnixActions(state: GameState): readonly ViewAction[] {
+  const actions: ViewAction[] = [
+    promptAction("List files", "ls"),
+    promptAction("Show path", "pwd"),
+    promptAction("Root directory", "cd root"),
+    promptAction("User directory", "cd usr"),
+    promptAction("Home directory", "cd home"),
+    promptAction("Rooms directory", "cd rooms"),
+    promptAction("FTP to Gamma", "ftp gamma", state.ethernetConnected ? null : "Network unavailable"),
+    promptAction("Remote login to Gamma", "rlogin gamma", state.ethernetConnected ? null : "Network unavailable"),
+    promptAction("Help", "help"),
+    promptAction("Exit console", "exit"),
+  ];
+  if (state.unixDirectory.kind === "home") {
+    actions.splice(
+      1,
+      0,
+      promptAction("Uncompress paper", "uncompress paper.o.z", state.uncompressed ? "Already uncompressed" : null),
+      promptAction("Read paper", "cat paper.o", state.uncompressed ? null : "Uncompress paper first"),
+    );
+  }
+  if (state.unixDirectory.kind === "rooms") {
+    for (const roomId of state.visitedRooms) {
+      actions.push(promptAction(`Open ${getRoom(roomId).name}`, `cd room ${roomId}`));
+    }
+  }
+  if (state.unixDirectory.kind === "room") {
+    actions.push(promptAction("Read room description", "cat description"));
+  }
+  for (const command of state.sentUnixCommands) {
+    if (command === "exit" || command === "help") {
+      continue;
+    }
+    for (let index = actions.length - 1; index >= 0; index -= 1) {
+      if (actions[index]?.command.startsWith(command)) {
+        actions.splice(index, 1);
+      }
+    }
+  }
+  return actions.map((action) => ({ ...action, category: "utility" as const }));
+}
+
+function createFtpActions(state: GameState): readonly ViewAction[] {
+  const actions: ViewAction[] = [
+    promptAction("ASCII transfer", "ascii"),
+    promptAction("Binary transfer", "binary"),
+    promptAction("FTP help", "help"),
+    promptAction("Quit FTP", "quit"),
+  ];
+  for (const itemId of state.inventory) {
+    const item = getItem(itemId);
+    actions.push(promptAction(`Send ${item.name}`, `send ${primaryAlias(itemId)}`));
+  }
+  for (const command of unixCommandIds) {
+    if (!state.sentUnixCommands.includes(command)) {
+      actions.push(promptAction(`Send command ${command}`, `send command ${command}`));
+    }
+  }
+  return actions.map((action) => ({ ...action, category: "utility" as const }));
 }
 
 function movementAction(state: GameState, direction: Direction, destination: RoomId): ViewAction {

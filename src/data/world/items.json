@@ -60,6 +60,18 @@
     "examination": "It is a shiny brass key."
   },
   {
+    "id": "paper",
+    "legacyId": 5,
+    "name": "Slip of paper",
+    "glyph": "*",
+    "weight": 0,
+    "maximumCopies": 1,
+    "points": 0,
+    "portable": true,
+    "aliases": ["paper", "slip"],
+    "examination": "The paper says: Don't forget to type 'help'. Remember this word: worms."
+  },
+  {
     "id": "rms",
     "legacyId": 6,
     "name": "RMS statuette",
@@ -250,6 +262,18 @@
     "portable": false,
     "aliases": ["bear"],
     "examination": "It looks like a grizzly to me."
+  },
+  {
+    "id": "protoplasm",
+    "legacyId": -6,
+    "name": "Pile of protoplasm",
+    "glyph": "~",
+    "weight": 0,
+    "maximumCopies": 99,
+    "points": 0,
+    "portable": false,
+    "aliases": ["protoplasm"],
+    "examination": "It is a worthless pile of protoplasm."
   },
   {
     "id": "soft-ground",

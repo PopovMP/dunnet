@@ -129,11 +129,10 @@ void test("the CPU board installation changes computer state and consumes one co
     view.actions.some((candidate) => candidate.command === "put cpu in computer"),
     false,
   );
-  assert.equal(
-    view.actions.find((candidate) => candidate.command === "type")?.disabledReason,
-    "Unix mode is part of a later slice",
-  );
-  assert.match(dispatchCommand(install.state, "type").messages[0] ?? "", /later slice/i);
+  assert.equal(view.actions.find((candidate) => candidate.command === "type")?.disabledReason, null);
+  const console = dispatchCommand(install.state, "type");
+  assert.equal(console.state.mode, "unix");
+  assert.equal(console.state.pendingPrompt?.kind, "unix-login");
 });
 
 void test("dark rooms hide local contents and make each immediate move deadly", () => {

@@ -121,7 +121,8 @@ void test("the locked door uses a three-digit structured prompt", () => {
   const state = stateAt("north-end-cave-passage");
   let prompted = dispatchCommand(state, "west");
 
-  assert.equal(prompted.state.pendingPrompt?.entered, "");
+  assert.equal(prompted.state.pendingPrompt?.kind, "combination");
+  assert.equal(prompted.state.pendingPrompt.entered, "");
   assert.equal(createGameView(prompted).prompt?.kind, "combination");
   assert.equal(createGameView(prompted).actions.filter((candidate) => candidate.category === "prompt").length, 13);
 

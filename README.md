@@ -55,6 +55,10 @@ Rooms 47 through 57 and 104 add the deep hallways, stair network, crawlspace, PC
 key-upgrade box, axe/cable return flow, and a persisted three-digit combination prompt. No terminal text input is
 introduced; the prompt is completed with button choices.
 
+The VAX now supports a structured Unix login, virtual room/filesystem actions, paper decompression, binary and ASCII
+FTP transfers, command removal, and rlogin to Gamma. Computer prompts and modes remain part of the same `GameView`, with
+the world drawing and inventory still visible while terminal actions are selected.
+
 The current-location drawing is interactive: road glyphs dispatch the same movement commands as the action buttons, and
 clicking a room item opens an accessible action menu populated from the current `GameView.actions` list. Carried items
 in the inventory open the same action menu, while the Available Actions panel keeps only utilities that are not already
@@ -72,7 +76,7 @@ Use this prompt for a review pass before starting the next content slice:
 Audit, refactor, and bug-fix the current Dunnet implementation without adding
 new gameplay content. Treat ref/dunnet.el and AGENTS.md as the frozen behavior
 and design references. The current implemented scope ends with rooms 1–57 and 104
-and Steps 0–6; do not extract remaining town, museum, or endgame content.
+and Steps 0–7; do not extract remaining PC, town, museum, or endgame content.
 or simulated systems.
 
 Preserve the approved UX: button-only actions, compact header, detailed

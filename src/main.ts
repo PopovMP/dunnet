@@ -439,7 +439,7 @@ function renderActions(view: GameView): void {
   const panelActions = selectActionPanelActions(view);
   const categories: readonly ActionCategory[] = ["prompt", "movement", "object", "utility"];
   const categoryLabels: Readonly<Record<ActionCategory, string>> = {
-    prompt: "Combination",
+    prompt: "Prompt choices",
     movement: "Movement",
     object: "Items",
     utility: "Utilities",
@@ -489,7 +489,10 @@ function renderActions(view: GameView): void {
   const promptTitle = document.createElement("h3");
   promptTitle.textContent = prompt.title;
   const promptDescription = document.createElement("p");
-  promptDescription.textContent = `${prompt.description} Entered: ${prompt.entered.padEnd(3, "_")}`;
+  promptDescription.textContent =
+    prompt.kind === "combination"
+      ? `${prompt.description} Entered: ${prompt.entered.padEnd(3, "_")}`
+      : prompt.description;
   promptPanel.append(promptTitle, promptDescription);
   actions.replaceChildren(promptPanel, ...groups);
 }

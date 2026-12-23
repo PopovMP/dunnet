@@ -1,0 +1,11 @@
+[
+  { "id": "ls", "label": "List files", "aliases": [], "handlerId": "list-files" },
+  { "id": "pwd", "label": "Show path", "aliases": [], "handlerId": "show-path" },
+  { "id": "cd", "label": "Change directory", "aliases": [], "handlerId": "change-directory" },
+  { "id": "ftp", "label": "FTP to Gamma", "aliases": [], "handlerId": "open-ftp" },
+  { "id": "rlogin", "label": "Remote login to Gamma", "aliases": ["ssh"], "handlerId": "remote-login" },
+  { "id": "uncompress", "label": "Uncompress paper", "aliases": [], "handlerId": "uncompress" },
+  { "id": "cat", "label": "Read file", "aliases": [], "handlerId": "read-file" },
+  { "id": "exit", "label": "Exit console", "aliases": ["quit"], "handlerId": "exit-unix" },
+  { "id": "help", "label": "Help", "aliases": [], "handlerId": "unix-help" }
+]

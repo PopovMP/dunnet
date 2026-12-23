@@ -1,0 +1,7 @@
+[
+  { "id": "ascii", "label": "ASCII transfer", "aliases": [], "handlerId": "ascii-transfer" },
+  { "id": "binary", "label": "Binary transfer", "aliases": ["bin"], "handlerId": "binary-transfer" },
+  { "id": "send", "label": "Send item", "aliases": ["put"], "handlerId": "send-file" },
+  { "id": "help", "label": "FTP help", "aliases": [], "handlerId": "ftp-help" },
+  { "id": "quit", "label": "Quit FTP", "aliases": ["exit"], "handlerId": "exit-ftp" }
+]

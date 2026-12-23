@@ -77,6 +77,7 @@ export type ItemId =
   | "cpu"
   | "food"
   | "key"
+  | "paper"
   | "rms"
   | "diamond"
   | "gold"
@@ -93,6 +94,7 @@ export type ItemId =
   | "trees"
   | "coconuts"
   | "bear"
+  | "protoplasm"
   | "soft-ground"
   | "bins"
   | "computer"
@@ -112,6 +114,31 @@ export type ItemId =
   | "gate";
 export type ActionCategory = "movement" | "object" | "utility" | "prompt";
 export type ActionTargetScope = "movement" | "room" | "inventory" | "utility";
+export type GameMode = "dungeon" | "unix" | "ftp" | "dos";
+export type UnixDirectory =
+  | { readonly kind: "root" }
+  | { readonly kind: "usr" }
+  | { readonly kind: "home" }
+  | { readonly kind: "rooms" }
+  | { readonly kind: "room"; readonly roomId: RoomId };
+export type PendingPrompt =
+  | {
+      readonly kind: "combination";
+      readonly entered: string;
+    }
+  | {
+      readonly kind: "unix-login";
+      readonly field: "username" | "password";
+      readonly username: string | null;
+    }
+  | {
+      readonly kind: "ftp-login";
+      readonly field: "username" | "password";
+      readonly username: string | null;
+    }
+  | {
+      readonly kind: "rlogin";
+    };
 
 export interface CommandEffect {
   readonly type: "clear-messages";
@@ -135,11 +162,15 @@ export interface GameState {
   readonly keyLevel: number;
   readonly needsUrination: boolean;
   readonly combination: number;
-  readonly pendingPrompt: {
-    readonly kind: "combination";
-    readonly entered: string;
-  } | null;
+  readonly pendingPrompt: PendingPrompt | null;
   readonly ethernetConnected: boolean;
+  readonly mode: GameMode;
+  readonly loggedIn: boolean;
+  readonly unixDirectory: UnixDirectory;
+  readonly uncompressed: boolean;
+  readonly sentUnixCommands: readonly string[];
+  readonly ftpTransferType: "ascii" | "binary";
+  readonly ftpIdentity: string | null;
   readonly lifecycle: "playing" | "dead";
 }
 
@@ -227,7 +258,7 @@ export interface GameView {
   readonly inventory: readonly InventoryEntry[];
   readonly actions: readonly ViewAction[];
   readonly status: {
-    readonly mode: "Dungeon";
+    readonly mode: "Dungeon" | "Unix" | "FTP" | "DOS";
     readonly score: number;
     readonly maximumScore: 90;
     readonly turn: number;
@@ -237,7 +268,7 @@ export interface GameView {
   };
   readonly messages: readonly string[];
   readonly prompt: {
-    readonly kind: "combination";
+    readonly kind: PendingPrompt["kind"];
     readonly title: string;
     readonly description: string;
     readonly entered: string;

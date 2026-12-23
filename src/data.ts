@@ -1,4 +1,6 @@
 import messages from "./data/content/messages.json" with { type: "json" };
+import ftpCommands from "./data/commands/ftp.json" with { type: "json" };
+import unixCommands from "./data/commands/unix.json" with { type: "json" };
 import symbols from "./data/ui-symbols.json" with { type: "json" };
 import initialState from "./data/world/initial-state.json" with { type: "json" };
 import items from "./data/world/items.json" with { type: "json" };
@@ -38,6 +40,13 @@ export interface SymbolDefinition {
   readonly id: string;
   readonly glyph: string;
   readonly label: string;
+}
+
+export interface ModeCommandDefinition {
+  readonly id: string;
+  readonly label: string;
+  readonly aliases: readonly string[];
+  readonly handlerId: string;
 }
 
 const roomIds = new Set<string>([
@@ -107,6 +116,7 @@ const itemIds = new Set<string>([
   "cpu",
   "food",
   "key",
+  "paper",
   "rms",
   "diamond",
   "gold",
@@ -123,6 +133,7 @@ const itemIds = new Set<string>([
   "trees",
   "coconuts",
   "bear",
+  "protoplasm",
   "soft-ground",
   "bins",
   "computer",
@@ -161,6 +172,12 @@ export const roomDefinitions = rooms.map((room, index) => parseRoom(room, index)
 export const itemDefinitions = items.map((item, index) => parseItem(item, index));
 export const symbolDefinitions = symbols.map((symbol, index) => parseSymbol(symbol, index));
 export const gameMessages = messages;
+export const unixCommandDefinitions: readonly ModeCommandDefinition[] = unixCommands.map((command, index) =>
+  parseModeCommand(command, `unix-commands[${String(index)}]`),
+);
+export const ftpCommandDefinitions: readonly ModeCommandDefinition[] = ftpCommands.map((command, index) =>
+  parseModeCommand(command, `ftp-commands[${String(index)}]`),
+);
 export const initialGameState: {
   readonly currentRoom: RoomId;
   readonly inventory: readonly ItemId[];
@@ -177,6 +194,13 @@ export const initialGameState: {
   readonly combination: number;
   readonly pendingPrompt: null;
   readonly ethernetConnected: boolean;
+  readonly mode: "dungeon";
+  readonly loggedIn: boolean;
+  readonly unixDirectory: { readonly kind: "home" };
+  readonly uncompressed: boolean;
+  readonly sentUnixCommands: readonly string[];
+  readonly ftpTransferType: "ascii";
+  readonly ftpIdentity: null;
 } = parseInitialState(initialState);
 
 validateResources();
@@ -199,6 +223,14 @@ function validateResources(): void {
   assertUnique(
     symbolDefinitions.map((symbol) => symbol.id),
     "symbol",
+  );
+  assertUnique(
+    unixCommandDefinitions.map((command) => command.id),
+    "Unix command",
+  );
+  assertUnique(
+    ftpCommandDefinitions.map((command) => command.id),
+    "FTP command",
   );
   assertUnique(
     roomDefinitions.map((room) => room.legacyId.toString()),
@@ -450,6 +482,18 @@ function parseSymbol(value: unknown, index: number): SymbolDefinition {
   };
 }
 
+function parseModeCommand(value: unknown, path: string): ModeCommandDefinition {
+  const command = expectRecord(value, path);
+  return {
+    id: expectString(command["id"], `${path}.id`),
+    label: expectString(command["label"], `${path}.label`),
+    aliases: expectArray(command["aliases"], `${path}.aliases`).map((alias, index) =>
+      expectString(alias, `${path}.aliases[${String(index)}]`),
+    ),
+    handlerId: expectString(command["handlerId"], `${path}.handlerId`),
+  };
+}
+
 function parseInitialState(value: unknown) {
   const state = expectRecord(value, "initial-state");
 
@@ -471,6 +515,13 @@ function parseInitialState(value: unknown) {
     combination: expectNumber(state["combination"], "initial-state.combination"),
     pendingPrompt: null,
     ethernetConnected: expectBoolean(state["ethernetConnected"], "initial-state.ethernetConnected"),
+    mode: "dungeon" as const,
+    loggedIn: false,
+    unixDirectory: { kind: "home" as const },
+    uncompressed: false,
+    sentUnixCommands: [],
+    ftpTransferType: "ascii" as const,
+    ftpIdentity: null,
   };
 }
 
