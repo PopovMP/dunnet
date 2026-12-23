@@ -1,0 +1,21 @@
+{
+  "version": "0.2",
+  "language": "en",
+  "words": [
+    "diggable",
+    "diggables",
+    "dunnet",
+    "Elisp",
+    "esbuild",
+    "haspopup",
+    "inspectable",
+    "playthrough",
+    "reimplementation",
+    "rlogin",
+    "stringly",
+    "tsbuildinfo",
+    "tseslint",
+    "verblist"
+  ],
+  "ignorePaths": [".cache", "dist", "node_modules", "package-lock.json", "ref"]
+}

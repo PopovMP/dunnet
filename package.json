@@ -1,0 +1,34 @@
+{
+  "name": "dunnet",
+  "version": "1.0.0",
+  "description": "A browser implementation of the classic Emacs game Dunnet.",
+  "private": true,
+  "type": "module",
+  "license": "GPL-3.0-or-later",
+  "scripts": {
+    "build": "esbuild src/main.ts --bundle --format=iife --platform=browser --target=es2022 --outfile=dist/app.js && esbuild src/styles.css --bundle --outfile=dist/styles.css && prettier --write dist/app.js dist/styles.css",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "eslint . --cache --cache-location .cache/eslint/.eslintcache",
+    "spellcheck": "cspell \"src/**/*.{ts,css}\" \"tests/**/*.ts\" \"index.html\" \"README.md\" \"AGENTS.md\" \"eslint.config.mjs\"",
+    "test": "node --experimental-strip-types --test tests/*.test.ts",
+    "typecheck": "tsc",
+    "verify": "npm run typecheck && npm run lint && npm run format:check && npm run spellcheck && npm test && npm run build"
+  },
+  "keywords": [
+    "dunnet",
+    "text-adventure",
+    "emacs",
+    "typescript"
+  ],
+  "author": "",
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "cspell": "^10.7.0",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.17.0",
+    "prettier": "^3.10.3",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.77.0"
+  }
+}
