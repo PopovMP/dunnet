@@ -6,6 +6,7 @@
     "description": "You are at a dead end of a dirt road. The road goes to the east. In the distance, it appears to fork. Tall royal palms are spaced evenly along it.",
     "region": "Opening roads",
     "layout": { "x": 0, "y": 1 },
+    "naturallyLit": true,
     "exits": { "east": "dirt-road" },
     "conditionalExits": [],
     "scenery": ["trees", "coconuts"]
@@ -17,6 +18,7 @@
     "description": "You are on the continuation of a dirt road. There are more trees on both sides of you. The road continues to the east and west.",
     "region": "Opening roads",
     "layout": { "x": 1, "y": 1 },
+    "naturallyLit": true,
     "exits": { "east": "fork", "west": "dead-end" },
     "conditionalExits": [],
     "scenery": ["trees", "coconuts"]
@@ -28,6 +30,7 @@
     "description": "You are at a fork of two passages, one to the northeast and one to the southeast. The ground here seems very soft. You can also go back west.",
     "region": "Opening roads",
     "layout": { "x": 2, "y": 1 },
+    "naturallyLit": true,
     "exits": {
       "west": "dirt-road",
       "northeast": "northeast-road",
@@ -43,6 +46,7 @@
     "description": "You are on a northeast/southwest road.",
     "region": "Opening roads",
     "layout": { "x": 3, "y": 0 },
+    "naturallyLit": true,
     "exits": { "northeast": "building-front", "southwest": "fork" },
     "conditionalExits": [],
     "scenery": []
@@ -54,6 +58,7 @@
     "description": "You are at the end of the road. There is a building in front of you to the northeast, and the road leads back to the southwest.",
     "region": "Opening roads",
     "layout": { "x": 4, "y": -1 },
+    "naturallyLit": true,
     "exits": { "southwest": "northeast-road" },
     "conditionalExits": ["northeast", "in"],
     "scenery": ["gate"]
@@ -65,6 +70,7 @@
     "description": "You are on a southeast/northwest road.",
     "region": "Opening roads",
     "layout": { "x": 3, "y": 2 },
+    "naturallyLit": true,
     "exits": { "southeast": "bear-hangout", "northwest": "fork" },
     "conditionalExits": [],
     "scenery": []
@@ -76,8 +82,127 @@
     "description": "You are standing at the end of a road. A passage leads back to the northwest.",
     "region": "Opening roads",
     "layout": { "x": 4, "y": 3 },
+    "naturallyLit": true,
     "exits": { "northwest": "southeast-road" },
     "conditionalExits": ["southeast"],
     "scenery": []
+  },
+  {
+    "id": "old-building-hallway",
+    "legacyId": 8,
+    "name": "Old Building hallway",
+    "description": "You are in the hallway of an old building. There are rooms to the east and west, and doors leading out to the north and south.",
+    "region": "Old Building",
+    "layout": { "x": 5, "y": -2 },
+    "naturallyLit": true,
+    "exits": {
+      "south": "building-front",
+      "east": "mailroom",
+      "west": "computer-room",
+      "southwest": "building-front",
+      "out": "building-front"
+    },
+    "conditionalExits": ["north"],
+    "scenery": []
+  },
+  {
+    "id": "mailroom",
+    "legacyId": 9,
+    "name": "Mailroom",
+    "description": "You are in a mailroom. There are many bins where the mail is usually kept. The exit is to the west.",
+    "region": "Old Building",
+    "layout": { "x": 6, "y": -2 },
+    "naturallyLit": true,
+    "exits": { "west": "old-building-hallway" },
+    "conditionalExits": [],
+    "scenery": ["bins"]
+  },
+  {
+    "id": "computer-room",
+    "legacyId": 10,
+    "name": "Computer room",
+    "description": "You are in a computer room. Most of the equipment has been removed. A VAX 11/780 stands in front of you with one cabinet wide open. The exit is to the east.",
+    "region": "Old Building",
+    "layout": { "x": 4, "y": -2 },
+    "naturallyLit": true,
+    "exits": { "east": "old-building-hallway" },
+    "conditionalExits": [],
+    "scenery": ["computer"]
+  },
+  {
+    "id": "meadow",
+    "legacyId": 11,
+    "name": "Meadow",
+    "description": "You are in a meadow in the back of an old building. A small path leads to the west, and a door leads to the south.",
+    "region": "Old Building",
+    "layout": { "x": 5, "y": -3 },
+    "naturallyLit": true,
+    "exits": { "south": "old-building-hallway" },
+    "conditionalExits": ["west"],
+    "scenery": []
+  },
+  {
+    "id": "receiving-room",
+    "legacyId": 12,
+    "name": "Receiving room",
+    "description": "You are in a round, stone room with a door to the east. A sign on the wall reads: receiving room.",
+    "region": "Old Building",
+    "layout": { "x": 8, "y": -2 },
+    "naturallyLit": true,
+    "exits": { "east": "northbound-hallway" },
+    "conditionalExits": [],
+    "scenery": []
+  },
+  {
+    "id": "northbound-hallway",
+    "legacyId": 13,
+    "name": "Northbound Hallway",
+    "description": "You are at the south end of a hallway that leads to the north. There are rooms to the east and west.",
+    "region": "Old Building",
+    "layout": { "x": 9, "y": -2 },
+    "naturallyLit": true,
+    "exits": {
+      "north": "hallway-end",
+      "east": "sauna",
+      "west": "receiving-room"
+    },
+    "conditionalExits": [],
+    "scenery": []
+  },
+  {
+    "id": "sauna",
+    "legacyId": 14,
+    "name": "Sauna",
+    "description": "You are in a sauna. There is nothing in the room except for a dial on the wall. A door leads out to the west.",
+    "region": "Old Building",
+    "layout": { "x": 10, "y": -2 },
+    "naturallyLit": false,
+    "exits": { "west": "northbound-hallway" },
+    "conditionalExits": [],
+    "scenery": ["dial"]
+  },
+  {
+    "id": "hallway-end",
+    "legacyId": 15,
+    "name": "End of N/S Hallway",
+    "description": "You are at the end of a north/south hallway. You can go back to the south, or off to a room to the east.",
+    "region": "Old Building",
+    "layout": { "x": 9, "y": -3 },
+    "naturallyLit": false,
+    "exits": { "south": "northbound-hallway", "east": "weight-room" },
+    "conditionalExits": [],
+    "scenery": []
+  },
+  {
+    "id": "weight-room",
+    "legacyId": 16,
+    "name": "Weight room",
+    "description": "You are in an old weight room. All of the equipment is either destroyed or completely broken. There is a door to the west and a ladder leading down a hole in the floor.",
+    "region": "Old Building",
+    "layout": { "x": 10, "y": -3 },
+    "naturallyLit": false,
+    "exits": { "west": "hallway-end" },
+    "conditionalExits": ["down"],
+    "scenery": ["ladder"]
   }
 ]

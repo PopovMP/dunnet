@@ -1,10 +1,10 @@
-import { itemDefinitions, roomDefinitions } from "./data.ts";
+import { initialGameState, itemDefinitions, roomDefinitions } from "./data.ts";
 import type { Direction, GameState, ItemId, RoomId } from "./types.ts";
 
 const gameKey = "dunnet.game.v1";
 const speechKey = "dunnet.speech.v1";
-const saveVersion = 2;
-const previousSaveVersion = 1;
+const saveVersion = 3;
+const previousSaveVersion = 2;
 const roomIds = new Set<string>(roomDefinitions.map((room) => room.id));
 const itemIds = new Set<string>(itemDefinitions.map((item) => item.id));
 const portableItemIds = new Set<string>(itemDefinitions.filter((item) => item.portable).map((item) => item.id));
@@ -46,9 +46,8 @@ export function loadGameState(storage: PersistenceStorage): GameState | null {
 
   const envelope = expectRecord(parseJson(serialized, "saved game"), "saved game");
   const version = envelope["version"];
-  if (version === previousSaveVersion) {
-    const previousState = expectRecord(envelope["state"], "saved game state");
-    return parseGameState({ ...previousState, roomSnapshots: emptyRoomSnapshots() }, "saved game state");
+  if (version === 1 || version === previousSaveVersion) {
+    return migratePreviousGameState(envelope["state"], version, "saved game state");
   }
   if (version !== saveVersion) {
     throw new Error(`Unsupported saved-game version "${String(version)}".`);
@@ -98,6 +97,9 @@ function parseGameState(value: unknown, path: string): GameState {
     score: expectScore(record["score"], `${path}.score`),
     capacity: expectPositiveInteger(record["capacity"], `${path}.capacity`),
     buildingGateOpen: expectBoolean(record["buildingGateOpen"], `${path}.buildingGateOpen`),
+    computerRepaired: expectBoolean(record["computerRepaired"], `${path}.computerRepaired`),
+    saunaLevel: expectSaunaLevel(record["saunaLevel"], `${path}.saunaLevel`),
+    keyLevel: expectNonNegativeInteger(record["keyLevel"], `${path}.keyLevel`),
     lifecycle: expectLifecycle(record["lifecycle"], `${path}.lifecycle`),
   };
   validateGameState(state, path);
@@ -153,13 +155,24 @@ function validateGameState(state: GameState, path: string): void {
     }
   }
 
+  if (state.saunaLevel === 4 && state.lifecycle !== "dead") {
+    throw new Error(`${path}.lifecycle must be "dead" at sauna level 4.`);
+  }
+
   const placements = [
     ...state.inventory,
     ...Object.values(state.roomObjects).flat(),
     ...Object.values(state.diggables).flatMap((items) => items ?? []),
   ];
-  if (new Set(placements).size !== placements.length) {
-    throw new Error(`${path} places the same item more than once.`);
+  const placementCounts = new Map<ItemId, number>();
+  for (const itemId of placements) {
+    placementCounts.set(itemId, (placementCounts.get(itemId) ?? 0) + 1);
+  }
+  for (const [itemId, count] of placementCounts) {
+    const maximumCopies = itemDefinitions.find((item) => item.id === itemId)?.maximumCopies;
+    if (maximumCopies === undefined || count > maximumCopies) {
+      throw new Error(`${path} places item "${itemId}" too many times.`);
+    }
   }
 
   const weights = new Map(itemDefinitions.map((item) => [item.id, item.weight]));
@@ -207,6 +220,36 @@ function emptyRoomSnapshots(): GameState["roomSnapshots"] {
   return createRoomRecord(() => null);
 }
 
+function migratePreviousGameState(value: unknown, version: 1 | 2, path: string): GameState {
+  const previousState = expectRecord(value, path);
+  const roomObjects = expectRecord(previousState["roomObjects"], `${path}.roomObjects`);
+  const diggables = expectRecord(previousState["diggables"], `${path}.diggables`);
+  const roomSnapshots =
+    version === 1
+      ? emptyRoomSnapshots()
+      : {
+          ...emptyRoomSnapshots(),
+          ...expectRecord(previousState["roomSnapshots"], `${path}.roomSnapshots`),
+        };
+
+  return parseGameState(
+    {
+      ...previousState,
+      roomObjects: { ...initialGameState.roomObjects, ...roomObjects },
+      diggables: { ...initialGameState.diggables, ...diggables },
+      roomSnapshots,
+      computerRepaired: previousStateValue(previousState, "computerRepaired", initialGameState.computerRepaired),
+      saunaLevel: previousStateValue(previousState, "saunaLevel", initialGameState.saunaLevel),
+      keyLevel: previousStateValue(previousState, "keyLevel", initialGameState.keyLevel),
+    },
+    path,
+  );
+}
+
+function previousStateValue(state: Record<string, unknown>, key: string, defaultValue: unknown): unknown {
+  return Object.hasOwn(state, key) ? state[key] : defaultValue;
+}
+
 function createRoomRecord<T>(parseRoom: (roomId: RoomId) => T): Readonly<Record<RoomId, T>> {
   return {
     "dead-end": parseRoom("dead-end"),
@@ -216,6 +259,15 @@ function createRoomRecord<T>(parseRoom: (roomId: RoomId) => T): Readonly<Record<
     "building-front": parseRoom("building-front"),
     "southeast-road": parseRoom("southeast-road"),
     "bear-hangout": parseRoom("bear-hangout"),
+    "old-building-hallway": parseRoom("old-building-hallway"),
+    mailroom: parseRoom("mailroom"),
+    "computer-room": parseRoom("computer-room"),
+    meadow: parseRoom("meadow"),
+    "receiving-room": parseRoom("receiving-room"),
+    "northbound-hallway": parseRoom("northbound-hallway"),
+    sauna: parseRoom("sauna"),
+    "hallway-end": parseRoom("hallway-end"),
+    "weight-room": parseRoom("weight-room"),
   };
 }
 
@@ -301,6 +353,14 @@ function expectScore(value: unknown, path: string): number {
     throw new Error(`${path} must not exceed 90.`);
   }
   return score;
+}
+
+function expectSaunaLevel(value: unknown, path: string): number {
+  const level = expectNonNegativeInteger(value, path);
+  if (level > 4) {
+    throw new Error(`${path} must not exceed 4.`);
+  }
+  return level;
 }
 
 function expectBoolean(value: unknown, path: string): boolean {

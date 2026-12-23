@@ -379,10 +379,10 @@ void test("the opening puzzle can unlock the building gate through actions", () 
   assert.equal(state.currentRoom, "building-front");
   assert.equal(state.buildingGateOpen, true);
   assert.ok(state.inventory.includes("key"));
-  assert.equal(
-    createGameView(state).actions.find((action) => action.command === "northeast")?.disabledReason,
-    "Beyond the implemented rooms",
-  );
+  const enter = createGameView(state).actions.find((action) => action.command === "northeast");
+  assert.ok(enter);
+  assert.equal(enter.disabledReason, null);
+  assert.equal(dispatchCommand(state, enter.command).state.currentRoom, "old-building-hallway");
 });
 
 void test("the dead-end shovel makes the fork dig puzzle reachable", () => {
@@ -483,7 +483,7 @@ void test("focus falls back to the first enabled action after a command disables
   const nextFocus = selectFocusAction(createGameView(opened).actions, "northeast");
 
   assert.ok(nextFocus);
-  assert.equal(nextFocus.command, "southwest");
+  assert.equal(nextFocus.command, "northeast");
   assert.equal(nextFocus.disabledReason, null);
 });
 

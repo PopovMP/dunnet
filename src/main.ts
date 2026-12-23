@@ -211,6 +211,7 @@ function dispatch(command: string, spokenAction: string): void {
         command,
         spokenAction,
         category: "utility",
+        targetScope: "utility",
         targetId: null,
         disabledReason: null,
       },

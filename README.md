@@ -13,7 +13,7 @@ npm run verify
 The build writes readable, non-minified JavaScript and CSS to `dist`. The project uses only TypeScript syntax that can be
 removed by type erasure.
 
-## Step 0–2 UX contract
+## Step 0–3 UX contract
 
 The reusable interaction and styling patterns are documented in
 [`docs/ux-style-guide.md`](./docs/ux-style-guide.md). New content must reuse those patterns, including item dropdown
@@ -35,8 +35,14 @@ neighbors; unexplored destinations appear only as a foggy placeholder without re
 The opening slice contains rooms 1 through 7, the initial lamp and dead-end shovel, the road/fork map, coconuts and
 trees, the dirt-road boulder, food, the bear, the brass key, the fork's dig target, and the locked building gate. Its
 commands support movement, inventory transfer, inspection, shaking, feeding, and digging. The shovel reveals the fork's
-CPU card, and the key opens the gate at the end of this slice, while entering the old building remains a deliberate
-Step 3 boundary. Progress and the read-aloud preference are restored automatically from local storage.
+CPU card, and the key opens the gate.
+
+The old-building slice adds rooms 8 through 16: the building hallway, mailroom, VAX room, meadow, receiving area,
+south/north hallways, sauna, and weight room. It includes the bus license, silver bar, weight and life preserver,
+CPU-board installation, lamp-dependent darkness and grues, the sauna dial and its lethal fourth heat level, capacity
+checks, and conditional or explicitly disabled boundaries to the next slices. The Unix console remains a visible,
+disabled next-slice action after the VAX is repaired. Progress and the read-aloud preference are restored automatically
+from local storage.
 
 The current-location drawing is interactive: road glyphs dispatch the same movement commands as the action buttons, and
 clicking a room item opens an accessible action menu populated from the current `GameView.actions` list. Carried items
@@ -54,8 +60,8 @@ Use this prompt for a review pass before starting the next content slice:
 ```text
 Audit, refactor, and bug-fix the current Dunnet implementation without adding
 new gameplay content. Treat ref/dunnet.el and AGENTS.md as the frozen behavior
-and design references. The current implemented scope ends with rooms 1–7 and
-Steps 0–2; do not extract rooms 8+ or add new puzzles, commands, items, modes,
+and design references. The current implemented scope ends with rooms 1–16 and
+Steps 0–3; do not extract rooms 17+ or add new puzzles, commands, items, modes,
 or simulated systems.
 
 Preserve the approved UX: button-only actions, compact header, detailed

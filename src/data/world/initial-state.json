@@ -8,7 +8,16 @@
     "northeast-road": [],
     "building-front": [],
     "southeast-road": ["food"],
-    "bear-hangout": ["bear"]
+    "bear-hangout": ["bear"],
+    "old-building-hallway": [],
+    "mailroom": [],
+    "computer-room": [],
+    "meadow": ["lamp", "license", "silver"],
+    "receiving-room": [],
+    "northbound-hallway": [],
+    "sauna": [],
+    "hallway-end": [],
+    "weight-room": ["weight", "life-preserver"]
   },
   "diggables": {
     "dead-end": null,
@@ -17,10 +26,22 @@
     "northeast-road": null,
     "building-front": null,
     "southeast-road": null,
-    "bear-hangout": null
+    "bear-hangout": null,
+    "old-building-hallway": null,
+    "mailroom": null,
+    "computer-room": null,
+    "meadow": null,
+    "receiving-room": null,
+    "northbound-hallway": null,
+    "sauna": null,
+    "hallway-end": null,
+    "weight-room": null
   },
   "turn": 0,
   "score": 0,
   "capacity": 11,
-  "buildingGateOpen": false
+  "buildingGateOpen": false,
+  "computerRepaired": false,
+  "saunaLevel": 0,
+  "keyLevel": 0
 }

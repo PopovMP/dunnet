@@ -12,10 +12,44 @@ export type Direction =
   | "in"
   | "out";
 export type RoomId =
-  "dead-end" | "dirt-road" | "fork" | "northeast-road" | "building-front" | "southeast-road" | "bear-hangout";
+  | "dead-end"
+  | "dirt-road"
+  | "fork"
+  | "northeast-road"
+  | "building-front"
+  | "southeast-road"
+  | "bear-hangout"
+  | "old-building-hallway"
+  | "mailroom"
+  | "computer-room"
+  | "meadow"
+  | "receiving-room"
+  | "northbound-hallway"
+  | "sauna"
+  | "hallway-end"
+  | "weight-room";
 export type ItemId =
-  "shovel" | "lamp" | "cpu" | "food" | "key" | "boulder" | "trees" | "coconuts" | "bear" | "soft-ground" | "gate";
+  | "shovel"
+  | "lamp"
+  | "cpu"
+  | "food"
+  | "key"
+  | "weight"
+  | "life-preserver"
+  | "silver"
+  | "license"
+  | "boulder"
+  | "trees"
+  | "coconuts"
+  | "bear"
+  | "soft-ground"
+  | "bins"
+  | "computer"
+  | "dial"
+  | "ladder"
+  | "gate";
 export type ActionCategory = "movement" | "object" | "utility";
+export type ActionTargetScope = "movement" | "room" | "inventory" | "utility";
 
 export interface CommandEffect {
   readonly type: "clear-messages";
@@ -34,6 +68,9 @@ export interface GameState {
   readonly score: number;
   readonly capacity: number;
   readonly buildingGateOpen: boolean;
+  readonly computerRepaired: boolean;
+  readonly saunaLevel: number;
+  readonly keyLevel: number;
   readonly lifecycle: "playing" | "dead";
 }
 
@@ -61,6 +98,7 @@ export interface ViewAction {
   readonly command: string;
   readonly spokenAction: string;
   readonly category: ActionCategory;
+  readonly targetScope: ActionTargetScope;
   readonly targetId: RoomId | ItemId | null;
   readonly disabledReason: string | null;
 }

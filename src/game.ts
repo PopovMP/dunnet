@@ -118,6 +118,9 @@ export function createGameState(): GameState {
     score: initialGameState.score,
     capacity: initialGameState.capacity,
     buildingGateOpen: initialGameState.buildingGateOpen,
+    computerRepaired: initialGameState.computerRepaired,
+    saunaLevel: initialGameState.saunaLevel,
+    keyLevel: initialGameState.keyLevel,
     lifecycle: "playing",
   };
 }
@@ -200,6 +203,18 @@ export function dispatchCommand(state: GameState, input: string): CommandResult 
   if (verb === "feed") {
     return feed(nextState, target);
   }
+  if (verb === "eat") {
+    return eat(nextState, target);
+  }
+  if (verb === "turn") {
+    return turn(nextState, target, argumentWords.at(-1) ?? "");
+  }
+  if (verb === "put" || verb === "insert") {
+    return put(nextState, argumentWords);
+  }
+  if (verb === "type") {
+    return typeAtComputer(nextState);
+  }
 
   return result(nextState, [gameMessages.unknownCommand]);
 }
@@ -209,7 +224,18 @@ export function runCommand(state: GameState, input: string): CommandResult {
 }
 
 export function describeRoom(state: GameState): string {
-  return getRoom(state.currentRoom).description;
+  if (!isRoomIlluminated(state)) {
+    return gameMessages.pitchDark;
+  }
+
+  const roomDescription = getRoom(state.currentRoom).description;
+  if (state.currentRoom === "computer-room") {
+    return `${roomDescription} ${state.computerRepaired ? gameMessages.computerRunning : gameMessages.computerStopped}`;
+  }
+  if (state.currentRoom === "sauna") {
+    return `${roomDescription} ${saunaDescription(state.saunaLevel)}`;
+  }
+  return roomDescription;
 }
 
 export function createGameView(result: CommandResult): GameView;
@@ -229,7 +255,7 @@ export function createGameView(stateOrResult: GameState | CommandResult, message
     currentRoom: {
       id: room.id,
       name: room.name,
-      description: room.description,
+      description: describeRoom(state),
     },
     activeRegion: room.region,
     locationRows,
@@ -244,7 +270,9 @@ export function createGameView(stateOrResult: GameState | CommandResult, message
         glyph: item.glyph,
         name: item.name,
         weight: item.weight,
-        actions: actions.filter((action) => action.category === "object" && action.targetId === item.id),
+        actions: actions.filter(
+          (action) => action.category === "object" && action.targetScope === "inventory" && action.targetId === item.id,
+        ),
       };
     }),
     actions,
@@ -263,6 +291,16 @@ export function createGameView(stateOrResult: GameState | CommandResult, message
 }
 
 function move(state: GameState, direction: Direction): CommandResult {
+  if (!isRoomIlluminated(state)) {
+    return result(
+      {
+        ...state,
+        lifecycle: "dead",
+      },
+      [gameMessages.deathByGrue],
+    );
+  }
+
   const room = getRoom(state.currentRoom);
   const nextRoom = room.exits[direction];
   if (nextRoom !== undefined) {
@@ -277,7 +315,7 @@ function move(state: GameState, direction: Direction): CommandResult {
       return result(state, [gameMessages.gateLocked]);
     }
     if (state.buildingGateOpen) {
-      return result(state, [gameMessages.scopeBoundary]);
+      return enterRoom(state, "old-building-hallway", direction);
     }
     return result(
       {
@@ -297,6 +335,18 @@ function move(state: GameState, direction: Direction): CommandResult {
           [gameMessages.deathByBear],
         )
       : result(state, [gameMessages.cannotGo]);
+  }
+  if (room.id === "old-building-hallway" && direction === "north") {
+    if (state.keyLevel > 0 && state.inventory.includes("key")) {
+      return enterRoom(state, "meadow", direction);
+    }
+    return result(state, [gameMessages.meadowDoorLocked]);
+  }
+  if (room.id === "meadow" && direction === "west") {
+    return result(state, [gameMessages.scopeBoundary]);
+  }
+  if (room.id === "weight-room" && direction === "down") {
+    return result(state, [gameMessages.scopeBoundary]);
   }
 
   return result(state, [gameMessages.cannotGo]);
@@ -351,7 +401,7 @@ function take(state: GameState, target: string): CommandResult {
       roomObjects: withRoomObjects(
         state.roomObjects,
         state.currentRoom,
-        state.roomObjects[state.currentRoom].filter((itemId) => itemId !== item.id),
+        removeOne(state.roomObjects[state.currentRoom], item.id),
       ),
     },
     [gameMessages.taken],
@@ -375,7 +425,7 @@ function drop(state: GameState, target: string): CommandResult {
 }
 
 function dropCarriedItem(state: GameState, itemId: ItemId): CommandResult {
-  const withoutItem = state.inventory.filter((inventoryId) => inventoryId !== itemId);
+  const withoutItem = removeOne(state.inventory, itemId);
   const roomObjects = [...state.roomObjects[state.currentRoom], itemId];
   if (itemId === "food" && state.currentRoom === "bear-hangout" && roomObjects.includes("bear")) {
     return result(
@@ -452,6 +502,103 @@ function feed(state: GameState, target: string): CommandResult {
   return dropCarriedItem(state, "food");
 }
 
+function eat(state: GameState, target: string): CommandResult {
+  const item = itemsByAlias.get(target);
+  if (item === undefined) {
+    return result(state, [gameMessages.unknownObject]);
+  }
+  if (!state.inventory.includes(item.id)) {
+    return result(state, [gameMessages.notCarrying]);
+  }
+  if (item.id !== "food") {
+    return result(
+      {
+        ...state,
+        lifecycle: "dead",
+      },
+      [gameMessages.deathByChoking],
+    );
+  }
+  return result(
+    {
+      ...state,
+      inventory: removeOne(state.inventory, "food"),
+    },
+    [gameMessages.foodEaten],
+  );
+}
+
+function turn(state: GameState, target: string, direction: string): CommandResult {
+  const dial = itemsByAlias.get(target.replace(/\s+(?:clockwise|counterclockwise)$/, ""));
+  if (dial === undefined) {
+    return result(state, [gameMessages.unknownObject]);
+  }
+  if (!visibleItems(state).includes(dial.id)) {
+    return result(state, [gameMessages.nothingHere]);
+  }
+  if (dial.id !== "dial") {
+    return result(state, [gameMessages.cannotTurn]);
+  }
+  if (direction !== "clockwise" && direction !== "counterclockwise") {
+    return result(state, [gameMessages.turnDirectionRequired]);
+  }
+  if (direction === "counterclockwise" && state.saunaLevel === 0) {
+    return result(state, [gameMessages.dialAtMinimum]);
+  }
+
+  const saunaLevel = state.saunaLevel + (direction === "clockwise" ? 1 : -1);
+  const nextState: GameState = {
+    ...state,
+    saunaLevel,
+    lifecycle: saunaLevel === 4 ? "dead" : state.lifecycle,
+  };
+  return result(nextState, [saunaHeatMessage(saunaLevel)]);
+}
+
+function put(state: GameState, argumentWords: readonly string[]): CommandResult {
+  const connectorIndex = argumentWords.findIndex((word) => ["in", "into", "on", "onto"].includes(word));
+  if (connectorIndex < 1 || connectorIndex === argumentWords.length - 1) {
+    return result(state, [gameMessages.putIndirectRequired]);
+  }
+  const object = itemsByAlias.get(resolveTarget(argumentWords.slice(0, connectorIndex)));
+  if (object === undefined) {
+    return result(state, [gameMessages.unknownObject]);
+  }
+  if (!state.inventory.includes(object.id)) {
+    return result(state, [gameMessages.notCarrying]);
+  }
+  const destination = itemsByAlias.get(resolveTarget(argumentWords.slice(connectorIndex + 1)));
+  if (destination === undefined) {
+    return result(state, [gameMessages.unknownIndirectObject]);
+  }
+  if (!visibleItems(state).includes(destination.id)) {
+    return result(state, [gameMessages.indirectObjectMissing]);
+  }
+  if (
+    object.id === "cpu" &&
+    destination.id === "computer" &&
+    state.currentRoom === "computer-room" &&
+    !state.computerRepaired
+  ) {
+    return result(
+      {
+        ...state,
+        inventory: removeOne(state.inventory, "cpu"),
+        computerRepaired: true,
+      },
+      [gameMessages.computerRepaired],
+    );
+  }
+  return result(state, [gameMessages.cannotCombine]);
+}
+
+function typeAtComputer(state: GameState): CommandResult {
+  if (state.currentRoom !== "computer-room") {
+    return result(state, [gameMessages.nothingToTypeOn]);
+  }
+  return result(state, [state.computerRepaired ? gameMessages.unixModeDeferred : gameMessages.computerHasNoCpu]);
+}
+
 function dig(state: GameState): CommandResult {
   if (!state.inventory.includes("shovel")) {
     return result(state, [gameMessages.noShovel]);
@@ -490,6 +637,9 @@ function examine(state: GameState, target: string): CommandResult {
   if (item.id === "gate" && state.buildingGateOpen) {
     return result(state, [gameMessages.gateOpenDescription]);
   }
+  if (item.id === "computer" && state.computerRepaired) {
+    return result(state, [gameMessages.computerRunningExamination]);
+  }
   return visibleItems(state).includes(item.id)
     ? result(state, [item.examination])
     : result(state, [gameMessages.nothingHere]);
@@ -504,14 +654,14 @@ function createActions(state: GameState): readonly ViewAction[] {
   const movementActions = directions.flatMap((direction): ViewAction[] => {
     const destination = room.exits[direction];
     if (destination !== undefined) {
-      return [movementAction(direction, destination)];
+      return [movementAction(state, direction, destination)];
     }
     if (!room.conditionalExits.includes(direction)) {
       return [];
     }
     return [conditionalAction(state, direction)];
   });
-  const visibleRoomItems = [...room.scenery, ...state.roomObjects[state.currentRoom]];
+  const visibleRoomItems = isRoomIlluminated(state) ? [...room.scenery, ...state.roomObjects[state.currentRoom]] : [];
   const roomActions = visibleRoomItems.flatMap((itemId): ViewAction[] => {
     const item = getItem(itemId);
     const actions: ViewAction[] = [];
@@ -519,28 +669,62 @@ function createActions(state: GameState): readonly ViewAction[] {
       const disabledReason =
         carriedWeight(state) + item.weight > state.capacity ? "Your load would be too heavy" : null;
       actions.push(
-        objectAction(`Take ${item.name.toLowerCase()}`, `take ${primaryAlias(item.id)}`, item.id, disabledReason),
+        roomObjectAction(`Take ${item.name.toLowerCase()}`, `take ${primaryAlias(item.id)}`, item.id, disabledReason),
       );
     }
     if (item.id === "bear") {
       actions.push(
-        objectAction("Feed bear", "feed bear", item.id, state.inventory.includes("food") ? null : "Requires food"),
+        roomObjectAction("Feed bear", "feed bear", item.id, state.inventory.includes("food") ? null : "Requires food"),
       );
     }
-    actions.push(objectAction(`Examine ${item.name.toLowerCase()}`, `examine ${primaryAlias(item.id)}`, item.id));
+    actions.push(roomObjectAction(`Examine ${item.name.toLowerCase()}`, `examine ${primaryAlias(item.id)}`, item.id));
     if (item.id === "trees" || item.id === "bear") {
       actions.push(
-        objectAction(`Shake ${item.name.toLowerCase()} (dangerous)`, `shake ${primaryAlias(item.id)}`, item.id),
+        roomObjectAction(`Shake ${item.name.toLowerCase()} (dangerous)`, `shake ${primaryAlias(item.id)}`, item.id),
+      );
+    }
+    if (item.id === "computer") {
+      if (!state.computerRepaired) {
+        actions.push(
+          roomObjectAction(
+            "Install computer board",
+            "put cpu in computer",
+            item.id,
+            state.inventory.includes("cpu") ? null : "Requires computer board",
+          ),
+        );
+      }
+      actions.push(roomObjectAction("Type at console", "type", item.id, "Unix mode is part of a later slice"));
+    }
+    if (item.id === "dial") {
+      actions.push(
+        roomObjectAction(
+          state.saunaLevel === 3 ? "Turn dial clockwise (dangerous)" : "Turn dial clockwise",
+          "turn dial clockwise",
+          item.id,
+        ),
+      );
+      actions.push(
+        roomObjectAction(
+          "Turn dial counterclockwise",
+          "turn dial counterclockwise",
+          item.id,
+          state.saunaLevel === 0 ? "Already at normal temperature" : null,
+        ),
       );
     }
     return actions;
   });
   const inventoryActions = state.inventory.flatMap((itemId): ViewAction[] => {
     const item = getItem(itemId);
-    return [
-      objectAction(`Examine ${item.name.toLowerCase()}`, `examine ${primaryAlias(item.id)}`, item.id),
-      objectAction(`Drop ${item.name.toLowerCase()}`, `drop ${primaryAlias(item.id)}`, item.id),
+    const actions = [
+      inventoryObjectAction(`Examine ${item.name.toLowerCase()}`, `examine ${primaryAlias(item.id)}`, item.id),
+      inventoryObjectAction(`Drop ${item.name.toLowerCase()}`, `drop ${primaryAlias(item.id)}`, item.id),
     ];
+    if (item.id === "food") {
+      actions.push(inventoryObjectAction("Eat food", "eat food", item.id));
+    }
+    return actions;
   });
   const utilityActions: ViewAction[] = [];
   if (state.diggables[state.currentRoom] !== null) {
@@ -551,12 +735,14 @@ function createActions(state: GameState): readonly ViewAction[] {
   return [...movementActions, ...roomActions, ...inventoryActions, ...utilityActions];
 }
 
-function movementAction(direction: Direction, destination: RoomId): ViewAction {
+function movementAction(state: GameState, direction: Direction, destination: RoomId): ViewAction {
+  const dangerous = !isRoomIlluminated(state);
   return {
-    label: directionLabels[direction],
+    label: dangerous ? `${directionLabels[direction]} (dangerous)` : directionLabels[direction],
     command: direction,
-    spokenAction: `You head ${direction}.`,
+    spokenAction: `You head ${direction}.${dangerous ? " This is dangerous." : ""}`,
     category: "movement",
+    targetScope: "movement",
     targetId: destination,
     disabledReason: null,
   };
@@ -577,12 +763,9 @@ function conditionalAction(state: GameState, direction: Direction): ViewAction {
           ? "You try the key in the gate ahead."
           : `You try the key in the gate to the ${direction}.`,
       category: "movement",
-      targetId: state.currentRoom,
-      disabledReason: state.buildingGateOpen
-        ? "Beyond the implemented rooms"
-        : state.inventory.includes("key")
-          ? null
-          : "Requires brass key",
+      targetScope: "movement",
+      targetId: state.buildingGateOpen ? "old-building-hallway" : state.currentRoom,
+      disabledReason: state.inventory.includes("key") ? null : "Requires brass key",
     };
   }
 
@@ -593,29 +776,90 @@ function conditionalAction(state: GameState, direction: Direction): ViewAction {
       command: direction,
       spokenAction: bearPresent ? `You head ${direction}. This is dangerous.` : `You head ${direction}.`,
       category: "movement",
+      targetScope: "movement",
       targetId: null,
       disabledReason: bearPresent ? null : gameMessages.cannotGo,
     };
   }
+  if (state.currentRoom === "old-building-hallway" && direction === "north") {
+    const canEnter = state.keyLevel > 0 && state.inventory.includes("key");
+    return {
+      label: "North door",
+      command: direction,
+      spokenAction: "You try the north door.",
+      category: "movement",
+      targetScope: "movement",
+      targetId: "meadow",
+      disabledReason: canEnter ? null : "Requires upgraded brass key",
+    };
+  }
+  if (state.currentRoom === "meadow" && direction === "west") {
+    return scopeBoundaryAction(state, direction);
+  }
+  if (state.currentRoom === "weight-room" && direction === "down") {
+    return scopeBoundaryAction(state, direction);
+  }
 
-  return movementAction(direction, state.currentRoom);
+  return movementAction(state, direction, state.currentRoom);
+}
+
+function scopeBoundaryAction(state: GameState, direction: Direction): ViewAction {
+  return {
+    label: `${directionLabels[direction]} (beyond implemented rooms)`,
+    command: direction,
+    spokenAction: `You try to go ${direction}, toward the next implemented area.`,
+    category: "movement",
+    targetScope: "movement",
+    targetId: null,
+    disabledReason: isRoomIlluminated(state) ? "Beyond the implemented rooms" : "Pitch darkness is deadly",
+  };
+}
+
+function roomObjectAction(
+  label: string,
+  command: string,
+  targetId: ItemId,
+  disabledReason: string | null = null,
+): ViewAction {
+  return objectAction(label, command, targetId, "room", disabledReason);
+}
+
+function inventoryObjectAction(
+  label: string,
+  command: string,
+  targetId: ItemId,
+  disabledReason: string | null = null,
+): ViewAction {
+  return objectAction(label, command, targetId, "inventory", disabledReason);
 }
 
 function objectAction(
   label: string,
   command: string,
   targetId: ItemId,
-  disabledReason: string | null = null,
+  targetScope: "room" | "inventory",
+  disabledReason: string | null,
 ): ViewAction {
   const verb = label.split(" ", 1)[0]?.toLowerCase() ?? "inspect";
   const itemName = getItem(targetId).name.toLowerCase();
   const dangerWarning = label.includes("(dangerous)") ? " This is dangerous." : "";
+  const spokenAction =
+    command === "put cpu in computer"
+      ? "You install the computer board in the VAX computer."
+      : command === "turn dial clockwise"
+        ? `You turn the sauna dial clockwise.${dangerWarning}`
+        : command === "turn dial counterclockwise"
+          ? "You turn the sauna dial counterclockwise."
+          : command === "type"
+            ? "You type at the VAX console."
+            : `You ${verb} the ${itemName}.${dangerWarning}`;
 
   return {
     label,
     command,
-    spokenAction: `You ${verb} the ${itemName}.${dangerWarning}`,
+    spokenAction,
     category: "object",
+    targetScope,
     targetId,
     disabledReason,
   };
@@ -639,6 +883,7 @@ function utilityAction(label: string, command: string, disabledReason: string | 
     command,
     spokenAction: spokenActions[label] ?? `You choose ${label.toLowerCase()}.`,
     category: "utility",
+    targetScope: "utility",
     targetId: null,
     disabledReason,
   };
@@ -663,15 +908,19 @@ function createLocationSegments(state: GameState, actions: readonly ViewAction[]
     );
   }
 
-  const roomItems = [...room.scenery, ...state.roomObjects[state.currentRoom]].map((itemId) => {
-    const item = getItem(itemId);
-    const itemActions = actions.filter((action) => action.category === "object" && action.targetId === item.id);
-    return {
-      item,
-      itemActions,
-      display: `${item.glyph} ${item.name}`,
-    };
-  });
+  const roomItems = (isRoomIlluminated(state) ? [...room.scenery, ...state.roomObjects[state.currentRoom]] : []).map(
+    (itemId) => {
+      const item = getItem(itemId);
+      const itemActions = actions.filter(
+        (action) => action.category === "object" && action.targetScope === "room" && action.targetId === item.id,
+      );
+      return {
+        item,
+        itemActions,
+        display: `${item.glyph} ${item.name}`,
+      };
+    },
+  );
   const boxWidth = Math.max(42, ...roomItems.map(({ display }) => display.length + 6), room.name.length + 8);
   const innerWidth = boxWidth - 4;
   const border = `+${"-".repeat(boxWidth - 2)}+`;
@@ -681,6 +930,14 @@ function createLocationSegments(state: GameState, actions: readonly ViewAction[]
       textLength: room.name.length + 2,
     },
     { segments: [textSegment("")], textLength: 0 },
+    ...(isRoomIlluminated(state)
+      ? []
+      : [
+          {
+            segments: [textSegment("[Pitch dark - movement is deadly]")],
+            textLength: 36,
+          },
+        ]),
     ...roomItems.map(({ item, itemActions, display }) => ({
       segments:
         itemActions.length > 0 ? [itemSegment(display, item.id, item.name, itemActions)] : [textSegment(display)],
@@ -974,12 +1231,56 @@ function visibleItems(state: GameState): readonly ItemId[] {
   return [...state.inventory, ...room.scenery, ...state.roomObjects[state.currentRoom]];
 }
 
+function isRoomIlluminated(state: GameState): boolean {
+  const room = getRoom(state.currentRoom);
+  return room.naturallyLit || state.inventory.includes("lamp") || state.roomObjects[state.currentRoom].includes("lamp");
+}
+
 function roomHasObject(state: GameState, itemId: ItemId): boolean {
   return state.roomObjects[state.currentRoom].includes(itemId);
 }
 
 function carriedWeight(state: GameState): number {
   return state.inventory.reduce((total, itemId) => total + getItem(itemId).weight, 0);
+}
+
+function removeOne<T>(values: readonly T[], value: T): readonly T[] {
+  const index = values.indexOf(value);
+  return index < 0 ? [...values] : [...values.slice(0, index), ...values.slice(index + 1)];
+}
+
+function saunaDescription(level: number): string {
+  const descriptions = [
+    gameMessages.saunaNormal,
+    gameMessages.saunaLukewarmDescription,
+    gameMessages.saunaHotDescription,
+    gameMessages.saunaVeryHotDescription,
+    gameMessages.saunaBurning,
+  ];
+  const description = descriptions[level];
+  if (description === undefined) {
+    throw new Error(`Invalid sauna level "${String(level)}".`);
+  }
+  return description;
+}
+
+function saunaHeatMessage(level: number): string {
+  if (level === 0) {
+    return gameMessages.saunaReturnedToNormal;
+  }
+  if (level === 1) {
+    return gameMessages.saunaLukewarm;
+  }
+  if (level === 2) {
+    return gameMessages.saunaHot;
+  }
+  if (level === 3) {
+    return gameMessages.saunaVeryHot;
+  }
+  if (level === 4) {
+    return gameMessages.deathBySauna;
+  }
+  throw new Error(`Invalid sauna level "${String(level)}".`);
 }
 
 function describeInventory(state: GameState): string {
@@ -1054,6 +1355,15 @@ function cloneRoomObjects(roomObjects: GameState["roomObjects"]): GameState["roo
     "building-front": [...roomObjects["building-front"]],
     "southeast-road": [...roomObjects["southeast-road"]],
     "bear-hangout": [...roomObjects["bear-hangout"]],
+    "old-building-hallway": [...roomObjects["old-building-hallway"]],
+    mailroom: [...roomObjects.mailroom],
+    "computer-room": [...roomObjects["computer-room"]],
+    meadow: [...roomObjects.meadow],
+    "receiving-room": [...roomObjects["receiving-room"]],
+    "northbound-hallway": [...roomObjects["northbound-hallway"]],
+    sauna: [...roomObjects.sauna],
+    "hallway-end": [...roomObjects["hallway-end"]],
+    "weight-room": [...roomObjects["weight-room"]],
   };
 }
 
@@ -1066,6 +1376,15 @@ function cloneDiggables(diggables: GameState["diggables"]): GameState["diggables
     "building-front": diggables["building-front"] === null ? null : [...diggables["building-front"]],
     "southeast-road": diggables["southeast-road"] === null ? null : [...diggables["southeast-road"]],
     "bear-hangout": diggables["bear-hangout"] === null ? null : [...diggables["bear-hangout"]],
+    "old-building-hallway": diggables["old-building-hallway"] === null ? null : [...diggables["old-building-hallway"]],
+    mailroom: diggables.mailroom === null ? null : [...diggables.mailroom],
+    "computer-room": diggables["computer-room"] === null ? null : [...diggables["computer-room"]],
+    meadow: diggables.meadow === null ? null : [...diggables.meadow],
+    "receiving-room": diggables["receiving-room"] === null ? null : [...diggables["receiving-room"]],
+    "northbound-hallway": diggables["northbound-hallway"] === null ? null : [...diggables["northbound-hallway"]],
+    sauna: diggables.sauna === null ? null : [...diggables.sauna],
+    "hallway-end": diggables["hallway-end"] === null ? null : [...diggables["hallway-end"]],
+    "weight-room": diggables["weight-room"] === null ? null : [...diggables["weight-room"]],
   };
 }
 
@@ -1078,6 +1397,15 @@ function createEmptyRoomSnapshots(): GameState["roomSnapshots"] {
     "building-front": null,
     "southeast-road": null,
     "bear-hangout": null,
+    "old-building-hallway": null,
+    mailroom: null,
+    "computer-room": null,
+    meadow: null,
+    "receiving-room": null,
+    "northbound-hallway": null,
+    sauna: null,
+    "hallway-end": null,
+    "weight-room": null,
   };
 }
 

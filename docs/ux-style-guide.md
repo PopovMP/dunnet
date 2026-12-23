@@ -58,6 +58,9 @@ through one shared dropdown menu pattern.
   inventory entries; they do not open an empty menu.
 - The menu is a `role="menu"` element with an accessible title, menu items with
   `role="menuitem"`, exact command text, and disabled reasons shown inline.
+- `ViewAction.targetScope` distinguishes a room object action from an inventory
+  action. This keeps menus exact when the same item ID exists both in a room and
+  in inventory, as with the carried lamp and meadow lamp.
 - Menus are positioned fixed inside the viewport and close on outside click,
   Escape, scroll, resize, or after dispatching an action.
 - Keyboard support: ArrowDown, ArrowUp, Home, End, and Escape restore focus to

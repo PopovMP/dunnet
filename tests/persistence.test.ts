@@ -32,7 +32,7 @@ void test("rejects unsupported save versions without inventing a fallback", () =
   storage.setItem(
     "dunnet.game.v1",
     JSON.stringify({
-      version: 3,
+      version: 4,
       state: createGameState(),
     }),
   );
@@ -62,6 +62,46 @@ void test("migrates version-1 saves with empty departure snapshots", () => {
   assert.match(marker?.tooltip ?? "", /No departure view was recorded/);
 });
 
+void test("migrates version-2 saves with old-building state defaults", () => {
+  const storage = new MemoryStorage();
+  saveGameState(storage, createGameState());
+  const envelope = JSON.parse(storage.values.get("dunnet.game.v1") ?? "") as {
+    version: number;
+    state: Record<string, unknown>;
+  };
+  envelope.version = 2;
+  delete envelope.state["computerRepaired"];
+  delete envelope.state["saunaLevel"];
+  delete envelope.state["keyLevel"];
+  for (const key of ["roomObjects", "diggables", "roomSnapshots"]) {
+    const rooms = envelope.state[key] as Record<string, unknown>;
+    for (const roomId of [
+      "old-building-hallway",
+      "mailroom",
+      "computer-room",
+      "meadow",
+      "receiving-room",
+      "northbound-hallway",
+      "sauna",
+      "hallway-end",
+      "weight-room",
+    ]) {
+      Reflect.deleteProperty(rooms, roomId);
+    }
+  }
+  storage.setItem("dunnet.game.v1", JSON.stringify(envelope));
+
+  const loaded = loadGameState(storage);
+
+  assert.ok(loaded);
+  assert.equal(loaded.computerRepaired, false);
+  assert.equal(loaded.saunaLevel, 0);
+  assert.equal(loaded.keyLevel, 0);
+  assert.deepEqual(loaded.roomObjects.meadow, ["lamp", "license", "silver"]);
+  assert.deepEqual(loaded.roomObjects["weight-room"], ["weight", "life-preserver"]);
+  assert.equal(loaded.roomSnapshots.mailroom, null);
+});
+
 void test("rejects malformed saved state and persists the speech preference", () => {
   const storage = new MemoryStorage();
   storage.setItem("dunnet.game.v1", "{bad json");
@@ -89,11 +129,16 @@ void test("rejects saves with duplicate discoveries or misplaced items", () => {
     state.inventory = [];
     state.diggables.fork = ["boulder"];
   });
+  const excessiveLampCopies = saveWithState(createGameState(), (state) => {
+    state.inventory.push("lamp");
+    state.inventory.push("lamp");
+  });
 
   assert.throws(() => loadGameState(duplicateRoom), /visitedRooms must not contain duplicates/);
   assert.throws(() => loadGameState(nonPortableInventory), /non-portable item/);
-  assert.throws(() => loadGameState(duplicateItem), /same item more than once/);
+  assert.throws(() => loadGameState(duplicateItem), /places item "food" too many times/);
   assert.throws(() => loadGameState(nonPortableDiggable), /diggables contains non-portable item/);
+  assert.throws(() => loadGameState(excessiveLampCopies), /places item "lamp" too many times/);
 });
 
 void test("rejects saves with inconsistent movement and overloaded inventory", () => {
@@ -145,4 +190,7 @@ interface MutableGameState {
   capacity: number;
   buildingGateOpen: boolean;
   lifecycle: "playing" | "dead";
+  computerRepaired: boolean;
+  saunaLevel: number;
+  keyLevel: number;
 }

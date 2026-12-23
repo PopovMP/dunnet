@@ -11,6 +11,7 @@ export interface RoomDefinition {
   readonly name: string;
   readonly description: string;
   readonly region: string;
+  readonly naturallyLit: boolean;
   readonly layout: {
     readonly x: number;
     readonly y: number;
@@ -26,6 +27,7 @@ export interface ItemDefinition {
   readonly name: string;
   readonly glyph: string;
   readonly weight: number;
+  readonly maximumCopies: number;
   readonly portable: boolean;
   readonly aliases: readonly string[];
   readonly examination: string;
@@ -45,6 +47,15 @@ const roomIds = new Set<string>([
   "building-front",
   "southeast-road",
   "bear-hangout",
+  "old-building-hallway",
+  "mailroom",
+  "computer-room",
+  "meadow",
+  "receiving-room",
+  "northbound-hallway",
+  "sauna",
+  "hallway-end",
+  "weight-room",
 ]);
 const itemIds = new Set<string>([
   "shovel",
@@ -52,11 +63,19 @@ const itemIds = new Set<string>([
   "cpu",
   "food",
   "key",
+  "weight",
+  "life-preserver",
+  "silver",
+  "license",
   "boulder",
   "trees",
   "coconuts",
   "bear",
   "soft-ground",
+  "bins",
+  "computer",
+  "dial",
+  "ladder",
   "gate",
 ]);
 const directions = new Set<string>([
@@ -102,6 +121,9 @@ export const initialGameState: {
   readonly score: number;
   readonly capacity: number;
   readonly buildingGateOpen: boolean;
+  readonly computerRepaired: boolean;
+  readonly saunaLevel: number;
+  readonly keyLevel: number;
 } = parseInitialState(initialState);
 
 validateResources();
@@ -178,7 +200,10 @@ function validateResources(): void {
       }
       const reverseDirection = oppositeDirections[direction as Direction];
       const destinationRoom = roomDefinitions.find((candidate) => candidate.id === destination);
-      if (destinationRoom?.exits[reverseDirection] !== room.id) {
+      const reciprocalExit = destinationRoom?.exits[reverseDirection] === room.id;
+      const reciprocalConditional = destinationRoom?.conditionalExits.includes(reverseDirection) ?? false;
+      const conditionalDestination = destinationRoom?.conditionalExits.length !== 0;
+      if (!reciprocalExit && !reciprocalConditional && !conditionalDestination) {
         throw new Error(`Exit from "${room.id}" to "${destination}" is not reciprocal.`);
       }
     }
@@ -208,6 +233,9 @@ function validateResources(): void {
     if (!Number.isInteger(item.weight) || item.weight < 0) {
       throw new Error(`Item "${item.id}" has an invalid weight.`);
     }
+    if (!Number.isInteger(item.maximumCopies) || item.maximumCopies <= 0) {
+      throw new Error(`Item "${item.id}" has an invalid copy limit.`);
+    }
     if (!Number.isInteger(item.legacyId)) {
       throw new Error(`Item "${item.id}" has a non-integer legacy ID.`);
     }
@@ -224,6 +252,16 @@ function validateResources(): void {
   }
   if (!Number.isInteger(initialGameState.capacity) || initialGameState.capacity <= 0) {
     throw new Error("Initial capacity must be a positive integer.");
+  }
+  if (
+    !Number.isInteger(initialGameState.saunaLevel) ||
+    initialGameState.saunaLevel < 0 ||
+    initialGameState.saunaLevel > 4
+  ) {
+    throw new Error("Initial sauna level must be an integer between 0 and 4.");
+  }
+  if (!Number.isInteger(initialGameState.keyLevel) || initialGameState.keyLevel < 0) {
+    throw new Error("Initial key level must be a non-negative integer.");
   }
 
   for (const itemId of initialGameState.inventory) {
@@ -257,7 +295,16 @@ function validateResources(): void {
     }
     initialPlacements.push(...itemsInRoom, ...(diggableItems ?? []));
   }
-  assertUnique(initialPlacements, "initial item placement");
+  const placementCounts = new Map<ItemId, number>();
+  for (const itemId of initialPlacements) {
+    placementCounts.set(itemId, (placementCounts.get(itemId) ?? 0) + 1);
+  }
+  for (const [itemId, count] of placementCounts) {
+    const maximumCopies = itemDefinitionsById.get(itemId)?.maximumCopies;
+    if (maximumCopies === undefined || count > maximumCopies) {
+      throw new Error(`Initial item "${itemId}" exceeds its copy limit.`);
+    }
+  }
 }
 
 function assertUnique(values: readonly string[], kind: string): void {
@@ -294,6 +341,7 @@ function parseRoom(value: unknown, index: number): RoomDefinition {
     name: expectString(room["name"], `${path}.name`),
     description: expectString(room["description"], `${path}.description`),
     region: expectString(room["region"], `${path}.region`),
+    naturallyLit: expectBoolean(room["naturallyLit"], `${path}.naturallyLit`),
     layout: {
       x: expectNumber(layout["x"], `${path}.layout.x`),
       y: expectNumber(layout["y"], `${path}.layout.y`),
@@ -322,6 +370,7 @@ function parseItem(value: unknown, index: number): ItemDefinition {
     name: expectString(item["name"], `${path}.name`),
     glyph: expectString(item["glyph"], `${path}.glyph`),
     weight: expectNumber(item["weight"], `${path}.weight`),
+    maximumCopies: expectNumber(item["maximumCopies"], `${path}.maximumCopies`),
     portable: expectBoolean(item["portable"], `${path}.portable`),
     aliases: expectArray(item["aliases"], `${path}.aliases`).map((alias, aliasIndex) =>
       expectString(alias, `${path}.aliases[${String(aliasIndex)}]`),
@@ -355,6 +404,9 @@ function parseInitialState(value: unknown) {
     score: expectNumber(state["score"], "initial-state.score"),
     capacity: expectNumber(state["capacity"], "initial-state.capacity"),
     buildingGateOpen: expectBoolean(state["buildingGateOpen"], "initial-state.buildingGateOpen"),
+    computerRepaired: expectBoolean(state["computerRepaired"], "initial-state.computerRepaired"),
+    saunaLevel: expectNumber(state["saunaLevel"], "initial-state.saunaLevel"),
+    keyLevel: expectNumber(state["keyLevel"], "initial-state.keyLevel"),
   };
 }
 
@@ -368,6 +420,15 @@ function parseInitialRoomItems(value: unknown, path: string): Readonly<Record<Ro
     "building-front": parseItemArray(roomsWithItems["building-front"], `${path}.building-front`),
     "southeast-road": parseItemArray(roomsWithItems["southeast-road"], `${path}.southeast-road`),
     "bear-hangout": parseItemArray(roomsWithItems["bear-hangout"], `${path}.bear-hangout`),
+    "old-building-hallway": parseItemArray(roomsWithItems["old-building-hallway"], `${path}.old-building-hallway`),
+    mailroom: parseItemArray(roomsWithItems["mailroom"], `${path}.mailroom`),
+    "computer-room": parseItemArray(roomsWithItems["computer-room"], `${path}.computer-room`),
+    meadow: parseItemArray(roomsWithItems["meadow"], `${path}.meadow`),
+    "receiving-room": parseItemArray(roomsWithItems["receiving-room"], `${path}.receiving-room`),
+    "northbound-hallway": parseItemArray(roomsWithItems["northbound-hallway"], `${path}.northbound-hallway`),
+    sauna: parseItemArray(roomsWithItems["sauna"], `${path}.sauna`),
+    "hallway-end": parseItemArray(roomsWithItems["hallway-end"], `${path}.hallway-end`),
+    "weight-room": parseItemArray(roomsWithItems["weight-room"], `${path}.weight-room`),
   };
 }
 
@@ -386,6 +447,15 @@ function parseDiggables(value: unknown, path: string): Readonly<Record<RoomId, r
     "building-front": parse("building-front"),
     "southeast-road": parse("southeast-road"),
     "bear-hangout": parse("bear-hangout"),
+    "old-building-hallway": parse("old-building-hallway"),
+    mailroom: parse("mailroom"),
+    "computer-room": parse("computer-room"),
+    meadow: parse("meadow"),
+    "receiving-room": parse("receiving-room"),
+    "northbound-hallway": parse("northbound-hallway"),
+    sauna: parse("sauna"),
+    "hallway-end": parse("hallway-end"),
+    "weight-room": parse("weight-room"),
   };
 }
 
