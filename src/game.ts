@@ -138,6 +138,8 @@ export function createGameState(random: () => number = () => 0.501): GameState {
     sentUnixCommands: [...initialGameState.sentUnixCommands],
     ftpTransferType: initialGameState.ftpTransferType,
     ftpIdentity: initialGameState.ftpIdentity,
+    floppyInserted: initialGameState.floppyInserted,
+    combinationKnown: initialGameState.combinationKnown,
     lifecycle: "playing",
   };
 }
@@ -169,6 +171,9 @@ export function dispatchCommand(state: GameState, input: string): CommandResult 
   }
   if (state.mode === "ftp") {
     return handleFtpCommand(nextState, command);
+  }
+  if (state.mode === "dos") {
+    return handleDosCommand(nextState, command);
   }
 
   if (command === "clear") {
@@ -259,6 +264,9 @@ export function dispatchCommand(state: GameState, input: string): CommandResult 
   }
   if (verb === "type") {
     return typeAtComputer(nextState);
+  }
+  if (verb === "reset") {
+    return resetPc(nextState);
   }
 
   return result(nextState, [gameMessages.unknownCommand]);
@@ -1056,6 +1064,19 @@ function put(state: GameState, argumentWords: readonly string[]): CommandResult 
       [gameMessages.keyUpgraded],
     );
   }
+  if (destination.id === "pc" && state.currentRoom === "pc-area") {
+    if (object.id !== "floppy") {
+      return result(state, [gameMessages.pcRejectsObject]);
+    }
+    return result(
+      {
+        ...state,
+        inventory: removeOne(state.inventory, "floppy"),
+        floppyInserted: true,
+      },
+      [gameMessages.floppyInserted],
+    );
+  }
   return result(state, [gameMessages.cannotCombine]);
 }
 
@@ -1271,6 +1292,50 @@ function handleFtpCommand(state: GameState, command: string): CommandResult {
   return result(state, [gameMessages.ftpCommandNotFound]);
 }
 
+function handleDosCommand(state: GameState, command: string): CommandResult {
+  if (command === "exit" || command === "quit") {
+    return result({ ...state, mode: "dungeon" }, [gameMessages.dosExit]);
+  }
+  if (command === "dir" || command === "dir \\") {
+    return result(state, [gameMessages.dosDirectory]);
+  }
+  if (command === "type foo.txt") {
+    return result(
+      {
+        ...state,
+        combinationKnown: true,
+      },
+      [gameMessages.dosCombination.replace("{combination}", String(state.combination))],
+    );
+  }
+  if (command === "type command.com") {
+    return result(state, [gameMessages.dosBinary]);
+  }
+  if (command.startsWith("type ")) {
+    return result(state, [gameMessages.dosFileNotFound.replace("{file}", command.slice(5).toUpperCase())]);
+  }
+  if (command === "type") {
+    return result(state, [gameMessages.dosFileRequired]);
+  }
+  return result(state, [gameMessages.dosCommandNotFound]);
+}
+
+function resetPc(state: GameState): CommandResult {
+  if (state.currentRoom !== "pc-area") {
+    return result(state, [gameMessages.operationNotApplicable]);
+  }
+  if (!state.floppyInserted) {
+    return result(state, [gameMessages.pcNoDisk]);
+  }
+  return result(
+    {
+      ...state,
+      mode: "dos",
+    },
+    [gameMessages.dosBoot, gameMessages.dosDirectory],
+  );
+}
+
 function unixPath(directory: GameState["unixDirectory"]): string {
   if (directory.kind === "root") {
     return "/";
@@ -1436,6 +1501,9 @@ function createActions(state: GameState): readonly ViewAction[] {
   if (state.mode === "ftp") {
     return createFtpActions(state);
   }
+  if (state.mode === "dos") {
+    return createDosActions();
+  }
 
   const room = getRoom(state.currentRoom);
   const movementActions = directions.flatMap((direction): ViewAction[] => {
@@ -1554,6 +1622,17 @@ function createActions(state: GameState): readonly ViewAction[] {
           state.inventory.includes("axe") ? null : "Requires axe",
         ),
       );
+    }
+    if (item.id === "pc") {
+      actions.push(
+        roomObjectAction(
+          "Insert floppy disk",
+          "put floppy in pc",
+          item.id,
+          state.inventory.includes("floppy") ? null : "Requires floppy disk",
+        ),
+      );
+      actions.push(roomObjectAction("Reset PC", "reset", item.id));
     }
     return actions;
   });
@@ -1695,6 +1774,15 @@ function createFtpActions(state: GameState): readonly ViewAction[] {
     }
   }
   return actions.map((action) => ({ ...action, category: "utility" as const }));
+}
+
+function createDosActions(): readonly ViewAction[] {
+  return [
+    promptAction("List disk", "dir"),
+    promptAction("Read foo.txt", "type foo.txt"),
+    promptAction("Read command.com", "type command.com"),
+    promptAction("Exit DOS", "exit"),
+  ].map((action) => ({ ...action, category: "utility" as const }));
 }
 
 function movementAction(state: GameState, direction: Direction, destination: RoomId): ViewAction {
@@ -1915,13 +2003,17 @@ function objectAction(
                   ? "You use the urinal."
                   : command === "flush"
                     ? "You flush the urinal."
-                    : command === "put weight on button"
-                      ? "You put the weight on the maze button."
-                      : command.startsWith("put ") && command.endsWith(" in chute")
-                        ? `You put the ${itemName} in the treasure chute.`
-                        : command.startsWith("put ") && command.endsWith(" in urinal")
-                          ? `You put the ${itemName} in the urinal.`
-                          : `You ${verb} the ${itemName}.${dangerWarning}`;
+                    : command === "put floppy in pc"
+                      ? "You insert the floppy disk into the PC."
+                      : command === "reset"
+                        ? "You reset the PC."
+                        : command === "put weight on button"
+                          ? "You put the weight on the maze button."
+                          : command.startsWith("put ") && command.endsWith(" in chute")
+                            ? `You put the ${itemName} in the treasure chute.`
+                            : command.startsWith("put ") && command.endsWith(" in urinal")
+                              ? `You put the ${itemName} in the urinal.`
+                              : `You ${verb} the ${itemName}.${dangerWarning}`;
 
   return {
     label,

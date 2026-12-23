@@ -82,7 +82,7 @@ const expectations: readonly LocationExpectation[] = [
     roomId: "pc-area",
     itemIds: ["pc"],
     movementCommands: ["north"],
-    roomCommands: ["examine pc"],
+    roomCommands: ["examine pc", "put floppy in pc", "reset"],
   },
 ];
 

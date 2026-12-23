@@ -1,5 +1,6 @@
 import messages from "./data/content/messages.json" with { type: "json" };
 import ftpCommands from "./data/commands/ftp.json" with { type: "json" };
+import dosCommands from "./data/commands/dos.json" with { type: "json" };
 import unixCommands from "./data/commands/unix.json" with { type: "json" };
 import symbols from "./data/ui-symbols.json" with { type: "json" };
 import initialState from "./data/world/initial-state.json" with { type: "json" };
@@ -178,6 +179,9 @@ export const unixCommandDefinitions: readonly ModeCommandDefinition[] = unixComm
 export const ftpCommandDefinitions: readonly ModeCommandDefinition[] = ftpCommands.map((command, index) =>
   parseModeCommand(command, `ftp-commands[${String(index)}]`),
 );
+export const dosCommandDefinitions: readonly ModeCommandDefinition[] = dosCommands.map((command, index) =>
+  parseModeCommand(command, `dos-commands[${String(index)}]`),
+);
 export const initialGameState: {
   readonly currentRoom: RoomId;
   readonly inventory: readonly ItemId[];
@@ -201,6 +205,8 @@ export const initialGameState: {
   readonly sentUnixCommands: readonly string[];
   readonly ftpTransferType: "ascii";
   readonly ftpIdentity: null;
+  readonly floppyInserted: boolean;
+  readonly combinationKnown: boolean;
 } = parseInitialState(initialState);
 
 validateResources();
@@ -231,6 +237,10 @@ function validateResources(): void {
   assertUnique(
     ftpCommandDefinitions.map((command) => command.id),
     "FTP command",
+  );
+  assertUnique(
+    dosCommandDefinitions.map((command) => command.id),
+    "DOS command",
   );
   assertUnique(
     roomDefinitions.map((room) => room.legacyId.toString()),
@@ -522,6 +532,8 @@ function parseInitialState(value: unknown) {
     sentUnixCommands: [],
     ftpTransferType: "ascii" as const,
     ftpIdentity: null,
+    floppyInserted: false,
+    combinationKnown: false,
   };
 }
 

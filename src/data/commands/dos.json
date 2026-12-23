@@ -1,0 +1,5 @@
+[
+  { "id": "dir", "label": "List disk", "aliases": [], "handlerId": "dos-list" },
+  { "id": "type", "label": "Read file", "aliases": [], "handlerId": "dos-type" },
+  { "id": "exit", "label": "Exit DOS", "aliases": ["quit"], "handlerId": "dos-exit" }
+]

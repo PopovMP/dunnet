@@ -171,6 +171,8 @@ export interface GameState {
   readonly sentUnixCommands: readonly string[];
   readonly ftpTransferType: "ascii" | "binary";
   readonly ftpIdentity: string | null;
+  readonly floppyInserted: boolean;
+  readonly combinationKnown: boolean;
   readonly lifecycle: "playing" | "dead";
 }
 

@@ -122,6 +122,18 @@
   "commandTransferred": "That command has been transferred and is no longer available.",
   "rloginPrompt": "Choose the Gamma password.",
   "rloginGamma": "You feel strange for a moment and lose your items. You arrive in the receiving room.",
+  "pcRejectsObject": "The PC has no slot for that object.",
+  "floppyInserted": "Done.",
+  "operationNotApplicable": "That operation is not applicable here.",
+  "pcNoDisk": "Not ready reading drive A. Abort, Retry, Fail?",
+  "dosBoot": "The PC boots into DOS with the time prompt handled automatically.",
+  "dosDirectory": "Volume in drive A is FOO\n\nCOMMAND COM\nFOO TXT\n\n2 file(s)",
+  "dosCombination": "The file says: combination {combination}.",
+  "dosBinary": "Cannot type binary files.",
+  "dosFileNotFound": "File not found - {file}",
+  "dosFileRequired": "Must supply file name.",
+  "dosCommandNotFound": "Bad command or file name.",
+  "dosExit": "A> exit\nYou return to the cave.",
   "help": [
     "Choose an action below to move, inspect the room, manage your inventory, dig, check your score, or ask for help.",
     "The action list changes to reflect the current room and your inventory."

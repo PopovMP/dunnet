@@ -127,6 +127,18 @@
     commandTransferred: "That command has been transferred and is no longer available.",
     rloginPrompt: "Choose the Gamma password.",
     rloginGamma: "You feel strange for a moment and lose your items. You arrive in the receiving room.",
+    pcRejectsObject: "The PC has no slot for that object.",
+    floppyInserted: "Done.",
+    operationNotApplicable: "That operation is not applicable here.",
+    pcNoDisk: "Not ready reading drive A. Abort, Retry, Fail?",
+    dosBoot: "The PC boots into DOS with the time prompt handled automatically.",
+    dosDirectory: "Volume in drive A is FOO\n\nCOMMAND COM\nFOO TXT\n\n2 file(s)",
+    dosCombination: "The file says: combination {combination}.",
+    dosBinary: "Cannot type binary files.",
+    dosFileNotFound: "File not found - {file}",
+    dosFileRequired: "Must supply file name.",
+    dosCommandNotFound: "Bad command or file name.",
+    dosExit: "A> exit\nYou return to the cave.",
     help: [
       "Choose an action below to move, inspect the room, manage your inventory, dig, check your score, or ask for help.",
       "The action list changes to reflect the current room and your inventory.",
@@ -142,6 +154,13 @@
     { id: "send", label: "Send item", aliases: ["put"], handlerId: "send-file" },
     { id: "help", label: "FTP help", aliases: [], handlerId: "ftp-help" },
     { id: "quit", label: "Quit FTP", aliases: ["exit"], handlerId: "exit-ftp" },
+  ];
+
+  // src/data/commands/dos.json
+  var dos_default = [
+    { id: "dir", label: "List disk", aliases: [], handlerId: "dos-list" },
+    { id: "type", label: "Read file", aliases: [], handlerId: "dos-type" },
+    { id: "exit", label: "Exit DOS", aliases: ["quit"], handlerId: "dos-exit" },
   ];
 
   // src/data/commands/unix.json
@@ -1792,6 +1811,9 @@
   var ftpCommandDefinitions = ftp_default.map((command, index) =>
     parseModeCommand(command, `ftp-commands[${String(index)}]`),
   );
+  var dosCommandDefinitions = dos_default.map((command, index) =>
+    parseModeCommand(command, `dos-commands[${String(index)}]`),
+  );
   var initialGameState = parseInitialState(initial_state_default);
   validateResources();
   var roomsById = new Map(roomDefinitions.map((room) => [room.id, room]));
@@ -1817,6 +1839,10 @@
     assertUnique(
       ftpCommandDefinitions.map((command) => command.id),
       "FTP command",
+    );
+    assertUnique(
+      dosCommandDefinitions.map((command) => command.id),
+      "DOS command",
     );
     assertUnique(
       roomDefinitions.map((room) => room.legacyId.toString()),
@@ -2089,6 +2115,8 @@
       sentUnixCommands: [],
       ftpTransferType: "ascii",
       ftpIdentity: null,
+      floppyInserted: false,
+      combinationKnown: false,
     };
   }
   function parseInitialRoomItems(value, path) {
@@ -2261,6 +2289,8 @@
       sentUnixCommands: [...initialGameState.sentUnixCommands],
       ftpTransferType: initialGameState.ftpTransferType,
       ftpIdentity: initialGameState.ftpIdentity,
+      floppyInserted: initialGameState.floppyInserted,
+      combinationKnown: initialGameState.combinationKnown,
       lifecycle: "playing",
     };
   }
@@ -2287,6 +2317,9 @@
     }
     if (state2.mode === "ftp") {
       return handleFtpCommand(nextState, command);
+    }
+    if (state2.mode === "dos") {
+      return handleDosCommand(nextState, command);
     }
     if (command === "clear") {
       return {
@@ -2374,6 +2407,9 @@
     }
     if (verb === "type") {
       return typeAtComputer(nextState);
+    }
+    if (verb === "reset") {
+      return resetPc(nextState);
     }
     return result(nextState, [gameMessages.unknownCommand]);
   }
@@ -3139,6 +3175,19 @@
         [gameMessages.keyUpgraded],
       );
     }
+    if (destination.id === "pc" && state2.currentRoom === "pc-area") {
+      if (object.id !== "floppy") {
+        return result(state2, [gameMessages.pcRejectsObject]);
+      }
+      return result(
+        {
+          ...state2,
+          inventory: removeOne(state2.inventory, "floppy"),
+          floppyInserted: true,
+        },
+        [gameMessages.floppyInserted],
+      );
+    }
     return result(state2, [gameMessages.cannotCombine]);
   }
   function depositTreasure(state2, itemId) {
@@ -3350,6 +3399,48 @@
     }
     return result(state2, [gameMessages.ftpCommandNotFound]);
   }
+  function handleDosCommand(state2, command) {
+    if (command === "exit" || command === "quit") {
+      return result({ ...state2, mode: "dungeon" }, [gameMessages.dosExit]);
+    }
+    if (command === "dir" || command === "dir \\") {
+      return result(state2, [gameMessages.dosDirectory]);
+    }
+    if (command === "type foo.txt") {
+      return result(
+        {
+          ...state2,
+          combinationKnown: true,
+        },
+        [gameMessages.dosCombination.replace("{combination}", String(state2.combination))],
+      );
+    }
+    if (command === "type command.com") {
+      return result(state2, [gameMessages.dosBinary]);
+    }
+    if (command.startsWith("type ")) {
+      return result(state2, [gameMessages.dosFileNotFound.replace("{file}", command.slice(5).toUpperCase())]);
+    }
+    if (command === "type") {
+      return result(state2, [gameMessages.dosFileRequired]);
+    }
+    return result(state2, [gameMessages.dosCommandNotFound]);
+  }
+  function resetPc(state2) {
+    if (state2.currentRoom !== "pc-area") {
+      return result(state2, [gameMessages.operationNotApplicable]);
+    }
+    if (!state2.floppyInserted) {
+      return result(state2, [gameMessages.pcNoDisk]);
+    }
+    return result(
+      {
+        ...state2,
+        mode: "dos",
+      },
+      [gameMessages.dosBoot, gameMessages.dosDirectory],
+    );
+  }
   function unixPath(directory) {
     if (directory.kind === "root") {
       return "/";
@@ -3507,6 +3598,9 @@
     if (state2.mode === "ftp") {
       return createFtpActions(state2);
     }
+    if (state2.mode === "dos") {
+      return createDosActions();
+    }
     const room = getRoom(state2.currentRoom);
     const movementActions = directions2.flatMap((direction) => {
       const destination = room.exits[direction];
@@ -3633,6 +3727,17 @@
             state2.inventory.includes("axe") ? null : "Requires axe",
           ),
         );
+      }
+      if (item.id === "pc") {
+        actions2.push(
+          roomObjectAction(
+            "Insert floppy disk",
+            "put floppy in pc",
+            item.id,
+            state2.inventory.includes("floppy") ? null : "Requires floppy disk",
+          ),
+        );
+        actions2.push(roomObjectAction("Reset PC", "reset", item.id));
       }
       return actions2;
     });
@@ -3770,6 +3875,14 @@
       }
     }
     return actions2.map((action) => ({ ...action, category: "utility" }));
+  }
+  function createDosActions() {
+    return [
+      promptAction("List disk", "dir"),
+      promptAction("Read foo.txt", "type foo.txt"),
+      promptAction("Read command.com", "type command.com"),
+      promptAction("Exit DOS", "exit"),
+    ].map((action) => ({ ...action, category: "utility" }));
   }
   function movementAction(state2, direction, destination) {
     const dangerous = !isRoomIlluminated(state2);
@@ -3966,13 +4079,17 @@
                     ? "You use the urinal."
                     : command === "flush"
                       ? "You flush the urinal."
-                      : command === "put weight on button"
-                        ? "You put the weight on the maze button."
-                        : command.startsWith("put ") && command.endsWith(" in chute")
-                          ? `You put the ${itemName} in the treasure chute.`
-                          : command.startsWith("put ") && command.endsWith(" in urinal")
-                            ? `You put the ${itemName} in the urinal.`
-                            : `You ${verb} the ${itemName}.${dangerWarning}`;
+                      : command === "put floppy in pc"
+                        ? "You insert the floppy disk into the PC."
+                        : command === "reset"
+                          ? "You reset the PC."
+                          : command === "put weight on button"
+                            ? "You put the weight on the maze button."
+                            : command.startsWith("put ") && command.endsWith(" in chute")
+                              ? `You put the ${itemName} in the treasure chute.`
+                              : command.startsWith("put ") && command.endsWith(" in urinal")
+                                ? `You put the ${itemName} in the urinal.`
+                                : `You ${verb} the ${itemName}.${dangerWarning}`;
     return {
       label,
       command,
@@ -4545,8 +4662,8 @@ ${fogPreviewArtRows.join("\n")}`,
   // src/persistence.ts
   var gameKey = "dunnet.game.v1";
   var speechKey = "dunnet.speech.v1";
-  var saveVersion = 7;
-  var previousSaveVersion = 6;
+  var saveVersion = 8;
+  var previousSaveVersion = 7;
   var roomIds2 = new Set(roomDefinitions.map((room) => room.id));
   var itemIds2 = new Set(itemDefinitions.map((item) => item.id));
   var portableItemIds = new Set(itemDefinitions.filter((item) => item.portable).map((item) => item.id));
@@ -4586,6 +4703,7 @@ ${fogPreviewArtRows.join("\n")}`,
       version === 3 ||
       version === 4 ||
       version === 5 ||
+      version === 6 ||
       version === previousSaveVersion
     ) {
       return migratePreviousGameState(envelope["state"], version, "saved game state");
@@ -4649,6 +4767,8 @@ ${fogPreviewArtRows.join("\n")}`,
       ),
       ftpTransferType: expectFtpTransferType(record["ftpTransferType"], `${path}.ftpTransferType`),
       ftpIdentity: record["ftpIdentity"] === null ? null : expectString2(record["ftpIdentity"], `${path}.ftpIdentity`),
+      floppyInserted: expectBoolean2(record["floppyInserted"], `${path}.floppyInserted`),
+      combinationKnown: expectBoolean2(record["combinationKnown"], `${path}.combinationKnown`),
       lifecycle: expectLifecycle(record["lifecycle"], `${path}.lifecycle`),
     };
     validateGameState(state2, path);
@@ -4802,6 +4922,8 @@ ${fogPreviewArtRows.join("\n")}`,
         sentUnixCommands: previousStateValue(previousState, "sentUnixCommands", initialGameState.sentUnixCommands),
         ftpTransferType: previousStateValue(previousState, "ftpTransferType", initialGameState.ftpTransferType),
         ftpIdentity: previousStateValue(previousState, "ftpIdentity", initialGameState.ftpIdentity),
+        floppyInserted: previousStateValue(previousState, "floppyInserted", initialGameState.floppyInserted),
+        combinationKnown: previousStateValue(previousState, "combinationKnown", initialGameState.combinationKnown),
       },
       path,
     );
