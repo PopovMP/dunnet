@@ -264,6 +264,37 @@ void test("draws the current room, local items, and roads separately from the mi
   assert.match(atFood.locationRows.join("\n"), /SE/);
 });
 
+void test("aligns room borders across every current-location projection", () => {
+  const base = createGameState();
+
+  for (const room of roomDefinitions) {
+    const view = createGameView({
+      ...base,
+      currentRoom: room.id,
+      visitedRooms: [room.id],
+      inventory: [],
+    });
+    const firstBorder = view.locationRows.findIndex((row) => row.includes(`+${"-".repeat(10)}`));
+    let lastBorder = firstBorder;
+    for (let index = firstBorder + 1; index < view.locationRows.length; index += 1) {
+      if (view.locationRows[index]?.includes(`+${"-".repeat(10)}`)) {
+        lastBorder = index;
+        break;
+      }
+    }
+    assert.notEqual(firstBorder, -1, `${room.id} is missing its room border`);
+    const expectedColumn = Math.max(
+      view.locationRows[firstBorder]?.lastIndexOf("|") ?? -1,
+      view.locationRows[firstBorder]?.lastIndexOf("+") ?? -1,
+    );
+
+    for (const row of view.locationRows.slice(firstBorder, lastBorder + 1)) {
+      const borderColumn = Math.max(row.lastIndexOf("|"), row.lastIndexOf("+"));
+      assert.equal(borderColumn, expectedColumn, `${room.id} has a misaligned border`);
+    }
+  }
+});
+
 void test("projects data-driven item categories, interaction legends, and atmosphere", () => {
   const view = createGameView(createGameState());
   const shovel = findItemSegment(view, "shovel");

@@ -2763,6 +2763,7 @@ function createLocationSegments(state: GameState, actions: readonly ViewAction[]
     },
   );
   const busNotice = "You are driving the bus.";
+  const pitchDarkNotice = "[Pitch dark - movement is deadly]";
   const boxWidth = Math.max(
     42,
     ...roomItems.map(({ display }) => display.length + 6),
@@ -2781,8 +2782,8 @@ function createLocationSegments(state: GameState, actions: readonly ViewAction[]
       ? []
       : [
           {
-            segments: [textSegment("[Pitch dark - movement is deadly]")],
-            textLength: 36,
+            segments: [textSegment(pitchDarkNotice)],
+            textLength: pitchDarkNotice.length,
           },
         ]),
     ...(state.inBus ? [{ segments: [textSegment(busNotice)], textLength: busNotice.length }] : []),

@@ -6882,6 +6882,7 @@
       };
     });
     const busNotice = "You are driving the bus.";
+    const pitchDarkNotice = "[Pitch dark - movement is deadly]";
     const boxWidth = Math.max(
       42,
       ...roomItems.map(({ display }) => display.length + 6),
@@ -6900,8 +6901,8 @@
         ? []
         : [
             {
-              segments: [textSegment("[Pitch dark - movement is deadly]")],
-              textLength: 36,
+              segments: [textSegment(pitchDarkNotice)],
+              textLength: pitchDarkNotice.length,
             },
           ]),
       ...(state2.inBus ? [{ segments: [textSegment(busNotice)], textLength: busNotice.length }] : []),
