@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="A browser implementation of the classic Emacs game Dunnet." />
+    <link rel="stylesheet" href="./dist/styles.css" />
+    <title>Dunnet</title>
+  </head>
+  <body>
+    <main class="game-shell">
+      <header class="game-title">
+        <div class="title-lockup">
+          <h1>Dunnet</h1>
+          <p class="eyebrow">Classic text adventure</p>
+        </div>
+        <div class="game-options">
+          <a id="restart-link" href="#restart-game">Restart</a>
+          <label class="speech-toggle" for="speech-toggle">
+            <input id="speech-toggle" type="checkbox" role="switch" />
+            <span aria-hidden="true" class="speech-switch"></span>
+            <span>Read aloud</span>
+          </label>
+        </div>
+      </header>
+
+      <article class="game-terminal" aria-label="Dunnet game">
+        <header class="status-bar" aria-label="Game status">
+          <span>STATUS: <strong id="status-room"></strong></span>
+          <span>MODE: <strong id="status-mode"></strong></span>
+          <span>TURNS: <strong id="status-turn"></strong></span>
+          <span>SCORE: <strong id="status-score"></strong></span>
+        </header>
+
+        <section class="game-panel location-panel" aria-labelledby="location-heading">
+          <div class="panel-heading">
+            <h2 id="location-heading">Current location</h2>
+            <span id="location-name"></span>
+          </div>
+          <div id="location-map" class="ascii-map location-art" tabindex="0">
+            <pre id="location-rows"></pre>
+          </div>
+          <p id="room-description" class="room-description"></p>
+        </section>
+
+        <section class="game-panel map-panel" aria-labelledby="map-heading">
+          <div class="panel-heading">
+            <h2 id="map-heading">Minimap</h2>
+            <span id="map-region"></span>
+          </div>
+          <div id="map" class="ascii-map" tabindex="0">
+            <pre id="map-rows"></pre>
+            <p id="map-description" class="visually-hidden"></p>
+          </div>
+          <div id="legend" class="legend" aria-label="Map legend"></div>
+        </section>
+
+        <section class="game-panel inventory-panel" aria-labelledby="inventory-heading">
+          <div class="panel-heading">
+            <h2 id="inventory-heading">Inventory</h2>
+            <span id="capacity"></span>
+          </div>
+          <ul id="inventory" class="inventory-list"></ul>
+        </section>
+
+        <section class="game-panel actions-panel" aria-labelledby="actions-heading">
+          <div class="panel-heading">
+            <h2 id="actions-heading">Available actions</h2>
+          </div>
+          <div id="actions" class="action-groups"></div>
+        </section>
+
+        <section class="game-panel message-panel" aria-labelledby="message-heading">
+          <h2 id="message-heading">Message</h2>
+          <div id="messages" class="messages" role="status" aria-live="polite"></div>
+        </section>
+      </article>
+
+      <footer>
+        <span>Choose an available action to play.</span>
+        <span>Dunnet (GPL-3.0-or-later)</span>
+      </footer>
+    </main>
+
+    <script src="./dist/app.js" defer></script>
+  </body>
+</html>
