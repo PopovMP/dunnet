@@ -1,8 +1,8 @@
 # Dunnet UX and Interaction Style Guide
 
-This guide is the implementation reference for browser UI behavior added after
-the original Step 0–2 contract. New rooms, items, commands, modes, and puzzles
-must use these existing patterns instead of creating one-off DOM interactions.
+This guide is the implementation reference for browser UI behavior. New rooms,
+items, commands, modes, and puzzles must use these existing patterns instead of
+creating one-off DOM interactions.
 
 ## Non-negotiable rules
 
@@ -188,7 +188,7 @@ Visual direction:
 
 ## New content checklist
 
-Before completing a content slice, verify:
+Before completing a content change, verify:
 
 1. World data and referenced IDs validate.
 2. New commands/actions are generated in the engine and appear through existing

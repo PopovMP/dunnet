@@ -80,46 +80,51 @@ local file and from static hosting without a server or service.
    - The browser equivalent should use versioned JSON persistence and structured
      output effects; never execute serialized source.
 
-## Target Architecture
+## Source Structure
 
-The exact filenames may evolve, but changes should preserve these boundaries:
+The current source layout is:
 
 ```text
 src/
-  data/                  # External JSON resources and typed loaders
+  data/                  # External JSON resources
     world/
       rooms.json
       items.json
       initial-state.json
     commands/
-      dungeon.json
       unix.json
       ftp.json
       dos.json
     content/
       messages.json
+      clues.json
       questions.json
-    systems.json
-  engine/                # Pure game state transitions
-  parser/                # Tokenization and command resolution
-  modes/                 # Dungeon, Unix, FTP, DOS, and endgame flows
-  persistence/           # Versioned save/restore adapters
-  ui/                    # Browser DOM and terminal rendering only
-  main.ts                # Composition root
-tools/
-  # Optional one-time/audit extraction helpers for ref/dunnet.el
+    ui-symbols.json
+    ui-classification.json
+  data.ts                # Typed JSON loaders and content definitions
+  types.ts               # Closed unions, GameState, CommandResult, and GameView contracts
+  game.ts                # Pure state transitions, command dispatch, and view selectors
+  persistence.ts         # Versioned save/restore and validation
+  speech.ts              # Spoken action and output narration
+  action-panel.ts        # Available Actions selection
+  action-button.ts       # DOM action button resolution
+  focus.ts               # Focus restoration selection
+  main.ts                # Composition root and DOM rendering
+  styles.css             # Visual presentation
 tests/
 ```
 
-Rules for this architecture:
+Rules for this structure:
 
-- `engine` must not depend on DOM, `window`, `localStorage`, timers, or CSS.
-- `ui` must render `CommandResult` values but must not own puzzle rules.
+- `game.ts`, `data.ts`, `persistence.ts`, selectors, and speech logic must not
+  depend on DOM, `window`, `localStorage`, timers, or CSS.
+- `main.ts` renders `GameView` values and dispatches commands; it must not own
+  puzzle rules.
 - A command handler receives state plus parsed arguments and returns a new
   state, messages/effects, and any required follow-up prompt. Do not mutate
   shared JSON objects or a hidden global state.
 - Keep TypeScript dependency direction one-way:
-  `ui -> modes/engine/parser/persistence -> data`.
+  `main -> game/persistence/speech/action-panel/focus -> data/types`.
 - Keep room, item, command, and puzzle IDs stable and human-readable. Store the
   original numeric ID as `legacyId` when useful for auditability.
 - Do not use stringly typed state for values that can be modeled as closed
@@ -130,22 +135,22 @@ Rules for this architecture:
 Every runtime resource should be readable by a person without opening TypeScript.
 Prefer several focused files over one large generated blob.
 
-| Resource             | Contents                                                                                                                    |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `rooms.json`         | ID, `legacyId`, names, descriptions, exits, light status, scenery, special-state descriptions, and initial portable objects |
-| `items.json`         | Portable and permanent object IDs, aliases, descriptions, examination text, weight, points, Unix filename, and portability  |
-| `initial-state.json` | Starting room, inventory, diggable contents, random-resource policies, and initial mutable flags                            |
-| command JSON         | Canonical command ID, aliases, active mode, argument shape, and handler ID; not executable source                           |
-| `messages.json`      | Reusable command failures, death text, puzzle narration, scoring, help, and system messages                                 |
-| `questions.json`     | Endgame questions and accepted normalized answers                                                                           |
-| mode JSON            | Simulated filesystem, FTP responses, DOS files, prompts, and static system listings                                         |
-| `systems.json`       | Closed action/rule IDs for transitions that are encoded in the reference and implemented by named TypeScript handlers       |
-| `ui-symbols.json`    | Stable ASCII glyphs, labels, and legend entries for rooms, items, scenery, exits, and interaction categories                |
+| Resource                 | Contents                                                                                                                   |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| `rooms.json`             | ID, `legacyId`, names, descriptions, region, layout, exits, light status, scenery, special-state descriptions, and items   |
+| `items.json`             | Portable and permanent object IDs, aliases, descriptions, examination text, weight, points, Unix filename, and portability |
+| `initial-state.json`     | Starting room, inventory, diggable contents, random-resource policies, and initial mutable flags                           |
+| command JSON             | Unix, FTP, and DOS command IDs, labels, aliases, and handler IDs; not executable source                                    |
+| `messages.json`          | Reusable command failures, death text, puzzle narration, scoring, help, and system messages                                |
+| `clues.json`             | Readable clue sources, examined text, and journal entries                                                                  |
+| `questions.json`         | Endgame questions and accepted normalized answers                                                                          |
+| `ui-symbols.json`        | Stable ASCII glyphs, labels, and legend entries for the player, discovered locations, and connections                      |
+| `ui-classification.json` | Item categories, glyphs, labels, region atmospheres, and visual classification metadata                                    |
 
 JSON is for **declarative content**, not a second programming language. Keep
 conditions, sequencing, and side effects in named TypeScript rules. A JSON
-`handlerId`, `ruleId`, or `messageId` may select code; a JSON string must never
-contain evaluated code.
+`handlerId` or `messageId` may select code; a JSON string must never contain
+evaluated code.
 
 Validate JSON at the content boundary. Validation must detect:
 
@@ -351,327 +356,14 @@ free-text input.
   content/persistence boundary. Invalid saves must produce an explicit
   user-facing restore message and a safe fresh state.
 
-### Incremental UI Plan
-
-1. Keep semantic status, current-location, minimap, inventory, action, and
-   message panels as separate render targets.
-2. Generate current-room art and the discovered-only minimap with pure
-   selectors, and verify both ASCII outputs in tests.
-3. Keep one `dispatchCommand` path for all action buttons and structured
-   prompts.
-4. Extract `uiLayout` coordinates and symbols with the full room/item resources.
-   Validate every room and item without rendering undiscovered content.
-5. Add action grouping and target-aware follow-up choices, including movement,
-   carried-item, room-item, scenery, mode, and utility actions.
-6. Add multi-step prompts without a DOM-specific command parser.
-7. Add keyboard, responsive, reduced-motion, narration, and persistence checks
-   after each representative command.
-
-**Exit criterion:** a player can complete the current game entirely from the
-current-location drawing, discovery minimap, inventory, structured prompts, and
-action buttons.
-
-## Extraction and Parity Workflow
-
-1. Inventory each original table and command before extracting content.
-2. Extract room names/descriptions and the 12-direction map together so room
-   indices cannot drift from exits.
-3. Extract portable and permanent items together with aliases and all text that
-   depends on them.
-4. Extract initial mutable placement from `dun-room-objects`,
-   `dun-room-silents`, `dun-diggables`, and `dun-inventory`.
-5. Extract parser aliases and preserve per-mode command tables.
-6. Extract static text and puzzle questions. Replace repeated prose with
-   stable message IDs only when that improves clarity.
-7. Add schema and referential-integrity tests after each extraction batch.
-8. Add focused transcript or state-transition tests before deleting any
-   prototype TypeScript table.
-9. Keep `legacyId` and a small provenance note during migration. Once parity is
-   proven, the JSON resources become the maintained source; runtime code must
-   not parse Elisp.
-
-Do not attempt to make a textual conversion perfect and call it complete. Verify
-semantics with tests for state changes, scoring, item movement, prompts, and
-end conditions.
-
-## Implementation Plan
-
-### Chosen Strategy: Foundation by Functionality, Content by Location
-
-Do not extract all 105 rooms and implement every command before testing the UX.
-That would make the interface expensive to revise and would postpone feedback.
-
-Use this hybrid sequence:
-
-1. Build one very small reusable **functional foundation**: state transition,
-   `GameView`, button dispatch, current-room ASCII art, a discovery-only
-   minimap, inventory, narration, and contextual action generation.
-2. Validate that foundation with a two-room micro-slice.
-3. Expand **by location clusters**. Each cluster is a complete vertical slice:
-   JSON content, map layout, required command rules, puzzle effects, visible
-   actions, and tests.
-4. Review and adjust the UX after every slice. Do not start the next location
-   cluster when the previous slice has unclear actions, unreadable maps, or
-   awkward interaction flow.
-
-This is preferable to implementing by command family because a location slice
-gives meaningful manual play testing: users can move, see all objects, invoke
-real actions, and encounter a complete local outcome. It is also preferable to
-extracting all locations first because content-only progress would not validate
-the main interaction design.
-
-### Step 0: Freeze the UX Contract — Complete
-
-- Define `GameState`, `CommandResult`, `CommandEffect`, `GameView`, and
-  `ViewAction` types.
-- Keep the current game running while these types are introduced.
-- Decide the exact panel order from the pseudo-ASCII wireframe.
-- Define one small, stable action schema for movement, object actions, prompts,
-  utility commands, and disabled actions.
-- Add deterministic state cloning/update helpers so later slice work does not
-  create shared mutable globals.
-
-**Review question:** can every action be represented as a label plus exact
-command text, or are structured targets required?
-
-**Exit criterion:** the UX and engine have a documented boundary and the existing
-two-room behavior still passes its tests.
-
-### Step 1: Two-Room Interactive Prototype — Complete
-
-- Render the current dead end or dirt road as one detailed room drawing and use
-  the separate minimap only for discovered locations.
-- Show the current location with `@`, the room's boulder/trees, and the player's
-  starting lamp in the inventory.
-- Replace the transcript as the main interaction surface with current-location
-  art, minimap, inventory, actions, and messages.
-- Generate buttons for valid exits plus score and help.
-- Route every button through one `dispatchCommand`.
-- Verify that a button activation updates every panel from the returned
-  `GameView`.
-
-**Scope limit:** only the current two rooms and movement are playable. Do not add
-the full room catalog yet.
-
-**UX review:** test desktop and narrow layouts, item glyph readability, action
-labels, focus behavior, message length, compact header height, and absence of
-page-level overflow.
-
-**Exit criterion:** a tester can move east and west, see the active location and
-items, inspect inventory, and use actions without typing `look`.
-
-### Step 2: First Content Slice — Opening Roads — Complete
-
-- Extract rooms `1` through `7`: dead end, two roads, fork, building front, bear
-  road, and bear hangout.
-- Add the slice's items and scenery: trees, coconuts, food, bear, shovel target
-  data, and building gate.
-- Add room and item layout coordinates for this region.
-- Implement only the command handlers needed here: movement, take, drop,
-  examine, shake, feed, inventory, and dig.
-- Add the bear/food/key interaction and the locked building-front exit.
-- Keep contextual unavailable actions understandable without revealing future
-  room contents; for example, the gate action is shown only at the building
-  front and explains that the brass key is required.
-
-**UX review:** confirm that visible item markers, room-item actions, carried-item
-actions, and blocked actions stay understandable when several are available.
-
-**Exit criterion:** a player can finish the opening-region puzzle and unlock the
-building gate through buttons alone, with local room art and a discovered-only
-minimap.
-
-### Step 3: First Complex Inventory Slice — Old Building
-
-- Extract rooms `8` through `16`: building hallway, mail room, computer room,
-  meadow, receiving room, hallway, sauna, hallway end, and weight room.
-- Add the lamp, bus license, silver, CPU-related state, sauna dial, and relevant
-  scenery markers.
-- Add weight/capacity display and item-to-container actions.
-- Implement examine, drop, put, turn, eat, and conditional movement as required
-  by this location group.
-- Test a dark-room transition, taking/dropping items, opening the building,
-  sauna heat, and weight-room descent.
-- Present computer-related actions, but defer the Unix command mode until the
-  dedicated system slice.
-
-**UX review:** test action grouping as the room and inventory grow; no player
-should need to remember an item's alias because the button label exposes it.
-
-**Exit criterion:** the old-building loop is playable and the visual inventory
-clearly explains weight limits and the location of each item.
-
-### Step 4: Maze, Health Club, Lake, and Cave Entrance
-
-- Extract rooms `17` through `28`, including maze nodes, reception, health
-  front, lake shores, hidden area, and cave entrance.
-- Add the weight/button passage, life preserver, swimming, cave collapse, and
-  directional maze display.
-- Add non-geographic minimap cues for the maze, such as anonymous visited-path
-  glyphs, without exposing unvisited nodes or changing graph behavior.
-- Add death and restart presentation with the final map state preserved.
-- Test irreversible movement and make the action list distinguish dangerous
-  from ordinary moves by behavior-aware labels only when data or rules justify
-  it.
-
-**UX review:** this is the first large minimap test. Verify that anonymous
-visited routes remain readable while the current-location panel still gives the
-player complete local information.
-
-**Exit criterion:** all maze, water, and entrance paths work through visible
-actions; local room art communicates the current identity while the minimap
-communicates only discovery history.
-
-### Step 5: Cave Network
-
-- Extract rooms `29` through `46` in smaller sub-slices: upper cave, bedroom
-  and bathroom, lower passages, and colored-room loop.
-- Add only the interactions reached in each sub-slice: dig, sleep, urinal/flush,
-  towel reveal, jar/container state, platinum, chute, and conditional exits.
-- Ensure contained objects appear both in inventory detail and on action
-  targets.
-- Keep discovered regions/floors in the minimap model without adding a distant
-  room browser. Current-room art remains the authority for local information.
-
-**UX review:** test floor transitions, minimap traceability, and two-target
-actions such as putting an item in the jar or urinal. Hidden/off-screen items
-must not become discoverable through the minimap.
-
-**Exit criterion:** the cave network is navigable and every item/container
-relationship is visible and actionable.
-
-### Step 6: Deep Cave and PC Preparation
-
-- Extract rooms `47` through `57` plus room `104`.
-- Implement the long hallway, stairs, crawlspace, cable, and key-upgrade box as
-  separate rule tests.
-- Add explicit prompt states for the combination lock.
-- Keep Unix/DOS behavior represented by structured machine action buttons and
-  terminal modes; do not implement runtime Elisp evaluation.
-
-**UX review:** verify that special prompts feel part of the same interface and
-that returning from a prompt restores the map, inventory, and valid actions.
-
-**Exit criterion:** the player can reach and prepare both computer areas, and
-the combination prompt completes without bypassing the state engine.
-
-### Step 7: Simulated Unix and FTP
-
-- Implement the VAX Unix command mode as a location-specific extension of the
-  existing view/action system.
-- Keep the map and inventory visible while the computer panel/prompt is active.
-- Extract Unix commands, virtual files, paths, login, FTP, and transfer effects.
-- Implement `rlogin`, uncompress, file transfer, and command removal using
-  allowlisted handlers.
-- Add remote host prompts with deterministic test inputs and never `eval` user
-  text.
-
-**UX review:** ensure machine commands can be clicked or selected from a visible
-command list without confusing them with dungeon actions. Do not add a
-free-text terminal.
-
-**Exit criterion:** the original Unix/FTP puzzle sequence is completable from the
-computer panel and returns state correctly to the world.
-
-### Step 8: Simulated PC and DOS
-
-- Implement the floppy/PC boot flow and DOS mode.
-- Extract the DOS prompt, directory, `foo.txt`, error text, and combination
-  response.
-- Keep time, delays, and terminal effects cosmetic; do not make puzzle success
-  dependent on real-time waits.
-- Test the PC state, floppy requirement, entry into DOS, file display, and
-  return to the cave.
-
-**UX review:** validate mode switching, prompt labels, and that the main world
-state remains visible enough to prevent disorientation.
-
-**Exit criterion:** the DOS combination puzzle is playable and testable entirely
-through the standard `dispatchCommand` path.
-
-### Step 9: Town and Bus System
-
-- Extract rooms `58` through `83`.
-- Add the street grid, post office, bus, license, boarding, driving, cliff, gate,
-  and mail restrictions as one location slice.
-- Render the bus as a visible item carried by movement while the player is
-  inside it; do not leave map position as the only indication of bus state.
-- Add special transition actions for entering/exiting and for gated movement.
-- Validate all street coordinates and symmetric travel routes through resource
-  integrity tests.
-
-**UX review:** this tests dense action lists and a vehicle-dependent map. Verify
-that the action controls explain whether a movement button walks or drives.
-
-**Exit criterion:** the player can traverse town, board and drive the bus, and
-enter the museum with the correct map and action state.
-
-### Step 10: Museum, Subway, and Endgame Access
-
-- Extract rooms `84` through `95`: museum, marine display, maintenance,
-  classroom, stations, tunnel, and endgame computer room.
-- Add the black light, hidden writing, train, disposal, score gateway, and
-  transition to the endgame.
-- Validate that the visible item representation never reveals a different
-  gameplay state; a clue can be marked as available without itself bypassing
-  the required object/action.
-- Add a regular-game completion summary showing what has and has not scored.
-
-**UX review:** test clue visibility, nested contextual actions, train
-transitions, and the 90-point gateway message.
-
-**Exit criterion:** a complete regular-game route reaches the endgame using
-the visual interface.
-
-### Step 11: Endgame and Completion
-
-- Extract rooms `96` through `103`.
-- Add the three question rooms, deterministic question selection, answer
-  prompts, direction-dependent continuation, endgame treasure, and winner
-  state.
-- Keep all question prompts and answer choices on the same structured screen
-  model. Endgame answers must be selectable actions, not a new text input.
-- Add final regular/endgame scoring and victory summary.
-
-**UX review:** ensure the question/action flow does not hide the map, current
-direction, inventory, or remaining objective.
-
-**Exit criterion:** a deterministic full playthrough reaches 90 regular points,
-110 endgame points, and the winner screen.
-
-### Step 12: Persistence Evolution, Polish, and Expansion
-
-- Extend the already-implemented versioned local persistence whenever a new
-  state field is added. Prefer explicit migrations to silently dropping state.
-- Test automatic restore in each major mode: world, Unix, FTP, DOS, prompt,
-  bus, and endgame.
-- Add responsive and accessibility polish, final icon/glyph refinement, and any
-  UX adjustments collected during slice reviews.
-- Remove superseded prototype fixtures and add examples for extending the game
-  with one room, item, command, and puzzle.
-- Update user documentation and the data authoring guide.
-
-**Exit criterion:** a full playthrough is automatically saved at every
-supported point, restored without unsafe execution, and completed entirely
-from visible actions and structured choices.
-
-### Review Gate for Every Step
-
-Before moving to the next step, verify:
-
-1. the slice is playable in the browser;
-2. every displayed action works or has an explicit disabled reason;
-3. current-location art, minimap position, room objects, inventory, status,
-   messages, and narration agree;
-4. no `look`/explore command is required to understand the visible slice;
-5. each visible action produces the documented state transition and any spoken
-   action precedes the spoken output naturally;
-6. resource validation and focused tests pass;
-7. the interaction has been reviewed at desktop and narrow widths.
-
-Stop and revise the panel layout, action labels, map glyphs, or data model when
-a review exposes confusion. Do not compensate for poor UX by adding more prose
-or hidden help.
+## Content Provenance and Parity
+
+- `ref/dunnet.el` remains the frozen behavioral and content reference; the
+  JSON resources are the maintained runtime source.
+- Resource records keep their `legacyId` and provenance where useful.
+- Runtime code must not parse Elisp or evaluate user input.
+- Parity is verified by tests for state changes, scoring, item movement,
+  prompts, and end conditions.
 
 ## Testing and Verification
 
