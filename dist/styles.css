@@ -463,6 +463,42 @@ button[aria-disabled="true"]:focus-visible {
 .messages .muted-message {
   color: #91a097;
 }
+.clue-journal {
+  margin-top: 0.9rem;
+  border-top: 1px solid #243b2d;
+  padding-top: 0.8rem;
+}
+.clue-journal h3 {
+  margin: 0 0 0.55rem;
+  color: #9fc8aa;
+}
+.clue-journal ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
+  gap: 0.55rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.clue-journal li {
+  border-left: 2px solid #3e6650;
+  padding: 0.35rem 0.65rem;
+  background: rgb(17 32 23 / 55%);
+}
+.clue-journal strong {
+  color: #dff0e3;
+  font-weight: 700;
+}
+.clue-journal p {
+  margin: 0.2rem 0 0;
+  color: #abbcaf;
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+.clue-journal .muted-message {
+  border-left-color: #293b30;
+  color: #91a097;
+}
 footer {
   display: flex;
   justify-content: space-between;

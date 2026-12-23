@@ -205,6 +205,79 @@
     restoreUnavailable: "Progress is restored automatically when the game is opened.",
   };
 
+  // src/data/content/clues.json
+  var clues_default = [
+    {
+      id: "pokey-name",
+      title: "VAX name",
+      text: "The VAX sign names this computer 'pokey'.",
+      triggers: [{ kind: "room", id: "computer-room" }],
+    },
+    {
+      id: "mailroom-names",
+      title: "Mailroom names",
+      text: "Readable names: Jeffrey Collier, Robert Toukmond, and Thomas Stock.",
+      triggers: [{ kind: "item", id: "bins" }],
+    },
+    {
+      id: "paper-password",
+      title: "Slip of paper",
+      text: "Remember the word: worms.",
+      triggers: [
+        { kind: "item", id: "paper" },
+        { kind: "message", id: "paperAscii" },
+      ],
+    },
+    {
+      id: "cave-dream",
+      title: "Cave dream",
+      text: "A dream points to buried treasure beneath a bare room with a horseshoe-shaped boulder.",
+      triggers: [{ kind: "message", id: "caveDream" }],
+    },
+    {
+      id: "towel-character",
+      title: "Towel detail",
+      text: "The beach towel has a picture of Snoopy on it.",
+      triggers: [{ kind: "item", id: "towel" }],
+    },
+    {
+      id: "treasure-chute",
+      title: "Scoring chute",
+      text: "Put treasures in the cave chute for points.",
+      triggers: [{ kind: "item", id: "chute" }],
+    },
+    {
+      id: "pc-instructions",
+      title: "PC instructions",
+      text: "Insert a floppy disk, then reset the PC.",
+      triggers: [{ kind: "room", id: "pc-area" }],
+    },
+    {
+      id: "bone-writing",
+      title: "Bone writing",
+      text: "For an explosive time, go to Fourth Street and Vermont.",
+      triggers: [{ kind: "message", id: "boneClue" }],
+    },
+    {
+      id: "museum-gate",
+      title: "Museum gate",
+      text: "The museum gate opens only for the tour bus.",
+      triggers: [{ kind: "message", id: "museumGateDescription" }],
+    },
+    {
+      id: "classroom-rule",
+      title: "Classroom rule",
+      text: "No children are allowed downstairs.",
+      triggers: [{ kind: "item", id: "blackboard" }],
+    },
+    {
+      id: "endgame-name",
+      title: "Endgame machine",
+      text: "The machine at the endgame approach is named 'endgame'.",
+      triggers: [{ kind: "room", id: "endgame-computer-room" }],
+    },
+  ];
+
   // src/data/content/questions.json
   var questions_default = [
     {
@@ -3484,11 +3557,25 @@
     "out",
   ]);
   var symbolIds = /* @__PURE__ */ new Set(["player", "location", "connection"]);
+  var clueIds = /* @__PURE__ */ new Set([
+    "pokey-name",
+    "mailroom-names",
+    "paper-password",
+    "cave-dream",
+    "towel-character",
+    "treasure-chute",
+    "pc-instructions",
+    "bone-writing",
+    "museum-gate",
+    "classroom-rule",
+    "endgame-name",
+  ]);
   var roomDefinitions = rooms_default.map((room, index) => parseRoom(room, index));
   var itemDefinitions = items_default.map((item, index) => parseItem(item, index));
   var symbolDefinitions = ui_symbols_default.map((symbol, index) => parseSymbol(symbol, index));
   var gameMessages = messages_default;
   var questionDefinitions = questions_default.map((question, index) => parseQuestion(question, index));
+  var clueDefinitions = clues_default.map((clue, index) => parseClue(clue, index));
   var unixCommandDefinitions = unix_default.map((command, index) =>
     parseModeCommand(command, `unix-commands[${String(index)}]`),
   );
@@ -3533,6 +3620,10 @@
       "endgame question",
     );
     assertUnique(
+      clueDefinitions.map((clue) => clue.id),
+      "clue",
+    );
+    assertUnique(
       roomDefinitions.map((room) => room.legacyId.toString()),
       "room legacy",
     );
@@ -3558,6 +3649,11 @@
       symbolDefinitions.map((symbol) => symbol.id),
       symbolIds,
       "symbol",
+    );
+    assertCompleteIds(
+      clueDefinitions.map((clue) => clue.id),
+      clueIds,
+      "clue",
     );
     const itemDefinitionsById = new Map(itemDefinitions.map((item) => [item.id, item]));
     const layoutPositions = /* @__PURE__ */ new Set();
@@ -3806,6 +3902,48 @@
       choices,
     };
   }
+  function parseClue(value, index) {
+    const path = `clues[${String(index)}]`;
+    const clue = expectRecord(value, path);
+    const id = expectString(clue["id"], `${path}.id`);
+    if (!clueIds.has(id)) {
+      throw new Error(`${path}.id references an unknown clue.`);
+    }
+    const triggers = expectArray(clue["triggers"], `${path}.triggers`);
+    if (triggers.length === 0) {
+      throw new Error(`${path}.triggers must not be empty.`);
+    }
+    return {
+      id,
+      title: expectString(clue["title"], `${path}.title`),
+      text: expectString(clue["text"], `${path}.text`),
+      triggers: triggers.map((value2, triggerIndex) =>
+        parseClueTrigger(value2, `${path}.triggers[${String(triggerIndex)}]`),
+      ),
+    };
+  }
+  function parseClueTrigger(value, path) {
+    const trigger = expectRecord(value, path);
+    const kind = expectString(trigger["kind"], `${path}.kind`);
+    const id = expectString(trigger["id"], `${path}.id`);
+    if (kind === "room") {
+      return { kind: "room", roomId: expectRoomId(id, `${path}.id`) };
+    }
+    if (kind === "item") {
+      const itemId = expectItemId(id, `${path}.id`);
+      const item = itemDefinitions.find((candidate) => candidate.id === itemId);
+      if (item === void 0) {
+        throw new Error(`${path}.id references a missing item.`);
+      }
+      return { kind: "message", text: item.examination };
+    }
+    if (kind === "message") {
+      const message = messages_default[id];
+      const text = expectString(message, `${path}.id`);
+      return { kind: "message", text };
+    }
+    throw new Error(`${path}.kind must be "room", "item", or "message".`);
+  }
   function parseInitialState(value) {
     const state2 = expectRecord(value, "initial-state");
     return {
@@ -3921,6 +4059,9 @@
   function isDirection(value) {
     return directions.has(value);
   }
+
+  // src/types.ts
+  var recentMessageLimit = 6;
 
   // src/game.ts
   var directions2 = [
@@ -4084,10 +4225,15 @@
       endgame: initialGameState.endgame,
       questionOrder,
       currentQuestionId: initialGameState.currentQuestionId,
+      messageHistory: [],
+      discoveredClues: [],
       lifecycle: "playing",
     };
   }
   function dispatchCommand(state2, input) {
+    return recordCommandOutput(state2, dispatchCommandTransition(state2, input));
+  }
+  function dispatchCommandTransition(state2, input) {
     const command = normalizeCommand(input);
     if (command.length === 0) {
       return result(state2);
@@ -4432,7 +4578,10 @@
   function createGameView(stateOrResult, messages2 = []) {
     const isResult = "state" in stateOrResult;
     const state2 = isResult ? stateOrResult.state : stateOrResult;
-    const viewMessages = isResult ? stateOrResult.messages : messages2;
+    const latestMessages = isResult ? stateOrResult.messages : messages2;
+    const viewMessages = isResult
+      ? state2.messageHistory
+      : [...state2.messageHistory, ...latestMessages].slice(-recentMessageLimit);
     const room = getRoom(state2.currentRoom);
     const totalCarriedWeight = carriedWeight(state2);
     const actions2 = createActions(state2);
@@ -4484,6 +4633,13 @@
         };
       }),
       actions: actions2,
+      journal: state2.discoveredClues.map((clueId) => {
+        const clue = clueDefinitions.find((candidate) => candidate.id === clueId);
+        if (clue === void 0) {
+          throw new Error(`Unknown discovered clue "${clueId}".`);
+        }
+        return { id: clue.id, title: clue.title, text: clue.text };
+      }),
       status: {
         mode:
           state2.mode === "unix" ? "Unix" : state2.mode === "ftp" ? "FTP" : state2.mode === "dos" ? "DOS" : "Dungeon",
@@ -4496,6 +4652,7 @@
         won: state2.lifecycle === "won",
       },
       messages: [...viewMessages],
+      latestMessages: [...latestMessages],
       prompt:
         state2.pendingPrompt === null
           ? null
@@ -6995,6 +7152,35 @@ ${fogPreviewArtRows.join("\n")}`,
       effects: [],
     };
   }
+  function recordCommandOutput(previousState, commandResult) {
+    const clearsHistory = commandResult.effects.length > 0;
+    const messageHistory = clearsHistory
+      ? []
+      : [...commandResult.state.messageHistory, ...commandResult.messages].slice(-recentMessageLimit);
+    const discoveredClues = [...commandResult.state.discoveredClues];
+    for (const clue of clueDefinitions) {
+      if (discoveredClues.includes(clue.id)) {
+        continue;
+      }
+      const discovered = clue.triggers.some((trigger) =>
+        trigger.kind === "room"
+          ? previousState.currentRoom !== commandResult.state.currentRoom &&
+            commandResult.state.currentRoom === trigger.roomId
+          : commandResult.messages.includes(trigger.text),
+      );
+      if (discovered) {
+        discoveredClues.push(clue.id);
+      }
+    }
+    return {
+      ...commandResult,
+      state: {
+        ...commandResult.state,
+        messageHistory,
+        discoveredClues,
+      },
+    };
+  }
 
   // src/action-panel.ts
   function selectActionPanelActions(view) {
@@ -7092,8 +7278,8 @@ ${fogPreviewArtRows.join("\n")}`,
   // src/persistence.ts
   var gameKey = "dunnet.game.v1";
   var speechKey = "dunnet.speech.v1";
-  var saveVersion = 11;
-  var previousSaveVersion = 10;
+  var saveVersion = 12;
+  var previousSaveVersion = 11;
   var roomIds2 = new Set(roomDefinitions.map((room) => room.id));
   var itemIds2 = new Set(itemDefinitions.map((item) => item.id));
   var portableItemIds = new Set(itemDefinitions.filter((item) => item.portable).map((item) => item.id));
@@ -7112,6 +7298,7 @@ ${fogPreviewArtRows.join("\n")}`,
     "out",
   ]);
   var questionIds = new Set(questionDefinitions.map((question) => question.id));
+  var clueIds2 = new Set(clueDefinitions.map((clue) => clue.id));
   function saveGameState(storage2, state2) {
     storage2.setItem(
       gameKey,
@@ -7138,6 +7325,7 @@ ${fogPreviewArtRows.join("\n")}`,
       version === 7 ||
       version === 8 ||
       version === 9 ||
+      version === 10 ||
       version === previousSaveVersion
     ) {
       return migratePreviousGameState(envelope["state"], version, "saved game state");
@@ -7216,6 +7404,12 @@ ${fogPreviewArtRows.join("\n")}`,
         record["currentQuestionId"] === null
           ? null
           : expectString2(record["currentQuestionId"], `${path}.currentQuestionId`),
+      messageHistory: expectArray2(record["messageHistory"], `${path}.messageHistory`).map((message, index) =>
+        expectString2(message, `${path}.messageHistory[${String(index)}]`),
+      ),
+      discoveredClues: expectArray2(record["discoveredClues"], `${path}.discoveredClues`).map((clueId, index) =>
+        expectClueId(clueId, `${path}.discoveredClues[${String(index)}]`),
+      ),
       lifecycle: expectLifecycle(record["lifecycle"], `${path}.lifecycle`),
     };
     validateGameState(state2, path);
@@ -7318,6 +7512,15 @@ ${fogPreviewArtRows.join("\n")}`,
       new Set(state2.questionOrder).size !== state2.questionOrder.length
     ) {
       throw new Error(`${path}.questionOrder is invalid.`);
+    }
+    if (state2.messageHistory.length > recentMessageLimit) {
+      throw new Error(`${path}.messageHistory must contain at most ${String(recentMessageLimit)} messages.`);
+    }
+    if (state2.messageHistory.some((message) => message.length === 0)) {
+      throw new Error(`${path}.messageHistory must not contain empty messages.`);
+    }
+    if (new Set(state2.discoveredClues).size !== state2.discoveredClues.length) {
+      throw new Error(`${path}.discoveredClues must not contain duplicates.`);
     }
     if (regularScore2(state2) !== state2.score) {
       throw new Error(`${path}.score does not match the treasure room.`);
@@ -7427,6 +7630,8 @@ ${fogPreviewArtRows.join("\n")}`,
         endgame: previousStateValue(previousState, "endgame", initialGameState.endgame),
         questionOrder: previousStateValue(previousState, "questionOrder", initialGameState.questionOrder),
         currentQuestionId: previousStateValue(previousState, "currentQuestionId", initialGameState.currentQuestionId),
+        messageHistory: previousStateValue(previousState, "messageHistory", []),
+        discoveredClues: previousStateValue(previousState, "discoveredClues", []),
       },
       path,
     );
@@ -7482,6 +7687,12 @@ ${fogPreviewArtRows.join("\n")}`,
   function expectItemId2(value, path) {
     if (typeof value !== "string" || !itemIds2.has(value)) {
       throw new Error(`${path} references an unknown item.`);
+    }
+    return value;
+  }
+  function expectClueId(value, path) {
+    if (typeof value !== "string" || !clueIds2.has(value)) {
+      throw new Error(`${path} references an unknown clue.`);
     }
     return value;
   }
@@ -7621,6 +7832,8 @@ ${fogPreviewArtRows.join("\n")}`,
   var capacity = requireElement("#capacity");
   var actions = requireElement("#actions");
   var messages = requireElement("#messages");
+  var journal = requireElement("#clue-journal");
+  var messageAnnouncement = requireElement("#message-announcement");
   var speechToggleElement = document.querySelector("#speech-toggle");
   var restartLink = document.querySelector("#restart-link");
   if (!(speechToggleElement instanceof HTMLInputElement) || !(restartLink instanceof HTMLAnchorElement)) {
@@ -7776,6 +7989,10 @@ ${fogPreviewArtRows.join("\n")}`,
         ? result2
         : {
             ...result2,
+            state: {
+              ...result2.state,
+              messageHistory: [...result2.state.messageHistory, saveError].slice(-recentMessageLimit),
+            },
             messages: [...result2.messages, saveError],
           };
     const view = createGameView(completedResult);
@@ -7847,6 +8064,7 @@ ${fogPreviewArtRows.join("\n")}`,
     renderLegend(view);
     renderInventory(view);
     renderActions(view);
+    renderJournal(view);
     renderMessages(view);
   }
   function renderBlockedExits(view) {
@@ -8098,6 +8316,27 @@ ${fogPreviewArtRows.join("\n")}`,
       paragraphs.push(empty);
     }
     messages.replaceChildren(...paragraphs);
+    messageAnnouncement.textContent = view.latestMessages.join(" ");
+  }
+  function renderJournal(view) {
+    if (view.journal.length === 0) {
+      const empty = document.createElement("li");
+      empty.className = "muted-message";
+      empty.textContent = "No clues discovered yet.";
+      journal.replaceChildren(empty);
+      return;
+    }
+    journal.replaceChildren(
+      ...view.journal.map((clue) => {
+        const item = document.createElement("li");
+        const title = document.createElement("strong");
+        const text = document.createElement("p");
+        title.textContent = clue.title;
+        text.textContent = clue.text;
+        item.append(title, text);
+        return item;
+      }),
+    );
   }
   function renderLocation(view) {
     closeItemMenu();

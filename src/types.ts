@@ -178,6 +178,18 @@ export type ItemId =
   | "train"
   | "disposal"
   | "gate";
+export type ClueId =
+  | "pokey-name"
+  | "mailroom-names"
+  | "paper-password"
+  | "cave-dream"
+  | "towel-character"
+  | "treasure-chute"
+  | "pc-instructions"
+  | "bone-writing"
+  | "museum-gate"
+  | "classroom-rule"
+  | "endgame-name";
 export type ActionCategory = "movement" | "object" | "utility" | "prompt";
 export type ActionTargetScope = "movement" | "room" | "inventory" | "utility";
 export type GameMode = "dungeon" | "unix" | "ftp" | "dos";
@@ -251,6 +263,8 @@ export interface GameState {
   readonly endgame: boolean;
   readonly questionOrder: readonly string[];
   readonly currentQuestionId: string | null;
+  readonly messageHistory: readonly string[];
+  readonly discoveredClues: readonly ClueId[];
   readonly lifecycle: "playing" | "dead" | "won";
 }
 
@@ -348,6 +362,11 @@ export interface GameView {
   readonly legend: readonly LegendEntry[];
   readonly inventory: readonly InventoryEntry[];
   readonly actions: readonly ViewAction[];
+  readonly journal: readonly {
+    readonly id: ClueId;
+    readonly title: string;
+    readonly text: string;
+  }[];
   readonly status: {
     readonly mode: "Dungeon" | "Unix" | "FTP" | "DOS";
     readonly score: number;
@@ -359,6 +378,7 @@ export interface GameView {
     readonly won: boolean;
   };
   readonly messages: readonly string[];
+  readonly latestMessages: readonly string[];
   readonly prompt: {
     readonly kind: PendingPrompt["kind"];
     readonly title: string;
@@ -366,3 +386,5 @@ export interface GameView {
     readonly entered: string;
   } | null;
 }
+
+export const recentMessageLimit = 6;

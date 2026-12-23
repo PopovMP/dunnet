@@ -74,7 +74,12 @@
 
         <section class="game-panel message-panel" aria-labelledby="message-heading">
           <h2 id="message-heading">Message</h2>
-          <div id="messages" class="messages" role="status" aria-live="polite"></div>
+          <div id="messages" class="messages"></div>
+          <section class="clue-journal" aria-labelledby="clue-heading">
+            <h3 id="clue-heading">Discovered clues</h3>
+            <ul id="clue-journal"></ul>
+          </section>
+          <div id="message-announcement" class="visually-hidden" role="status" aria-live="polite"></div>
         </section>
       </article>
 

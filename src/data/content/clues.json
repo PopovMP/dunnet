@@ -1,0 +1,71 @@
+[
+  {
+    "id": "pokey-name",
+    "title": "VAX name",
+    "text": "The VAX sign names this computer 'pokey'.",
+    "triggers": [{ "kind": "room", "id": "computer-room" }]
+  },
+  {
+    "id": "mailroom-names",
+    "title": "Mailroom names",
+    "text": "Readable names: Jeffrey Collier, Robert Toukmond, and Thomas Stock.",
+    "triggers": [{ "kind": "item", "id": "bins" }]
+  },
+  {
+    "id": "paper-password",
+    "title": "Slip of paper",
+    "text": "Remember the word: worms.",
+    "triggers": [
+      { "kind": "item", "id": "paper" },
+      { "kind": "message", "id": "paperAscii" }
+    ]
+  },
+  {
+    "id": "cave-dream",
+    "title": "Cave dream",
+    "text": "A dream points to buried treasure beneath a bare room with a horseshoe-shaped boulder.",
+    "triggers": [{ "kind": "message", "id": "caveDream" }]
+  },
+  {
+    "id": "towel-character",
+    "title": "Towel detail",
+    "text": "The beach towel has a picture of Snoopy on it.",
+    "triggers": [{ "kind": "item", "id": "towel" }]
+  },
+  {
+    "id": "treasure-chute",
+    "title": "Scoring chute",
+    "text": "Put treasures in the cave chute for points.",
+    "triggers": [{ "kind": "item", "id": "chute" }]
+  },
+  {
+    "id": "pc-instructions",
+    "title": "PC instructions",
+    "text": "Insert a floppy disk, then reset the PC.",
+    "triggers": [{ "kind": "room", "id": "pc-area" }]
+  },
+  {
+    "id": "bone-writing",
+    "title": "Bone writing",
+    "text": "For an explosive time, go to Fourth Street and Vermont.",
+    "triggers": [{ "kind": "message", "id": "boneClue" }]
+  },
+  {
+    "id": "museum-gate",
+    "title": "Museum gate",
+    "text": "The museum gate opens only for the tour bus.",
+    "triggers": [{ "kind": "message", "id": "museumGateDescription" }]
+  },
+  {
+    "id": "classroom-rule",
+    "title": "Classroom rule",
+    "text": "No children are allowed downstairs.",
+    "triggers": [{ "kind": "item", "id": "blackboard" }]
+  },
+  {
+    "id": "endgame-name",
+    "title": "Endgame machine",
+    "text": "The machine at the endgame approach is named 'endgame'.",
+    "triggers": [{ "kind": "room", "id": "endgame-computer-room" }]
+  }
+]

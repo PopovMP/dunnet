@@ -5,6 +5,7 @@ import { isActionDisabled, resolveActionButton } from "./action-button.ts";
 import { selectFocusAction } from "./focus.ts";
 import { createCommandNarration } from "./speech.ts";
 import { loadGameState, loadSpeechPreference, saveGameState, saveSpeechPreference } from "./persistence.ts";
+import { recentMessageLimit } from "./types.ts";
 import type { PersistenceStorage } from "./persistence.ts";
 import type { ActionCategory, GameView, LocationPreview, MapMarker, ViewAction } from "./types.ts";
 
@@ -27,6 +28,8 @@ const inventory = requireElement("#inventory");
 const capacity = requireElement("#capacity");
 const actions = requireElement("#actions");
 const messages = requireElement("#messages");
+const journal = requireElement("#clue-journal");
+const messageAnnouncement = requireElement("#message-announcement");
 const speechToggleElement = document.querySelector("#speech-toggle");
 const restartLink = document.querySelector("#restart-link");
 
@@ -203,6 +206,10 @@ function dispatch(command: string, spokenAction: string): void {
       ? result
       : {
           ...result,
+          state: {
+            ...result.state,
+            messageHistory: [...result.state.messageHistory, saveError].slice(-recentMessageLimit),
+          },
           messages: [...result.messages, saveError],
         };
   const view = createGameView(completedResult);
@@ -275,6 +282,7 @@ function render(view: GameView): void {
   renderLegend(view);
   renderInventory(view);
   renderActions(view);
+  renderJournal(view);
   renderMessages(view);
 }
 
@@ -555,6 +563,29 @@ function renderMessages(view: GameView): void {
   }
 
   messages.replaceChildren(...paragraphs);
+  messageAnnouncement.textContent = view.latestMessages.join(" ");
+}
+
+function renderJournal(view: GameView): void {
+  if (view.journal.length === 0) {
+    const empty = document.createElement("li");
+    empty.className = "muted-message";
+    empty.textContent = "No clues discovered yet.";
+    journal.replaceChildren(empty);
+    return;
+  }
+
+  journal.replaceChildren(
+    ...view.journal.map((clue) => {
+      const item = document.createElement("li");
+      const title = document.createElement("strong");
+      const text = document.createElement("p");
+      title.textContent = clue.title;
+      text.textContent = clue.text;
+      item.append(title, text);
+      return item;
+    }),
+  );
 }
 
 function renderLocation(view: GameView): void {

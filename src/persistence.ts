@@ -1,10 +1,11 @@
-import { initialGameState, itemDefinitions, questionDefinitions, roomDefinitions } from "./data.ts";
-import type { Direction, GameState, ItemId, RoomId } from "./types.ts";
+import { clueDefinitions, initialGameState, itemDefinitions, questionDefinitions, roomDefinitions } from "./data.ts";
+import { recentMessageLimit } from "./types.ts";
+import type { ClueId, Direction, GameState, ItemId, RoomId } from "./types.ts";
 
 const gameKey = "dunnet.game.v1";
 const speechKey = "dunnet.speech.v1";
-const saveVersion = 11;
-const previousSaveVersion = 10;
+const saveVersion = 12;
+const previousSaveVersion = 11;
 const roomIds = new Set<string>(roomDefinitions.map((room) => room.id));
 const itemIds = new Set<string>(itemDefinitions.map((item) => item.id));
 const portableItemIds = new Set<string>(itemDefinitions.filter((item) => item.portable).map((item) => item.id));
@@ -23,6 +24,7 @@ const directions = new Set<string>([
   "out",
 ]);
 const questionIds = new Set<string>(questionDefinitions.map((question) => question.id));
+const clueIds = new Set<string>(clueDefinitions.map((clue) => clue.id));
 
 export interface PersistenceStorage {
   getItem(key: string): string | null;
@@ -57,6 +59,7 @@ export function loadGameState(storage: PersistenceStorage): GameState | null {
     version === 7 ||
     version === 8 ||
     version === 9 ||
+    version === 10 ||
     version === previousSaveVersion
   ) {
     return migratePreviousGameState(envelope["state"], version, "saved game state");
@@ -140,6 +143,12 @@ function parseGameState(value: unknown, path: string): GameState {
       record["currentQuestionId"] === null
         ? null
         : expectString(record["currentQuestionId"], `${path}.currentQuestionId`),
+    messageHistory: expectArray(record["messageHistory"], `${path}.messageHistory`).map((message, index) =>
+      expectString(message, `${path}.messageHistory[${String(index)}]`),
+    ),
+    discoveredClues: expectArray(record["discoveredClues"], `${path}.discoveredClues`).map((clueId, index) =>
+      expectClueId(clueId, `${path}.discoveredClues[${String(index)}]`),
+    ),
     lifecycle: expectLifecycle(record["lifecycle"], `${path}.lifecycle`),
   };
   validateGameState(state, path);
@@ -243,6 +252,15 @@ function validateGameState(state: GameState, path: string): void {
   ) {
     throw new Error(`${path}.questionOrder is invalid.`);
   }
+  if (state.messageHistory.length > recentMessageLimit) {
+    throw new Error(`${path}.messageHistory must contain at most ${String(recentMessageLimit)} messages.`);
+  }
+  if (state.messageHistory.some((message) => message.length === 0)) {
+    throw new Error(`${path}.messageHistory must not contain empty messages.`);
+  }
+  if (new Set(state.discoveredClues).size !== state.discoveredClues.length) {
+    throw new Error(`${path}.discoveredClues must not contain duplicates.`);
+  }
   if (regularScore(state) !== state.score) {
     throw new Error(`${path}.score does not match the treasure room.`);
   }
@@ -321,7 +339,7 @@ function emptyRoomSnapshots(): GameState["roomSnapshots"] {
 
 function migratePreviousGameState(
   value: unknown,
-  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10,
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11,
   path: string,
 ): GameState {
   const previousState = expectRecord(value, path);
@@ -365,6 +383,8 @@ function migratePreviousGameState(
       endgame: previousStateValue(previousState, "endgame", initialGameState.endgame),
       questionOrder: previousStateValue(previousState, "questionOrder", initialGameState.questionOrder),
       currentQuestionId: previousStateValue(previousState, "currentQuestionId", initialGameState.currentQuestionId),
+      messageHistory: previousStateValue(previousState, "messageHistory", []),
+      discoveredClues: previousStateValue(previousState, "discoveredClues", []),
     },
     path,
   );
@@ -432,6 +452,13 @@ function expectItemId(value: unknown, path: string): ItemId {
     throw new Error(`${path} references an unknown item.`);
   }
   return value as ItemId;
+}
+
+function expectClueId(value: unknown, path: string): ClueId {
+  if (typeof value !== "string" || !clueIds.has(value)) {
+    throw new Error(`${path} references an unknown clue.`);
+  }
+  return value as ClueId;
 }
 
 function expectNullableDirection(value: unknown, path: string): Direction | null {

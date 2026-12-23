@@ -32,7 +32,7 @@ void test("rejects unsupported save versions without inventing a fallback", () =
   storage.setItem(
     "dunnet.game.v1",
     JSON.stringify({
-      version: 12,
+      version: 99,
       state: createGameState(),
     }),
   );
@@ -102,6 +102,25 @@ void test("migrates version-2 saves with old-building state defaults", () => {
   assert.equal(loaded.roomSnapshots.mailroom, null);
 });
 
+void test("migrates version-11 saves with empty UX history defaults", () => {
+  const storage = new MemoryStorage();
+  saveGameState(storage, createGameState());
+  const envelope = JSON.parse(storage.values.get("dunnet.game.v1") ?? "") as {
+    version: number;
+    state: Record<string, unknown>;
+  };
+  envelope.version = 11;
+  delete envelope.state["messageHistory"];
+  delete envelope.state["discoveredClues"];
+  storage.setItem("dunnet.game.v1", JSON.stringify(envelope));
+
+  const loaded = loadGameState(storage);
+
+  assert.ok(loaded);
+  assert.deepEqual(loaded.messageHistory, []);
+  assert.deepEqual(loaded.discoveredClues, []);
+});
+
 void test("rejects malformed saved state and persists the speech preference", () => {
   const storage = new MemoryStorage();
   storage.setItem("dunnet.game.v1", "{bad json");
@@ -153,6 +172,22 @@ void test("rejects saves with inconsistent movement and overloaded inventory", (
 
   assert.throws(() => loadGameState(inconsistentMovement), /inconsistent previous movement/);
   assert.throws(() => loadGameState(overloaded), /exceeds its carrying capacity/);
+});
+
+void test("rejects invalid recent messages and clue journal entries", () => {
+  const excessiveHistory = saveWithState(createGameState(), (state) => {
+    state.messageHistory = ["one", "two", "three", "four", "five", "six", "seven"];
+  });
+  const unknownClue = saveWithState(createGameState(), (state) => {
+    state.discoveredClues = ["missing-clue"];
+  });
+  const duplicateClue = saveWithState(createGameState(), (state) => {
+    state.discoveredClues = ["mailroom-names", "mailroom-names"];
+  });
+
+  assert.throws(() => loadGameState(excessiveHistory), /at most 6 messages/);
+  assert.throws(() => loadGameState(unknownClue), /unknown clue/);
+  assert.throws(() => loadGameState(duplicateClue), /must not contain duplicates/);
 });
 
 void test("round-trips conditional, scripted, and mode transitions", () => {
@@ -250,6 +285,8 @@ interface MutableGameState {
   endgame: boolean;
   questionOrder: string[];
   currentQuestionId: string | null;
+  messageHistory: string[];
+  discoveredClues: string[];
 }
 
 function assertRoundTrip(state: ReturnType<typeof createGameState>): void {

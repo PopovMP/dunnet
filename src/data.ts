@@ -1,4 +1,5 @@
 import messages from "./data/content/messages.json" with { type: "json" };
+import clues from "./data/content/clues.json" with { type: "json" };
 import questions from "./data/content/questions.json" with { type: "json" };
 import ftpCommands from "./data/commands/ftp.json" with { type: "json" };
 import dosCommands from "./data/commands/dos.json" with { type: "json" };
@@ -7,7 +8,7 @@ import symbols from "./data/ui-symbols.json" with { type: "json" };
 import initialState from "./data/world/initial-state.json" with { type: "json" };
 import items from "./data/world/items.json" with { type: "json" };
 import rooms from "./data/world/rooms.json" with { type: "json" };
-import type { Direction, ItemId, RoomId } from "./types.ts";
+import type { ClueId, Direction, ItemId, RoomId } from "./types.ts";
 
 export interface RoomDefinition {
   readonly id: RoomId;
@@ -58,6 +59,16 @@ export interface QuestionDefinition {
   readonly answers: readonly string[];
   readonly choices: readonly string[];
 }
+
+export interface ClueDefinition {
+  readonly id: ClueId;
+  readonly title: string;
+  readonly text: string;
+  readonly triggers: readonly ClueTrigger[];
+}
+
+type ClueTrigger =
+  { readonly kind: "room"; readonly roomId: RoomId } | { readonly kind: "message"; readonly text: string };
 
 const roomIds = new Set<string>([
   "treasure-room",
@@ -243,12 +254,26 @@ const directions = new Set<string>([
   "out",
 ]);
 const symbolIds = new Set<string>(["player", "location", "connection"]);
+const clueIds = new Set<string>([
+  "pokey-name",
+  "mailroom-names",
+  "paper-password",
+  "cave-dream",
+  "towel-character",
+  "treasure-chute",
+  "pc-instructions",
+  "bone-writing",
+  "museum-gate",
+  "classroom-rule",
+  "endgame-name",
+]);
 
 export const roomDefinitions = rooms.map((room, index) => parseRoom(room, index));
 export const itemDefinitions = items.map((item, index) => parseItem(item, index));
 export const symbolDefinitions = symbols.map((symbol, index) => parseSymbol(symbol, index));
 export const gameMessages = messages;
 export const questionDefinitions = questions.map((question, index) => parseQuestion(question, index));
+export const clueDefinitions = clues.map((clue, index) => parseClue(clue, index));
 export const unixCommandDefinitions: readonly ModeCommandDefinition[] = unixCommands.map((command, index) =>
   parseModeCommand(command, `unix-commands[${String(index)}]`),
 );
@@ -331,6 +356,10 @@ function validateResources(): void {
     "endgame question",
   );
   assertUnique(
+    clueDefinitions.map((clue) => clue.id),
+    "clue",
+  );
+  assertUnique(
     roomDefinitions.map((room) => room.legacyId.toString()),
     "room legacy",
   );
@@ -356,6 +385,11 @@ function validateResources(): void {
     symbolDefinitions.map((symbol) => symbol.id),
     symbolIds,
     "symbol",
+  );
+  assertCompleteIds(
+    clueDefinitions.map((clue) => clue.id),
+    clueIds,
+    "clue",
   );
 
   const itemDefinitionsById = new Map(itemDefinitions.map((item) => [item.id, item]));
@@ -621,6 +655,50 @@ function parseQuestion(value: unknown, index: number): QuestionDefinition {
     answers,
     choices,
   };
+}
+
+function parseClue(value: unknown, index: number): ClueDefinition {
+  const path = `clues[${String(index)}]`;
+  const clue = expectRecord(value, path);
+  const id = expectString(clue["id"], `${path}.id`);
+  if (!clueIds.has(id)) {
+    throw new Error(`${path}.id references an unknown clue.`);
+  }
+  const triggers = expectArray(clue["triggers"], `${path}.triggers`);
+  if (triggers.length === 0) {
+    throw new Error(`${path}.triggers must not be empty.`);
+  }
+  return {
+    id: id as ClueId,
+    title: expectString(clue["title"], `${path}.title`),
+    text: expectString(clue["text"], `${path}.text`),
+    triggers: triggers.map((value, triggerIndex) =>
+      parseClueTrigger(value, `${path}.triggers[${String(triggerIndex)}]`),
+    ),
+  };
+}
+
+function parseClueTrigger(value: unknown, path: string): ClueTrigger {
+  const trigger = expectRecord(value, path);
+  const kind = expectString(trigger["kind"], `${path}.kind`);
+  const id = expectString(trigger["id"], `${path}.id`);
+  if (kind === "room") {
+    return { kind: "room", roomId: expectRoomId(id, `${path}.id`) };
+  }
+  if (kind === "item") {
+    const itemId = expectItemId(id, `${path}.id`);
+    const item = itemDefinitions.find((candidate) => candidate.id === itemId);
+    if (item === undefined) {
+      throw new Error(`${path}.id references a missing item.`);
+    }
+    return { kind: "message", text: item.examination };
+  }
+  if (kind === "message") {
+    const message = (messages as Record<string, unknown>)[id];
+    const text = expectString(message, `${path}.id`);
+    return { kind: "message", text };
+  }
+  throw new Error(`${path}.kind must be "room", "item", or "message".`);
 }
 
 function parseInitialState(value: unknown) {

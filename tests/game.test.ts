@@ -615,7 +615,55 @@ void test("clear is represented as a view effect", () => {
   const result = dispatchCommand(createGameState(), "clear");
 
   assert.deepEqual(result.effects, [{ type: "clear-messages" }]);
+  assert.deepEqual(result.state.messageHistory, []);
   assert.deepEqual(createGameView(result).messages, []);
+});
+
+void test("keeps a bounded recent-message log and announces only the latest result", () => {
+  const first = dispatchCommand(createGameState(), "help");
+  const second = dispatchCommand(first.state, "help");
+  const view = createGameView(second);
+
+  assert.equal(second.state.messageHistory.length, 6);
+  assert.deepEqual(view.messages, second.state.messageHistory);
+  assert.deepEqual(view.latestMessages, second.messages);
+  assert.notDeepEqual(view.messages, view.latestMessages);
+
+  const cleared = dispatchCommand(second.state, "clear");
+  assert.deepEqual(cleared.state.messageHistory, []);
+  assert.deepEqual(createGameView(cleared).messages, []);
+});
+
+void test("discovers and deduplicates readable clues in the persistent journal", () => {
+  const mailroom = {
+    ...createGameState(),
+    currentRoom: "mailroom" as const,
+    visitedRooms: ["dead-end", "mailroom"] as const,
+    turn: 10,
+  };
+  const examined = dispatchCommand(mailroom, "examine bins");
+  const examinedAgain = dispatchCommand(examined.state, "examine bins");
+  const view = createGameView(examinedAgain);
+
+  assert.deepEqual(examinedAgain.state.discoveredClues, ["mailroom-names"]);
+  assert.deepEqual(view.journal, [
+    {
+      id: "mailroom-names",
+      title: "Mailroom names",
+      text: "Readable names: Jeffrey Collier, Robert Toukmond, and Thomas Stock.",
+    },
+  ]);
+
+  const computer = dispatchCommand(
+    {
+      ...createGameState(),
+      currentRoom: "old-building-hallway",
+      visitedRooms: ["dead-end", "old-building-hallway"],
+      turn: 10,
+    },
+    "west",
+  );
+  assert.ok(computer.state.discoveredClues.includes("pokey-name"));
 });
 
 function findMovementSegment(view: ReturnType<typeof createGameView>, command: string) {

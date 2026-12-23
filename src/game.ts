@@ -1,4 +1,5 @@
 import {
+  clueDefinitions,
   gameMessages,
   initialGameState,
   itemsByAlias,
@@ -9,6 +10,7 @@ import {
   symbolDefinitions,
   unixCommandDefinitions,
 } from "./data.ts";
+import { recentMessageLimit } from "./types.ts";
 import type {
   CommandResult,
   Direction,
@@ -207,11 +209,17 @@ export function createGameState(random: () => number = () => 0.501): GameState {
     endgame: initialGameState.endgame,
     questionOrder,
     currentQuestionId: initialGameState.currentQuestionId,
+    messageHistory: [],
+    discoveredClues: [],
     lifecycle: "playing",
   };
 }
 
 export function dispatchCommand(state: GameState, input: string): CommandResult {
+  return recordCommandOutput(state, dispatchCommandTransition(state, input));
+}
+
+function dispatchCommandTransition(state: GameState, input: string): CommandResult {
   const command = normalizeCommand(input);
   if (command.length === 0) {
     return result(state);
@@ -576,7 +584,10 @@ export function createGameView(state: GameState, messages?: readonly string[]): 
 export function createGameView(stateOrResult: GameState | CommandResult, messages: readonly string[] = []): GameView {
   const isResult = "state" in stateOrResult;
   const state = isResult ? stateOrResult.state : stateOrResult;
-  const viewMessages = isResult ? stateOrResult.messages : messages;
+  const latestMessages = isResult ? stateOrResult.messages : messages;
+  const viewMessages = isResult
+    ? state.messageHistory
+    : [...state.messageHistory, ...latestMessages].slice(-recentMessageLimit);
   const room = getRoom(state.currentRoom);
   const totalCarriedWeight = carriedWeight(state);
   const actions = createActions(state);
@@ -628,6 +639,13 @@ export function createGameView(stateOrResult: GameState | CommandResult, message
       };
     }),
     actions,
+    journal: state.discoveredClues.map((clueId) => {
+      const clue = clueDefinitions.find((candidate) => candidate.id === clueId);
+      if (clue === undefined) {
+        throw new Error(`Unknown discovered clue "${clueId}".`);
+      }
+      return { id: clue.id, title: clue.title, text: clue.text };
+    }),
     status: {
       mode: state.mode === "unix" ? "Unix" : state.mode === "ftp" ? "FTP" : state.mode === "dos" ? "DOS" : "Dungeon",
       score: state.endgame ? endgameScore(state) : regularScore(state),
@@ -639,6 +657,7 @@ export function createGameView(stateOrResult: GameState | CommandResult, message
       won: state.lifecycle === "won",
     },
     messages: [...viewMessages],
+    latestMessages: [...latestMessages],
     prompt:
       state.pendingPrompt === null
         ? null
@@ -3291,5 +3310,37 @@ function result(state: GameState, messages: readonly string[] = []): CommandResu
     state,
     messages,
     effects: [],
+  };
+}
+
+function recordCommandOutput(previousState: GameState, commandResult: CommandResult): CommandResult {
+  const clearsHistory = commandResult.effects.length > 0;
+  const messageHistory = clearsHistory
+    ? []
+    : [...commandResult.state.messageHistory, ...commandResult.messages].slice(-recentMessageLimit);
+  const discoveredClues = [...commandResult.state.discoveredClues];
+
+  for (const clue of clueDefinitions) {
+    if (discoveredClues.includes(clue.id)) {
+      continue;
+    }
+    const discovered = clue.triggers.some((trigger) =>
+      trigger.kind === "room"
+        ? previousState.currentRoom !== commandResult.state.currentRoom &&
+          commandResult.state.currentRoom === trigger.roomId
+        : commandResult.messages.includes(trigger.text),
+    );
+    if (discovered) {
+      discoveredClues.push(clue.id);
+    }
+  }
+
+  return {
+    ...commandResult,
+    state: {
+      ...commandResult.state,
+      messageHistory,
+      discoveredClues,
+    },
   };
 }
