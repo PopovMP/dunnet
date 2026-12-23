@@ -1,0 +1,88 @@
+# Dunnet
+
+A browser implementation of the classic Emacs Elisp game, initialized from the upstream
+[`dunnet.el`](./ref/dunnet.el) reference.
+
+## Development
+
+```sh
+npm install
+npm run verify
+```
+
+The build writes readable, non-minified JavaScript and CSS to `dist`. The project uses only TypeScript syntax that can be
+removed by type erasure.
+
+## Step 0–2 UX contract
+
+The prototype renders one pure `GameView` in this panel order: status, current location, minimap, inventory, available
+actions, and messages.
+Every visible action contains exact command text and calls the same `dispatchCommand` path. A game transition returns
+immutable state, messages, and structured effects; the browser renderer does not own puzzle rules. The optional
+text-to-speech switch reads the current location when enabled and command output thereafter.
+
+The minimap contains only discovered locations. It uses `@` for the player, `#` for prior locations, and dots or slashes
+for connections, without exposing undiscovered room names or contents.
+
+The opening slice contains rooms 1 through 7, the initial lamp and dead-end shovel, the road/fork map, coconuts and
+trees, the dirt-road boulder, food, the bear, the brass key, the fork's dig target, and the locked building gate. Its
+commands support movement, inventory transfer, inspection, shaking, feeding, and digging. The shovel reveals the fork's
+CPU card, and the key opens the gate at the end of this slice, while entering the old building remains a deliberate
+Step 3 boundary. Progress and the read-aloud preference are restored automatically from local storage.
+
+The current-location drawing is interactive: road glyphs dispatch the same movement commands as the action buttons, and
+clicking a room item opens an accessible action menu populated from the current `GameView.actions` list.
+
+Action buttons are contextual: unavailable actions show their reason inline and remain keyboard-focusable, while
+no-op actions such as shaking carried items are not advertised. The Dig action appears only where something is buried,
+and dangerous actions are labeled and warned about in narration.
+
+## Audit, refactor, and bug-fix prompt
+
+Use this prompt for a review pass before starting the next content slice:
+
+```text
+Audit, refactor, and bug-fix the current Dunnet implementation without adding
+new gameplay content. Treat ref/dunnet.el and AGENTS.md as the frozen behavior
+and design references. The current implemented scope ends with rooms 1–7 and
+Steps 0–2; do not extract rooms 8+ or add new puzzles, commands, items, modes,
+or simulated systems.
+
+Preserve the approved UX: button-only actions, compact header, detailed
+current-location ASCII art, a separate discovery-only minimap with no future
+spoilers, no free-text command field, local-state persistence, confirmed
+restart, and optional story-style text-to-speech with natural direction names.
+
+Inspect state immutability, resource validation, command/action validity,
+disabled-action reasons, local room rendering, discovered-only minimap
+projection, speech narration, local-storage validation, and focus behavior.
+Look for high-confidence correctness bugs, unsafe fallback behavior, stale plan
+assumptions, and unnecessary complexity. Make surgical fixes only; do not
+rewrite working code for style and do not change the approved visual design.
+
+Add focused tests for each bug or refactor that changes behavior. Run
+npm run verify. Report the concrete findings fixed, tests added, and any
+remaining blocker that requires a design decision. If no bug is found, say so
+and stop without implementing additional content.
+```
+
+## Play
+
+Build once, then open [`index.html`](./index.html) directly in a browser:
+
+```sh
+npm run build
+```
+
+The relative asset paths and classic script bundle allow the game to run both from a local file and from GitHub Pages
+without a web server.
+
+## Commands
+
+- `npm test` - run the Node test suite
+- `npm run typecheck` - check TypeScript
+- `npm run lint` - lint TypeScript
+- `npm run format:check` - check formatting
+- `npm run spellcheck` - check spelling
+- `npm run build` - compile browser JavaScript and CSS
+- `npm run verify` - run every check and build
