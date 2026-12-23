@@ -9,6 +9,9 @@ must use these existing patterns instead of creating one-off DOM interactions.
 - The game is button-only. Do not add a free-text command input.
 - Puzzle rules, action generation, and preview data belong in the engine and
   `GameView` selectors. The browser renders view data and never owns game rules.
+- State-dependent actions must be enabled only when their prerequisites are
+  satisfied or explain the prerequisite through `disabledReason`. Spoken
+  actions must name meaningful destinations, not just the object being moved.
 - Never leak an unvisited room's name, exits, items, or layout through the
   minimap, road hover previews, labels, or tooltips.
 - Every clickable action uses exact command text and goes through the same

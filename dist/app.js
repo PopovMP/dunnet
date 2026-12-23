@@ -129,7 +129,7 @@
     pcRejectsObject: "The PC has no slot for that object.",
     floppyInserted: "Done.",
     operationNotApplicable: "That operation is not applicable here.",
-    pcNoDisk: "Not ready reading drive A. Abort, Retry, Fail?",
+    pcNoDisk: "Boot sector not found. Insert a floppy disk before resetting the PC.",
     dosBoot: "The PC boots into DOS with the time prompt handled automatically.",
     dosDirectory: "Volume in drive A is FOO\n\nCOMMAND COM\nFOO TXT\n\n2 file(s)",
     dosCombination: "The file says: combination {combination}.",
@@ -2373,7 +2373,7 @@
       legacyId: 104,
       name: "PC area",
       description:
-        "You have reached a dead end. There is a PC on the floor, and a sign reads: type the reset command to type on the PC. A hole leads north.",
+        "You have reached a dead end. There is a PC on the floor, and a sign says to insert a floppy disk and reset the PC. A passage leads north.",
       region: "PC Preparation",
       layout: {
         x: 17,
@@ -5668,7 +5668,9 @@
         actions2.push(roomObjectAction("Sleep", "sleep", item.id));
       }
       if (item.id === "urinal") {
-        actions2.push(roomObjectAction("Urinate", "urinate", item.id));
+        actions2.push(
+          roomObjectAction("Urinate", "urinate", item.id, state2.needsUrination ? null : "You do not need to urinate"),
+        );
         actions2.push(roomObjectAction("Flush urinal", "flush", item.id));
       }
       if (item.id === "box") {
@@ -5697,10 +5699,16 @@
             "Insert floppy disk",
             "put floppy in pc",
             item.id,
-            state2.inventory.includes("floppy") ? null : "Requires floppy disk",
+            state2.floppyInserted
+              ? "Floppy disk already inserted"
+              : state2.inventory.includes("floppy")
+                ? null
+                : "Requires floppy disk",
           ),
         );
-        actions2.push(roomObjectAction("Reset PC", "reset", item.id));
+        actions2.push(
+          roomObjectAction("Reset PC", "reset", item.id, state2.floppyInserted ? null : "Insert the floppy disk first"),
+        );
       }
       return actions2;
     });
@@ -6153,50 +6161,57 @@
     return objectAction(label, command, targetId, "inventory", disabledReason);
   }
   function objectAction(label, command, targetId, targetScope, disabledReason) {
-    const verb = label.split(" ", 1)[0]?.toLowerCase() ?? "inspect";
     const itemName = getItem(targetId).name.toLowerCase();
     const dangerWarning = label.includes("(dangerous)") ? " This is dangerous." : "";
-    const spokenAction =
-      command === "put cpu in computer"
-        ? "You install the computer board in the VAX computer."
-        : command === "turn dial clockwise"
-          ? `You turn the sauna dial clockwise.${dangerWarning}`
-          : command === "turn dial counterclockwise"
-            ? "You turn the sauna dial counterclockwise."
-            : command === "type"
-              ? "You type at the VAX console."
-              : command === "swim"
-                ? "You swim across the lake."
-                : command === "sleep"
-                  ? "You lie down on the bed and sleep."
-                  : command === "urinate"
-                    ? "You use the urinal."
-                    : command === "flush"
-                      ? "You flush the urinal."
-                      : command === "put floppy in pc"
-                        ? "You insert the floppy disk into the PC."
-                        : command === "reset"
-                          ? "You reset the PC."
-                          : command === "put weight on button"
-                            ? "You put the weight on the maze button."
-                            : command.startsWith("put ") && command.endsWith(" in chute")
-                              ? `You put the ${itemName} in the treasure chute.`
-                              : command.startsWith("put ") && command.endsWith(" in urinal")
-                                ? `You put the ${itemName} in the urinal.`
-                                : command.startsWith("put ") && command.endsWith(" in jar")
-                                  ? `You put the ${itemName} in the jar.`
-                                  : label.includes("from jar")
-                                    ? `You ${label.toLowerCase()}.`
-                                    : `You ${verb} the ${itemName}.${dangerWarning}`;
     return {
       label,
       command,
-      spokenAction,
+      spokenAction: createObjectSpokenAction(label, command, itemName, dangerWarning),
       category: "object",
       targetScope,
       targetId,
       disabledReason,
     };
+  }
+  function createObjectSpokenAction(label, command, itemName, dangerWarning) {
+    const specialSpokenActions = {
+      "put cpu in computer": "You install the computer board in the VAX computer.",
+      "turn dial clockwise": `You turn the sauna dial clockwise.${dangerWarning}`,
+      "turn dial counterclockwise": "You turn the sauna dial counterclockwise.",
+      type: "You type at the VAX console.",
+      swim: "You swim across the lake.",
+      sleep: "You lie down on the bed and sleep.",
+      urinate: "You use the urinal.",
+      flush: "You flush the urinal.",
+      "put floppy in pc": "You insert the floppy disk into the PC.",
+      reset: "You reset the PC.",
+      "put weight on button": "You put the weight on the maze button.",
+      "put key in box": "You place the brass key in the upgrade box.",
+    };
+    const specialSpokenAction = specialSpokenActions[command];
+    if (specialSpokenAction !== void 0) {
+      return specialSpokenAction;
+    }
+    if (command.endsWith(" in chute")) {
+      return `You put the ${itemName} in the treasure chute.`;
+    }
+    if (command.endsWith(" in urinal")) {
+      return `You put the ${itemName} in the urinal.`;
+    }
+    if (command.endsWith(" in jar")) {
+      return `You put the ${itemName} in the jar.`;
+    }
+    if (command.endsWith(" in disposal")) {
+      return `You put the ${itemName} in the garbage disposal.`;
+    }
+    if (command.endsWith(" in drop")) {
+      return `You mail the ${itemName} at the post office.`;
+    }
+    if (label.includes("from jar")) {
+      return `You ${label.toLowerCase()}.`;
+    }
+    const verb = label.split(" ", 1)[0]?.toLowerCase() ?? "inspect";
+    return `You ${verb} the ${itemName}.${dangerWarning}`;
   }
   function utilityAction(label, command, disabledReason = null) {
     const spokenActions = {

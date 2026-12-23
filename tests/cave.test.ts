@@ -138,6 +138,10 @@ void test("sleep, urination, and urinal flushing update their persistent state",
   const urinated = dispatchCommand(state, "urinate");
   assert.equal(urinated.state.needsUrination, false);
   assert.deepEqual(urinated.state.roomObjects["urinal-room"], ["urine"]);
+  assert.equal(
+    createGameView(urinated).actions.find((candidate) => candidate.command === "urinate")?.disabledReason,
+    "You do not need to urinate",
+  );
 
   const flushed = dispatchCommand(urinated.state, "flush");
   assert.deepEqual(flushed.state.roomObjects["urinal-room"], []);

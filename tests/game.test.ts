@@ -496,6 +496,41 @@ void test("the building entrance action uses natural speech for the in direction
   assert.doesNotMatch(entrance.spokenAction, /\bthe in\b/);
 });
 
+void test("object speech names the destination of a transfer", () => {
+  const state = createGameState();
+  const atPostOffice: GameState = {
+    ...state,
+    currentRoom: "post-office",
+    visitedRooms: [...state.visitedRooms, "post-office"],
+    inventory: ["lamp", "silver"],
+  };
+  const atDisposal: GameState = {
+    ...state,
+    currentRoom: "north-end-tunnel",
+    visitedRooms: [...state.visitedRooms, "north-end-tunnel"],
+    inventory: ["lamp", "ruby"],
+  };
+  const atUpgradeBox: GameState = {
+    ...state,
+    currentRoom: "stair-landing",
+    visitedRooms: [...state.visitedRooms, "stair-landing"],
+    inventory: ["lamp", "key"],
+  };
+
+  assert.equal(
+    createGameView(atPostOffice).actions.find((action) => action.command === "put silver in drop")?.spokenAction,
+    "You mail the silver bar at the post office.",
+  );
+  assert.equal(
+    createGameView(atDisposal).actions.find((action) => action.command === "put ruby in disposal")?.spokenAction,
+    "You put the ruby in the garbage disposal.",
+  );
+  assert.equal(
+    createGameView(atUpgradeBox).actions.find((action) => action.command === "put key in box")?.spokenAction,
+    "You place the brass key in the upgrade box.",
+  );
+});
+
 void test("clear is represented as a view effect", () => {
   const result = dispatchCommand(createGameState(), "clear");
 

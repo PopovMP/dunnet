@@ -124,7 +124,7 @@
   "pcRejectsObject": "The PC has no slot for that object.",
   "floppyInserted": "Done.",
   "operationNotApplicable": "That operation is not applicable here.",
-  "pcNoDisk": "Not ready reading drive A. Abort, Retry, Fail?",
+  "pcNoDisk": "Boot sector not found. Insert a floppy disk before resetting the PC.",
   "dosBoot": "The PC boots into DOS with the time prompt handled automatically.",
   "dosDirectory": "Volume in drive A is FOO\n\nCOMMAND COM\nFOO TXT\n\n2 file(s)",
   "dosCombination": "The file says: combination {combination}.",

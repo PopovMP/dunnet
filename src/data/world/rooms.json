@@ -1061,7 +1061,7 @@
     "id": "pc-area",
     "legacyId": 104,
     "name": "PC area",
-    "description": "You have reached a dead end. There is a PC on the floor, and a sign reads: type the reset command to type on the PC. A hole leads north.",
+    "description": "You have reached a dead end. There is a PC on the floor, and a sign says to insert a floppy disk and reset the PC. A passage leads north.",
     "region": "PC Preparation",
     "layout": {
       "x": 17,

@@ -1936,7 +1936,9 @@ function createActions(state: GameState): readonly ViewAction[] {
       actions.push(roomObjectAction("Sleep", "sleep", item.id));
     }
     if (item.id === "urinal") {
-      actions.push(roomObjectAction("Urinate", "urinate", item.id));
+      actions.push(
+        roomObjectAction("Urinate", "urinate", item.id, state.needsUrination ? null : "You do not need to urinate"),
+      );
       actions.push(roomObjectAction("Flush urinal", "flush", item.id));
     }
     if (item.id === "box") {
@@ -1965,10 +1967,16 @@ function createActions(state: GameState): readonly ViewAction[] {
           "Insert floppy disk",
           "put floppy in pc",
           item.id,
-          state.inventory.includes("floppy") ? null : "Requires floppy disk",
+          state.floppyInserted
+            ? "Floppy disk already inserted"
+            : state.inventory.includes("floppy")
+              ? null
+              : "Requires floppy disk",
         ),
       );
-      actions.push(roomObjectAction("Reset PC", "reset", item.id));
+      actions.push(
+        roomObjectAction("Reset PC", "reset", item.id, state.floppyInserted ? null : "Insert the floppy disk first"),
+      );
     }
     return actions;
   });
@@ -2441,51 +2449,59 @@ function objectAction(
   targetScope: "room" | "inventory",
   disabledReason: string | null,
 ): ViewAction {
-  const verb = label.split(" ", 1)[0]?.toLowerCase() ?? "inspect";
   const itemName = getItem(targetId).name.toLowerCase();
   const dangerWarning = label.includes("(dangerous)") ? " This is dangerous." : "";
-  const spokenAction =
-    command === "put cpu in computer"
-      ? "You install the computer board in the VAX computer."
-      : command === "turn dial clockwise"
-        ? `You turn the sauna dial clockwise.${dangerWarning}`
-        : command === "turn dial counterclockwise"
-          ? "You turn the sauna dial counterclockwise."
-          : command === "type"
-            ? "You type at the VAX console."
-            : command === "swim"
-              ? "You swim across the lake."
-              : command === "sleep"
-                ? "You lie down on the bed and sleep."
-                : command === "urinate"
-                  ? "You use the urinal."
-                  : command === "flush"
-                    ? "You flush the urinal."
-                    : command === "put floppy in pc"
-                      ? "You insert the floppy disk into the PC."
-                      : command === "reset"
-                        ? "You reset the PC."
-                        : command === "put weight on button"
-                          ? "You put the weight on the maze button."
-                          : command.startsWith("put ") && command.endsWith(" in chute")
-                            ? `You put the ${itemName} in the treasure chute.`
-                            : command.startsWith("put ") && command.endsWith(" in urinal")
-                              ? `You put the ${itemName} in the urinal.`
-                              : command.startsWith("put ") && command.endsWith(" in jar")
-                                ? `You put the ${itemName} in the jar.`
-                                : label.includes("from jar")
-                                  ? `You ${label.toLowerCase()}.`
-                                  : `You ${verb} the ${itemName}.${dangerWarning}`;
 
   return {
     label,
     command,
-    spokenAction,
+    spokenAction: createObjectSpokenAction(label, command, itemName, dangerWarning),
     category: "object",
     targetScope,
     targetId,
     disabledReason,
   };
+}
+
+function createObjectSpokenAction(label: string, command: string, itemName: string, dangerWarning: string): string {
+  const specialSpokenActions: Readonly<Record<string, string>> = {
+    "put cpu in computer": "You install the computer board in the VAX computer.",
+    "turn dial clockwise": `You turn the sauna dial clockwise.${dangerWarning}`,
+    "turn dial counterclockwise": "You turn the sauna dial counterclockwise.",
+    type: "You type at the VAX console.",
+    swim: "You swim across the lake.",
+    sleep: "You lie down on the bed and sleep.",
+    urinate: "You use the urinal.",
+    flush: "You flush the urinal.",
+    "put floppy in pc": "You insert the floppy disk into the PC.",
+    reset: "You reset the PC.",
+    "put weight on button": "You put the weight on the maze button.",
+    "put key in box": "You place the brass key in the upgrade box.",
+  };
+  const specialSpokenAction = specialSpokenActions[command];
+  if (specialSpokenAction !== undefined) {
+    return specialSpokenAction;
+  }
+  if (command.endsWith(" in chute")) {
+    return `You put the ${itemName} in the treasure chute.`;
+  }
+  if (command.endsWith(" in urinal")) {
+    return `You put the ${itemName} in the urinal.`;
+  }
+  if (command.endsWith(" in jar")) {
+    return `You put the ${itemName} in the jar.`;
+  }
+  if (command.endsWith(" in disposal")) {
+    return `You put the ${itemName} in the garbage disposal.`;
+  }
+  if (command.endsWith(" in drop")) {
+    return `You mail the ${itemName} at the post office.`;
+  }
+  if (label.includes("from jar")) {
+    return `You ${label.toLowerCase()}.`;
+  }
+  const verb = label.split(" ", 1)[0]?.toLowerCase() ?? "inspect";
+  return `You ${verb} the ${itemName}.${dangerWarning}`;
 }
 
 function utilityAction(label: string, command: string, disabledReason: string | null = null): ViewAction {
