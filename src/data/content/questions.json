@@ -1,7 +1,7 @@
 [
   {
     "id": "pokey-password",
-    "question": "What is your password on the machine called pokey?",
+    "question": "What is your password on the machine called 'pokey'?",
     "answers": ["robert"],
     "choices": ["robert", "worms", "foo", "moby"]
   },
@@ -13,19 +13,19 @@
   },
   {
     "id": "treasure-places",
-    "question": "Excluding the endgame, how many places are there where you can put treasures for points?",
+    "question": "Excluding the endgame, how many places are there where you can deposit treasures for points?",
     "answers": ["4", "four"],
     "choices": ["4", "2", "5", "7"]
   },
   {
     "id": "endgame-login",
-    "question": "What is your login name on the endgame machine?",
+    "question": "What is your login name on the 'endgame' machine?",
     "answers": ["toukmond"],
     "choices": ["toukmond", "anonymous", "guest", "robert"]
   },
   {
     "id": "shovel-price",
-    "question": "What is the nearest whole dollar to the price of the shovel?",
+    "question": "What is the nearest whole dollar to the price on the shovel's tag?",
     "answers": ["20", "twenty"],
     "choices": ["20", "19", "25", "10"]
   },
@@ -37,7 +37,7 @@
   },
   {
     "id": "mailroom-name",
-    "question": "Name either of the two last names in the mailroom, other than your own.",
+    "question": "Give either of the two last names in the mailroom, other than your own.",
     "answers": ["collier", "stock"],
     "choices": ["collier", "stock", "schnell", "stallman"]
   },
@@ -49,7 +49,7 @@
   },
   {
     "id": "emacs-author",
-    "question": "What is the last name of the author of Emacs?",
+    "question": "What is the last name of the author of EMACS?",
     "answers": ["stallman"],
     "choices": ["stallman", "torvalds", "ritchie", "knuth"]
   },
@@ -73,13 +73,13 @@
   },
   {
     "id": "subway-street",
-    "question": "Name the street which runs right over the subway stop.",
+    "question": "Name the street that runs right over the subway stop.",
     "answers": ["fourth", "4", "4th"],
     "choices": ["fourth", "first", "third", "fifth"]
   },
   {
     "id": "town-corners",
-    "question": "How many corners are there in town, excluding the post office corner?",
+    "question": "How many corners are there in town, excluding the one with the post office?",
     "answers": ["24", "twentyfour", "twenty-four"],
     "choices": ["24", "20", "28", "32"]
   },
@@ -97,13 +97,13 @@
   },
   {
     "id": "network-protocol",
-    "question": "What network protocol is used between Pokey and Gamma?",
+    "question": "What network protocol is used between pokey and gamma?",
     "answers": ["tcp/ip", "ip", "tcp"],
     "choices": ["tcp/ip", "udp", "ftp", "http"]
   },
   {
     "id": "fallback-question",
-    "question": "No more questions. Choose foo to continue.",
+    "question": "No more questions remain. Choose foo to continue.",
     "answers": ["foo"],
     "choices": ["foo", "bar", "baz", "moby"]
   }

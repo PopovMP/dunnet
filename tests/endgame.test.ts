@@ -113,6 +113,7 @@ void test("the endgame treasure and Mona Lisa produce 110 points and a winner", 
   assert.equal(view.status.score, 110);
   assert.equal(view.status.maximumScore, 110);
   assert.equal(winner.state.lifecycle, "won");
+  assert.match(winner.messages.join(" "), /won Dunnet/i);
   assert.equal(createGameView(winner).status.won, true);
   assert.deepEqual(
     createGameView(winner).actions.map((action) => action.command),

@@ -8,6 +8,7 @@
     "maximumCopies": 1,
     "points": 0,
     "portable": true,
+    "unixFile": "shovel.o",
     "aliases": ["shovel"],
     "examination": "It is a normal shovel with a price tag attached that says $19.99."
   },
@@ -20,6 +21,7 @@
     "maximumCopies": 2,
     "points": 0,
     "portable": true,
+    "unixFile": "lamp.o",
     "aliases": ["lamp"],
     "examination": "The lamp is hand-crafted by Geppetto."
   },
@@ -32,6 +34,7 @@
     "maximumCopies": 1,
     "points": 0,
     "portable": true,
+    "unixFile": "cpu.o",
     "aliases": ["cpu", "board", "card", "chip"],
     "examination": "The CPU board has a VAX chip on it. It seems to have 2 megabytes of RAM onboard."
   },
@@ -44,6 +47,7 @@
     "maximumCopies": 1,
     "points": 0,
     "portable": true,
+    "unixFile": "food.o",
     "aliases": ["food"],
     "examination": "It looks like some kind of meat and smells pretty bad."
   },
@@ -56,6 +60,7 @@
     "maximumCopies": 1,
     "points": 0,
     "portable": true,
+    "unixFile": "key.o",
     "aliases": ["key"],
     "examination": "It is a shiny brass key."
   },
@@ -68,6 +73,7 @@
     "maximumCopies": 1,
     "points": 0,
     "portable": true,
+    "unixFile": "paper.o",
     "aliases": ["paper", "slip"],
     "examination": "The paper says: Don't forget to type 'help'. Remember this word: worms."
   },
@@ -80,6 +86,7 @@
     "maximumCopies": 1,
     "points": 0,
     "portable": true,
+    "unixFile": "rms.o",
     "aliases": ["rms", "statue", "statuette", "stallman"],
     "examination": "It is the likeness of Richard Stallman, author of EMACS. You notice that he is not wearing shoes."
   },
@@ -92,6 +99,7 @@
     "maximumCopies": 1,
     "points": 10,
     "portable": true,
+    "unixFile": "diamond.o",
     "aliases": ["diamond"],
     "examination": "You see nothing special about the beautiful diamond."
   },
@@ -104,6 +112,7 @@
     "maximumCopies": 1,
     "points": 10,
     "portable": true,
+    "unixFile": "gold.o",
     "aliases": ["gold"],
     "examination": "You see nothing special about the gold bar."
   },
@@ -116,6 +125,7 @@
     "maximumCopies": 1,
     "points": 0,
     "portable": true,
+    "unixFile": "weight.o",
     "aliases": ["weight"],
     "examination": "You observe that the weight is heavy."
   },
@@ -128,6 +138,7 @@
     "maximumCopies": 1,
     "points": 0,
     "portable": true,
+    "unixFile": "preserver.o",
     "aliases": ["life", "preserver"],
     "examination": "It says S. S. Minnow."
   },
@@ -140,6 +151,7 @@
     "maximumCopies": 1,
     "points": 10,
     "portable": true,
+    "unixFile": "silver.o",
     "aliases": ["silver"],
     "examination": "You see nothing special about the silver bar."
   },
@@ -152,6 +164,7 @@
     "maximumCopies": 1,
     "points": 0,
     "portable": true,
+    "unixFile": "license.o",
     "aliases": ["license"],
     "examination": "It has your picture on it."
   },
@@ -164,6 +177,7 @@
     "maximumCopies": 1,
     "points": 10,
     "portable": true,
+    "unixFile": "platinum.o",
     "aliases": ["platinum"],
     "examination": "You see nothing special about the platinum bar."
   },
@@ -176,6 +190,7 @@
     "maximumCopies": 1,
     "points": 0,
     "portable": true,
+    "unixFile": "towel.o",
     "aliases": ["towel", "beach"],
     "examination": "It has a picture of Snoopy on it."
   },
@@ -188,6 +203,7 @@
     "maximumCopies": 1,
     "points": 0,
     "portable": true,
+    "unixFile": "axe.o",
     "aliases": ["axe"],
     "examination": "It is a sturdy axe."
   },
@@ -200,6 +216,7 @@
     "maximumCopies": 1,
     "points": 10,
     "portable": true,
+    "unixFile": "bracelet.o",
     "aliases": ["bracelet", "emerald"],
     "examination": "You see nothing special about the emerald bracelet."
   },
@@ -212,6 +229,7 @@
     "maximumCopies": 1,
     "points": 0,
     "portable": true,
+    "unixFile": "floppy.o",
     "aliases": ["floppy", "disk"],
     "examination": "It is an ordinary floppy disk."
   },
@@ -224,6 +242,7 @@
     "maximumCopies": 1,
     "points": 10,
     "portable": true,
+    "unixFile": "coins.o",
     "aliases": ["coins"],
     "examination": "They are old coins from the nineteenth century."
   },
@@ -236,6 +255,7 @@
     "maximumCopies": 1,
     "points": 10,
     "portable": true,
+    "unixFile": "egg.o",
     "aliases": ["egg"],
     "examination": "It is a valuable Faberge egg."
   },
@@ -248,6 +268,7 @@
     "maximumCopies": 1,
     "points": 0,
     "portable": true,
+    "unixFile": "jar.o",
     "aliases": ["jar"],
     "examination": "It is a plain glass jar."
   },
@@ -260,6 +281,7 @@
     "maximumCopies": 1,
     "points": 0,
     "portable": true,
+    "unixFile": "bone.o",
     "aliases": ["bone"],
     "examination": "It is an old dinosaur bone."
   },
@@ -272,6 +294,7 @@
     "maximumCopies": 1,
     "points": 0,
     "portable": true,
+    "unixFile": "nitric.o",
     "aliases": ["acid", "nitric"],
     "examination": "It is a packet of nitric acid."
   },
@@ -284,6 +307,7 @@
     "maximumCopies": 1,
     "points": 0,
     "portable": true,
+    "unixFile": "glycerine.o",
     "aliases": ["glycerine"],
     "examination": "It is a packet of glycerine."
   },
@@ -296,6 +320,7 @@
     "maximumCopies": 1,
     "points": 10,
     "portable": true,
+    "unixFile": "ruby.o",
     "aliases": ["ruby"],
     "examination": "You see nothing special about the ruby."
   },
@@ -308,6 +333,7 @@
     "maximumCopies": 1,
     "points": 10,
     "portable": true,
+    "unixFile": "amethyst.o",
     "aliases": ["amethyst"],
     "examination": "You see nothing special about the amethyst."
   },
@@ -320,6 +346,7 @@
     "maximumCopies": 1,
     "points": 10,
     "portable": true,
+    "unixFile": "mona.o",
     "aliases": ["mona"],
     "examination": "It is the Mona Lisa."
   },
@@ -332,6 +359,7 @@
     "maximumCopies": 1,
     "points": 10,
     "portable": true,
+    "unixFile": "bill.o",
     "aliases": ["bill"],
     "examination": "It is a genuine one-hundred-dollar bill."
   },
@@ -344,6 +372,7 @@
     "maximumCopies": 1,
     "points": 0,
     "portable": false,
+    "unixFile": null,
     "aliases": ["boulder"],
     "examination": "It is a large boulder. It cannot be moved."
   },
@@ -356,6 +385,7 @@
     "maximumCopies": 1,
     "points": 0,
     "portable": false,
+    "unixFile": null,
     "aliases": ["tree", "trees", "palm", "palms"],
     "examination": "The royal palms are tall and evenly spaced."
   },
@@ -368,6 +398,7 @@
     "maximumCopies": 1,
     "points": 0,
     "portable": false,
+    "unixFile": null,
     "aliases": ["coconut", "coconuts"],
     "examination": "The coconuts are hanging high in the royal palms."
   },
@@ -380,6 +411,7 @@
     "maximumCopies": 1,
     "points": 0,
     "portable": false,
+    "unixFile": null,
     "aliases": ["bear"],
     "examination": "It looks like a grizzly to me."
   },
@@ -392,6 +424,7 @@
     "maximumCopies": 99,
     "points": 0,
     "portable": false,
+    "unixFile": null,
     "aliases": ["protoplasm"],
     "examination": "It is a worthless pile of protoplasm."
   },
@@ -404,6 +437,7 @@
     "maximumCopies": 1,
     "points": 0,
     "portable": false,
+    "unixFile": null,
     "aliases": ["ground", "dirt", "earth"],
     "examination": "The ground is unusually soft, as if something is buried here."
   },
@@ -416,6 +450,7 @@
     "maximumCopies": 1,
     "points": 0,
     "portable": false,
+    "unixFile": null,
     "aliases": ["bin", "bins"],
     "examination": "All of the bins are empty. Three names remain readable: Jeffrey Collier, Robert Toukmond, and Thomas Stock."
   },
@@ -428,8 +463,9 @@
     "maximumCopies": 1,
     "points": 0,
     "portable": false,
-    "aliases": ["computer", "cabinet", "vax"],
-    "examination": "A cabinet is open where the VAX computer's CPU board should be."
+    "unixFile": null,
+    "aliases": ["computer", "cabinet", "vax", "ibm"],
+    "examination": "A cabinet is open where the VAX computer's CPU board should be installed."
   },
   {
     "id": "dial",
@@ -440,6 +476,7 @@
     "maximumCopies": 1,
     "points": 0,
     "portable": false,
+    "unixFile": null,
     "aliases": ["dial"],
     "examination": "The dial points to a temperature scale which has long since faded away."
   },
@@ -452,6 +489,7 @@
     "maximumCopies": 1,
     "points": 0,
     "portable": false,
+    "unixFile": null,
     "aliases": ["ladder"],
     "examination": "It is a normal ladder that is permanently attached to the hole."
   },
@@ -464,6 +502,7 @@
     "maximumCopies": 1,
     "points": 0,
     "portable": false,
+    "unixFile": null,
     "aliases": ["button"],
     "examination": "It is a button set into the ground."
   },
@@ -476,6 +515,7 @@
     "maximumCopies": 1,
     "points": 0,
     "portable": false,
+    "unixFile": null,
     "aliases": ["lake", "water"],
     "examination": "The water is deep, dark, and very cold."
   },
@@ -488,6 +528,7 @@
     "maximumCopies": 1,
     "points": 0,
     "portable": false,
+    "unixFile": null,
     "aliases": ["chute"],
     "examination": "The sign says to put treasures here for points."
   },
@@ -500,6 +541,7 @@
     "maximumCopies": 1,
     "points": 0,
     "portable": false,
+    "unixFile": null,
     "aliases": ["painting"],
     "examination": "It is a velvet painting of Elvis Presley. It is nailed to the wall."
   },
@@ -512,6 +554,7 @@
     "maximumCopies": 1,
     "points": 0,
     "portable": false,
+    "unixFile": null,
     "aliases": ["bed"],
     "examination": "It is a queen-sized bed with a very firm mattress."
   },
@@ -524,6 +567,7 @@
     "maximumCopies": 1,
     "points": 0,
     "portable": false,
+    "unixFile": null,
     "aliases": ["urinal"],
     "examination": "The urinal is clean. Its drain is a hole too small for a person, and the flush handle is spotless."
   },
@@ -536,6 +580,7 @@
     "maximumCopies": 99,
     "points": 0,
     "portable": false,
+    "unixFile": null,
     "aliases": ["urine"],
     "examination": "It is best not to examine that."
   },
@@ -548,6 +593,7 @@
     "maximumCopies": 1,
     "points": 0,
     "portable": false,
+    "unixFile": null,
     "aliases": ["pipes", "pipe"],
     "examination": "The exposed pipes are where a sink used to be."
   },
@@ -560,6 +606,7 @@
     "maximumCopies": 1,
     "points": 0,
     "portable": false,
+    "unixFile": null,
     "aliases": ["box", "slit"],
     "examination": "The box has a slit and says: For key upgrade, put key in here."
   },
@@ -572,6 +619,7 @@
     "maximumCopies": 1,
     "points": 0,
     "portable": false,
+    "unixFile": null,
     "aliases": ["cable", "ethernet"],
     "examination": "It is the ethernet cable connecting Gamma to the network."
   },
@@ -584,6 +632,7 @@
     "maximumCopies": 1,
     "points": 0,
     "portable": false,
+    "unixFile": null,
     "aliases": ["pc", "drive"],
     "examination": "It is a personal computer with one floppy disk drive."
   },
@@ -596,6 +645,7 @@
     "maximumCopies": 1,
     "points": 0,
     "portable": false,
+    "unixFile": null,
     "aliases": ["mail", "drop"],
     "examination": "It says express mail on it."
   },
@@ -608,6 +658,7 @@
     "maximumCopies": 1,
     "points": 0,
     "portable": false,
+    "unixFile": null,
     "aliases": ["bus"],
     "examination": "It is a thirty-five passenger bus marked MobyTours."
   },
@@ -620,6 +671,7 @@
     "maximumCopies": 1,
     "points": 0,
     "portable": false,
+    "unixFile": null,
     "aliases": ["cliff"],
     "examination": "It is a very high cliff."
   },
@@ -632,6 +684,7 @@
     "maximumCopies": 1,
     "points": 0,
     "portable": false,
+    "unixFile": null,
     "aliases": ["skeleton", "dinosaur"],
     "examination": "You know little about dinosaurs, but this skeleton is very big."
   },
@@ -644,6 +697,7 @@
     "maximumCopies": 1,
     "points": 0,
     "portable": false,
+    "unixFile": null,
     "aliases": ["fish"],
     "examination": "The fish look as if they were once beautiful."
   },
@@ -656,6 +710,7 @@
     "maximumCopies": 1,
     "points": 0,
     "portable": false,
+    "unixFile": null,
     "aliases": ["tanks", "tank"],
     "examination": "The tanks are filled with dead fish."
   },
@@ -668,6 +723,7 @@
     "maximumCopies": 1,
     "points": 0,
     "portable": false,
+    "unixFile": null,
     "aliases": ["switch"],
     "examination": "It is a switch marked BL."
   },
@@ -680,6 +736,7 @@
     "maximumCopies": 1,
     "points": 0,
     "portable": false,
+    "unixFile": null,
     "aliases": ["blackboard"],
     "examination": "It says: No children allowed downstairs."
   },
@@ -692,6 +749,7 @@
     "maximumCopies": 1,
     "points": 0,
     "portable": false,
+    "unixFile": null,
     "aliases": ["subway", "train"],
     "examination": "It is a passenger train ready to go."
   },
@@ -704,6 +762,7 @@
     "maximumCopies": 1,
     "points": 0,
     "portable": false,
+    "unixFile": null,
     "aliases": ["disposal", "garbage"],
     "examination": "It is a large garbage disposal."
   },
@@ -716,7 +775,8 @@
     "maximumCopies": 1,
     "points": 0,
     "portable": false,
+    "unixFile": null,
     "aliases": ["gate", "door"],
-    "examination": "It is a locked gate leading into the old building."
+    "examination": "It is a large metal gate that is too big to climb over."
   }
 ]

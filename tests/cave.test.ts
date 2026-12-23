@@ -46,13 +46,13 @@ const expectations: readonly LocationExpectation[] = [
   {
     roomId: "northeast-cave-passage-end",
     itemIds: [],
-    movementCommands: ["northwest", "up"],
+    movementCommands: ["southwest", "up"],
     roomCommands: [],
   },
   {
     roomId: "cave-junction",
     itemIds: [],
-    movementCommands: ["east", "west", "northeast", "northwest"],
+    movementCommands: ["east", "west", "northeast", "southwest"],
     roomCommands: [],
   },
   {
@@ -64,7 +64,7 @@ const expectations: readonly LocationExpectation[] = [
   {
     roomId: "east-end-cave-passage",
     itemIds: [],
-    movementCommands: ["west", "down"],
+    movementCommands: ["west", "up"],
     roomCommands: [],
   },
   {

@@ -56,6 +56,8 @@ const directions = [
   "out",
 ] as const;
 const unixCommandIds = unixCommandDefinitions.map((command) => command.id);
+const transferableUnixCommandIds = unixCommandIds.filter((command) => command !== "exit" && command !== "help");
+type TreasureDestination = "chute" | "disposal" | "mail";
 const eggTownRooms: readonly RoomId[] = [
   "main-oaktree",
   "main-vermont",
@@ -852,6 +854,7 @@ function move(state: GameState, direction: Direction): CommandResult {
 
 function enterRoom(state: GameState, roomId: RoomId, direction: Direction): CommandResult {
   const visitedRooms = state.visitedRooms.includes(roomId) ? state.visitedRooms : [...state.visitedRooms, roomId];
+  const won = roomId === "winners-room" && endgameScore(state) === 110;
   let nextState: GameState = {
     ...state,
     currentRoom: roomId,
@@ -862,7 +865,7 @@ function enterRoom(state: GameState, roomId: RoomId, direction: Direction): Comm
       ...state.roomSnapshots,
       [state.currentRoom]: createLocationLines(state),
     },
-    lifecycle: roomId === "winners-room" && endgameScore(state) === 110 ? "won" : state.lifecycle,
+    lifecycle: won ? "won" : state.lifecycle,
   };
   if (isQuestionRoom(roomId)) {
     const questionId = state.questionOrder[0] ?? "fallback-question";
@@ -875,7 +878,16 @@ function enterRoom(state: GameState, roomId: RoomId, direction: Direction): Comm
     };
     return result(nextState, [getRoom(roomId).name, getQuestion(questionId).question]);
   }
-  return result(nextState, [getRoom(roomId).name, describeRoom(nextState)]);
+  let messages: string[] = [getRoom(roomId).name, describeRoom(nextState)];
+  if (roomId === "sauna" && nextState.saunaLevel === 3) {
+    const melted = meltSaunaItems(nextState);
+    nextState = melted.state;
+    messages = [...messages, ...melted.messages];
+  }
+  if (won) {
+    messages.push(gameMessages.won);
+  }
+  return result(nextState, messages);
 }
 
 function createLocationLines(state: GameState): readonly string[] {
@@ -940,6 +952,9 @@ function take(state: GameState, target: string): CommandResult {
 }
 
 function takeAll(state: GameState): CommandResult {
+  if (state.inBus) {
+    return result(state, [gameMessages.cannotTakeOnBus]);
+  }
   let current = state;
   const messages: string[] = [];
   for (const itemId of state.roomObjects[state.currentRoom]) {
@@ -1008,19 +1023,31 @@ function dropCarriedItem(state: GameState, itemId: ItemId): CommandResult {
     );
   }
 
+  let droppedRoomObjects = withRoomObjects(state.roomObjects, state.currentRoom, roomObjects);
+  let jarContents = state.jarContents;
+  const spillsJarContents = itemId === "jar" && jarContents.length > 0;
+  const messages = spillsJarContents ? [] : [gameMessages.dropped];
+  if (itemId === "weight" && state.currentRoom === "maze-button-room") {
+    messages.push(gameMessages.mazePassageOpened);
+  }
+  if (spillsJarContents) {
+    const detached = detachJarContents(state, droppedRoomObjects, state.currentRoom);
+    droppedRoomObjects = detached.roomObjects;
+    jarContents = detached.jarContents;
+    messages.push(gameMessages.jarContentsSpilled);
+  }
   const droppedState: GameState = {
     ...state,
     inventory: withoutItem,
-    roomObjects: withRoomObjects(state.roomObjects, state.currentRoom, roomObjects),
+    roomObjects: droppedRoomObjects,
+    jarContents,
   };
   return result(
     {
       ...droppedState,
       score: regularScore(droppedState),
     },
-    itemId === "weight" && state.currentRoom === "maze-button-room"
-      ? [gameMessages.dropped, gameMessages.mazePassageOpened]
-      : [gameMessages.dropped],
+    messages,
   );
 }
 
@@ -1160,24 +1187,22 @@ function flush(state: GameState): CommandResult {
     return result(state, [gameMessages.nothingToFlush]);
   }
   const contents = state.roomObjects["urinal-room"];
+  const roomObjects: GameState["roomObjects"] = {
+    ...withRoomObjects(state.roomObjects, "urinal-room", []),
+    "treasure-room": [...state.roomObjects["treasure-room"], ...contents],
+  };
   const nextState: GameState = {
     ...state,
-    roomObjects: {
-      ...withRoomObjects(state.roomObjects, "urinal-room", []),
-      "treasure-room": [...state.roomObjects["treasure-room"], ...contents],
-    },
-    score: regularScore({
-      ...state,
-      roomObjects: withRoomObjects(state.roomObjects, "treasure-room", [
-        ...state.roomObjects["treasure-room"],
-        ...contents,
-      ]),
-    }),
+    roomObjects,
+    score: regularScore({ ...state, roomObjects }),
   };
-  return result(
-    nextState,
-    contents.includes("urine") ? [gameMessages.flushed, gameMessages.scoreResetByUrine] : [gameMessages.flushed],
-  );
+  const messages = [gameMessages.flushed];
+  if (contents.includes("urine")) {
+    messages.push(gameMessages.scoreResetByUrine);
+  } else if (nextState.score > state.score) {
+    messages.push(`Your score is now ${String(nextState.score)} out of 90.`);
+  }
+  return result(nextState, messages);
 }
 
 function eat(state: GameState, target: string): CommandResult {
@@ -1237,9 +1262,13 @@ function applySaunaEffects(state: GameState, saunaLevel: number): CommandResult 
   if (saunaLevel !== 3) {
     return result(state, [saunaHeatMessage(saunaLevel)]);
   }
+  const melted = meltSaunaItems(state);
+  return result(melted.state, [saunaHeatMessage(saunaLevel), ...melted.messages]);
+}
 
+function meltSaunaItems(state: GameState): { readonly state: GameState; readonly messages: readonly string[] } {
   let nextState = state;
-  const messages = [saunaHeatMessage(saunaLevel)];
+  const messages: string[] = [];
   if (state.inventory.includes("rms")) {
     nextState = {
       ...nextState,
@@ -1273,7 +1302,7 @@ function applySaunaEffects(state: GameState, saunaLevel: number): CommandResult 
     };
     messages.push(gameMessages.floppyMelted);
   }
-  return result(nextState, messages);
+  return { state: nextState, messages };
 }
 
 function put(state: GameState, argumentWords: readonly string[]): CommandResult {
@@ -1293,18 +1322,20 @@ function put(state: GameState, argumentWords: readonly string[]): CommandResult 
   if (destination === undefined) {
     return result(state, [gameMessages.unknownIndirectObject]);
   }
-  if (!visibleItems(state).includes(destination.id)) {
+  const destinationId: ItemId =
+    destination.id === "computer" && state.currentRoom === "pc-area" ? "pc" : destination.id;
+  if (!visibleItems(state).includes(destinationId)) {
     return result(state, [gameMessages.indirectObjectMissing]);
   }
-  if (destination.id === "mail" && state.currentRoom === "post-office") {
-    if (destinationName === "drop" && !state.mailRestricted) {
-      return depositTreasure(state, object.id);
+  if (destinationId === "mail" && state.currentRoom === "post-office") {
+    if (state.mailRestricted) {
+      return result(state, [gameMessages.mailLocked]);
     }
-    return result(state, [gameMessages.mailLocked]);
+    return depositTreasure(state, object.id, "mail");
   }
   if (
     object.id === "cpu" &&
-    destination.id === "computer" &&
+    destinationId === "computer" &&
     state.currentRoom === "computer-room" &&
     !state.computerRepaired
   ) {
@@ -1317,29 +1348,37 @@ function put(state: GameState, argumentWords: readonly string[]): CommandResult 
       [gameMessages.computerRepaired],
     );
   }
-  if (object.id === "weight" && destination.id === "button" && state.currentRoom === "maze-button-room") {
+  if (object.id === "weight" && destinationId === "button" && state.currentRoom === "maze-button-room") {
     return dropCarriedItem(state, "weight");
   }
-  if (destination.id === "chute" && state.currentRoom === "cave-entrance") {
-    return depositTreasure(state, object.id);
+  if (destinationId === "chute" && state.currentRoom === "cave-entrance") {
+    return depositTreasure(state, object.id, "chute");
   }
-  if (destination.id === "disposal" && state.currentRoom === "north-end-tunnel") {
-    return depositTreasure(state, object.id);
+  if (destinationId === "disposal" && state.currentRoom === "north-end-tunnel") {
+    return depositTreasure(state, object.id, "disposal");
   }
-  if (destination.id === "urinal" && state.currentRoom === "bathroom") {
+  if (destinationId === "urinal" && state.currentRoom === "bathroom") {
+    let roomObjects = withRoomObjects(state.roomObjects, "urinal-room", [
+      ...state.roomObjects["urinal-room"],
+      object.id,
+    ]);
+    let jarContents = state.jarContents;
+    if (object.id === "jar" && jarContents.length > 0) {
+      const detached = detachJarContents(state, roomObjects, "urinal-room");
+      roomObjects = detached.roomObjects;
+      jarContents = detached.jarContents;
+    }
     return result(
       {
         ...state,
         inventory: removeOne(state.inventory, object.id),
-        roomObjects: withRoomObjects(state.roomObjects, "urinal-room", [
-          ...state.roomObjects["urinal-room"],
-          object.id,
-        ]),
+        roomObjects,
+        jarContents,
       },
       [gameMessages.objectInUrinal],
     );
   }
-  if (destination.id === "box" && state.currentRoom === "stair-landing") {
+  if (destinationId === "box" && state.currentRoom === "stair-landing") {
     if (object.id !== "key") {
       return result(state, [gameMessages.cannotUpgradeWithObject]);
     }
@@ -1356,7 +1395,7 @@ function put(state: GameState, argumentWords: readonly string[]): CommandResult 
       [gameMessages.keyUpgraded],
     );
   }
-  if (destination.id === "pc" && state.currentRoom === "pc-area") {
+  if (destinationId === "pc" && state.currentRoom === "pc-area") {
     if (object.id !== "floppy") {
       return result(state, [gameMessages.pcRejectsObject]);
     }
@@ -1369,7 +1408,7 @@ function put(state: GameState, argumentWords: readonly string[]): CommandResult 
       [gameMessages.floppyInserted],
     );
   }
-  if (destination.id === "jar" && state.inventory.includes("jar")) {
+  if (destinationId === "jar" && state.inventory.includes("jar")) {
     if (!jarItemIds.includes(object.id)) {
       return result(state, [gameMessages.jarDoesNotFit]);
     }
@@ -1379,28 +1418,58 @@ function put(state: GameState, argumentWords: readonly string[]): CommandResult 
         inventory: removeOne(state.inventory, object.id),
         jarContents: [...state.jarContents, object.id],
       },
-      [gameMessages.dropped],
+      [gameMessages.jarItemAdded],
     );
   }
   return result(state, [gameMessages.cannotCombine]);
 }
 
-function depositTreasure(state: GameState, itemId: ItemId): CommandResult {
+function depositTreasure(state: GameState, itemId: ItemId, destination: TreasureDestination): CommandResult {
+  let roomObjects = withRoomObjects(state.roomObjects, "treasure-room", [
+    ...state.roomObjects["treasure-room"],
+    itemId,
+  ]);
+  let jarContents = state.jarContents;
+  if (itemId === "jar" && jarContents.length > 0) {
+    const detached = detachJarContents(state, roomObjects, "treasure-room");
+    roomObjects = detached.roomObjects;
+    jarContents = detached.jarContents;
+  }
   const nextState: GameState = {
     ...state,
     inventory: removeOne(state.inventory, itemId),
-    roomObjects: withRoomObjects(state.roomObjects, "treasure-room", [...state.roomObjects["treasure-room"], itemId]),
+    roomObjects,
+    jarContents,
   };
   const scoredState: GameState = {
     ...nextState,
     score: regularScore(nextState),
   };
+  const depositMessage =
+    destination === "disposal"
+      ? gameMessages.treasureDisposed
+      : destination === "mail"
+        ? gameMessages.treasureMailed
+        : gameMessages.treasureDeposited;
   return result(
     scoredState,
     scoredState.score > state.score
-      ? [`${gameMessages.treasureDeposited} Your score is now ${String(scoredState.score)} out of 90.`]
-      : [gameMessages.treasureDeposited],
+      ? [`${depositMessage} Your score is now ${String(scoredState.score)} out of 90.`]
+      : [depositMessage],
   );
+}
+
+function unixCommandVerb(command: string): string | null {
+  const verb = command.split(" ")[0] ?? "";
+  if (verb === "quit") {
+    return "exit";
+  }
+  return unixCommandIds.includes(verb) ? verb : null;
+}
+
+function isUnixCommandTransferred(state: GameState, command: string): boolean {
+  const verb = unixCommandVerb(command);
+  return verb !== null && verb !== "exit" && verb !== "help" && state.sentUnixCommands.includes(verb);
 }
 
 function typeAtComputer(state: GameState): CommandResult {
@@ -1421,6 +1490,9 @@ function typeAtComputer(state: GameState): CommandResult {
 }
 
 function handleUnixCommand(state: GameState, command: string): CommandResult {
+  if (isUnixCommandTransferred(state, command)) {
+    return result(state, [gameMessages.commandTransferred]);
+  }
   if (command === "exit" || command === "quit") {
     return result(
       {
@@ -1543,15 +1615,17 @@ function handleUnixCommand(state: GameState, command: string): CommandResult {
 }
 
 function completeGammaRlogin(state: GameState): CommandResult {
+  const transferredItems = [...state.inventory, ...(state.inventory.includes("jar") ? state.jarContents : [])];
   const transferred = enterRoom(
     {
       ...state,
       mode: "dungeon",
       pendingPrompt: null,
       inventory: [],
+      jarContents: [],
       roomObjects: withRoomObjects(state.roomObjects, "computer-room", [
         ...state.roomObjects["computer-room"],
-        ...state.inventory,
+        ...transferredItems,
       ]),
     },
     "receiving-room",
@@ -1584,7 +1658,10 @@ function handleFtpCommand(state: GameState, command: string): CommandResult {
   }
   if (command.startsWith("send command ")) {
     const commandName = command.slice("send command ".length);
-    if (!unixCommandIds.some((command) => command === commandName) || state.sentUnixCommands.includes(commandName)) {
+    if (
+      !transferableUnixCommandIds.some((candidate) => candidate === commandName) ||
+      state.sentUnixCommands.includes(commandName)
+    ) {
       return result(state, [gameMessages.fileNotFound]);
     }
     return result(
@@ -1600,14 +1677,23 @@ function handleFtpCommand(state: GameState, command: string): CommandResult {
     if (item === undefined || !state.inventory.includes(item.id)) {
       return result(state, [gameMessages.fileNotFound]);
     }
-    const receivedItem: ItemId = state.ftpTransferType === "binary" ? item.id : "protoplasm";
+    const additions: ItemId[] = [];
+    if (state.ftpTransferType === "binary") {
+      additions.push(item.id);
+      if (item.id === "jar") {
+        additions.push(...state.jarContents);
+      }
+    } else if (!state.roomObjects["receiving-room"].includes("protoplasm")) {
+      additions.push("protoplasm");
+    }
     return result(
       {
         ...state,
         inventory: removeOne(state.inventory, item.id),
+        jarContents: item.id === "jar" ? [] : state.jarContents,
         roomObjects: withRoomObjects(state.roomObjects, "receiving-room", [
           ...state.roomObjects["receiving-room"],
-          receivedItem,
+          ...additions,
         ]),
       },
       [gameMessages.transferComplete],
@@ -1689,14 +1775,16 @@ function unixListing(state: GameState): string {
   if (state.unixDirectory.kind === "room") {
     return [
       "description",
-      ...state.roomObjects[state.unixDirectory.roomId].map((itemId) => `${primaryAlias(itemId)}.o`),
+      ...state.roomObjects[state.unixDirectory.roomId]
+        .filter((itemId) => getItem(itemId).portable)
+        .map((itemId) => getItem(itemId).unixFile ?? `${primaryAlias(itemId)}.o`),
     ].join("\n");
   }
   const commands = unixCommandIds.filter((command) => !state.sentUnixCommands.includes(command));
   return [
     ...commands.map((command) => `-rwxr-xr-x ${command}`),
     state.uncompressed ? "" : "-rwxr-xr-x paper.o.Z",
-    ...state.inventory.map((itemId) => `-rw-r--r-- ${primaryAlias(itemId)}.o`),
+    ...state.inventory.map((itemId) => `-rw-r--r-- ${getItem(itemId).unixFile ?? `${primaryAlias(itemId)}.o`}`),
   ]
     .filter((line) => line.length > 0)
     .join("\n");
@@ -1723,18 +1811,25 @@ function breakObject(state: GameState, target: string): CommandResult {
     return result(state, [gameMessages.nothingHere]);
   }
   if (item.id === "cable" && state.currentRoom === "gamma-computing-center") {
-    const inventoryInGamma = [...state.inventory];
     const retainedInventory = state.inventory.includes("key") ? (["key"] as ItemId[]) : [];
-    const gammaItems = inventoryInGamma.filter((itemId) => itemId !== "key");
+    const gammaItems = state.inventory.filter((itemId) => itemId !== "key");
+    let gammaObjects = withRoomObjects(state.roomObjects, "gamma-computing-center", [
+      ...state.roomObjects["gamma-computing-center"],
+      ...gammaItems,
+    ]);
+    let jarContents = state.jarContents;
+    if (state.inventory.includes("jar") && jarContents.length > 0) {
+      const detached = detachJarContents(state, gammaObjects, "gamma-computing-center");
+      gammaObjects = detached.roomObjects;
+      jarContents = detached.jarContents;
+    }
     const transition = enterRoom(
       {
         ...state,
         inventory: retainedInventory,
+        jarContents,
         ethernetConnected: false,
-        roomObjects: withRoomObjects(state.roomObjects, "gamma-computing-center", [
-          ...state.roomObjects["gamma-computing-center"],
-          ...gammaItems,
-        ]),
+        roomObjects: gammaObjects,
       },
       "computer-room",
       "east",
@@ -1745,14 +1840,18 @@ function breakObject(state: GameState, target: string): CommandResult {
     };
   }
   if (item.portable) {
+    const brokenState: GameState = {
+      ...state,
+      roomObjects: withRoomObjects(
+        state.roomObjects,
+        state.currentRoom,
+        removeOne(state.roomObjects[state.currentRoom], item.id),
+      ),
+    };
     return result(
       {
-        ...state,
-        roomObjects: withRoomObjects(
-          state.roomObjects,
-          state.currentRoom,
-          removeOne(state.roomObjects[state.currentRoom], item.id),
-        ),
+        ...brokenState,
+        score: regularScore(brokenState),
       },
       [gameMessages.objectBroken],
     );
@@ -1801,18 +1900,39 @@ function examine(state: GameState, target: string): CommandResult {
   if (item === undefined) {
     return result(state, [gameMessages.unknownObject]);
   }
-  if (item.id === "gate" && state.buildingGateOpen) {
-    return result(state, [gameMessages.gateOpenDescription]);
+  const effectiveItem = item.id === "computer" && state.currentRoom === "pc-area" ? getItem("pc") : item;
+  if (!visibleItems(state).includes(effectiveItem.id)) {
+    return result(state, [gameMessages.nothingHere]);
   }
-  if (item.id === "computer" && state.computerRepaired) {
-    return result(state, [gameMessages.computerRunningExamination]);
+  if (effectiveItem.id === "gate") {
+    if (state.currentRoom === "building-front") {
+      return result(state, [
+        state.buildingGateOpen ? gameMessages.gateOpenDescription : gameMessages.buildingGateDescription,
+      ]);
+    }
+    if (state.currentRoom === "main-maple") {
+      return result(state, [gameMessages.museumGateDescription]);
+    }
   }
-  if (item.id === "bone" && state.currentRoom === "marine-life-area" && state.blackLight) {
+  if (effectiveItem.id === "computer") {
+    if (state.currentRoom === "computer-room") {
+      return result(state, [
+        state.computerRepaired ? gameMessages.computerRunningExamination : effectiveItem.examination,
+      ]);
+    }
+    return result(state, [
+      state.currentRoom === "gamma-computing-center"
+        ? gameMessages.gammaComputerExamination
+        : gameMessages.endgameComputerExamination,
+    ]);
+  }
+  if (effectiveItem.id === "bone" && state.currentRoom === "marine-life-area" && state.blackLight) {
     return result(state, [gameMessages.boneClue]);
   }
-  return visibleItems(state).includes(item.id)
-    ? result(state, [item.examination])
-    : result(state, [gameMessages.nothingHere]);
+  if (effectiveItem.id === "soft-ground" && state.diggables[state.currentRoom] === null) {
+    return result(state, [gameMessages.softGroundDug]);
+  }
+  return result(state, [effectiveItem.examination]);
 }
 
 function createActions(state: GameState): readonly ViewAction[] {
@@ -2140,17 +2260,9 @@ function createUnixActions(state: GameState): readonly ViewAction[] {
   if (state.unixDirectory.kind === "room") {
     actions.push(promptAction("Read room description", "cat description"));
   }
-  for (const command of state.sentUnixCommands) {
-    if (command === "exit" || command === "help") {
-      continue;
-    }
-    for (let index = actions.length - 1; index >= 0; index -= 1) {
-      if (actions[index]?.command.startsWith(command)) {
-        actions.splice(index, 1);
-      }
-    }
-  }
-  return actions.map((action) => ({ ...action, category: "utility" as const }));
+  return actions
+    .filter((action) => !isUnixCommandTransferred(state, action.command))
+    .map((action) => ({ ...action, category: "utility" as const }));
 }
 
 function createFtpActions(state: GameState): readonly ViewAction[] {
@@ -2164,7 +2276,7 @@ function createFtpActions(state: GameState): readonly ViewAction[] {
     const item = getItem(itemId);
     actions.push(promptAction(`Send ${item.name}`, `send ${primaryAlias(itemId)}`));
   }
-  for (const command of unixCommandIds) {
+  for (const command of transferableUnixCommandIds) {
     if (!state.sentUnixCommands.includes(command)) {
       actions.push(promptAction(`Send command ${command}`, `send command ${command}`));
     }
@@ -2184,6 +2296,7 @@ function createDosActions(): readonly ViewAction[] {
 function movementAction(state: GameState, direction: Direction, destination: RoomId): ViewAction {
   const dangerous = !isRoomIlluminated(state);
   const driving = state.inBus;
+  const busBlocked = state.inBus && !isTownRoom(destination);
   return {
     label: dangerous
       ? `${directionLabels[direction]} (dangerous)`
@@ -2195,7 +2308,7 @@ function movementAction(state: GameState, direction: Direction, destination: Roo
     category: "movement",
     targetScope: "movement",
     targetId: destination,
-    disabledReason: null,
+    disabledReason: busBlocked ? "The bus cannot leave the town" : null,
   };
 }
 
@@ -2360,10 +2473,13 @@ function conditionalAction(state: GameState, direction: Direction): ViewAction {
     }
   }
   if (state.currentRoom === "reception-area" && direction === "south") {
+    const fatal = state.saunaLevel === 3;
     return {
-      label: directionLabels[direction],
+      label: fatal ? `${directionLabels[direction]} (dangerous)` : directionLabels[direction],
       command: direction,
-      spokenAction: "You leave the health and fitness center.",
+      spokenAction: fatal
+        ? "You leave the health and fitness center. The overheating building is about to explode. This is dangerous."
+        : "You leave the health and fitness center.",
       category: "movement",
       targetScope: "movement",
       targetId: "health-club-front",
@@ -2574,7 +2690,13 @@ function createLocationSegments(state: GameState, actions: readonly ViewAction[]
       };
     },
   );
-  const boxWidth = Math.max(42, ...roomItems.map(({ display }) => display.length + 6), room.name.length + 8);
+  const busNotice = "You are driving the bus.";
+  const boxWidth = Math.max(
+    42,
+    ...roomItems.map(({ display }) => display.length + 6),
+    ...(state.inBus ? [busNotice.length + 4] : []),
+    room.name.length + 8,
+  );
   const innerWidth = boxWidth - 4;
   const border = `+${"-".repeat(boxWidth - 2)}+`;
   const contentRows: readonly { readonly segments: readonly LocationSegment[]; readonly textLength: number }[] = [
@@ -2591,6 +2713,7 @@ function createLocationSegments(state: GameState, actions: readonly ViewAction[]
             textLength: 36,
           },
         ]),
+    ...(state.inBus ? [{ segments: [textSegment(busNotice)], textLength: busNotice.length }] : []),
     ...roomItems.map(({ item, itemActions, display }) => ({
       segments:
         itemActions.length > 0 ? [itemSegment(display, item.id, item.name, itemActions)] : [textSegment(display)],
@@ -3061,6 +3184,20 @@ function withRoomObjects(
   return {
     ...roomObjects,
     [roomId]: objects,
+  };
+}
+
+function detachJarContents(
+  state: GameState,
+  roomObjects: GameState["roomObjects"],
+  destinationRoom: RoomId,
+): { readonly roomObjects: GameState["roomObjects"]; readonly jarContents: readonly ItemId[] } {
+  if (state.jarContents.length === 0) {
+    return { roomObjects, jarContents: state.jarContents };
+  }
+  return {
+    roomObjects: withRoomObjects(roomObjects, destinationRoom, [...roomObjects[destinationRoom], ...state.jarContents]),
+    jarContents: [],
   };
 }
 

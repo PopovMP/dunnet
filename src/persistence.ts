@@ -221,8 +221,21 @@ function validateGameState(state: GameState, path: string): void {
   if (state.pendingPrompt?.kind === "ftp-login" && state.mode !== "ftp") {
     throw new Error(`${path}.pendingPrompt is invalid in the current mode.`);
   }
-  if (state.pendingPrompt?.kind === "question" && state.currentQuestionId !== state.pendingPrompt.questionId) {
-    throw new Error(`${path}.pendingPrompt does not match the current question.`);
+  if (state.pendingPrompt?.kind === "question") {
+    if (!questionIds.has(state.pendingPrompt.questionId)) {
+      throw new Error(`${path}.pendingPrompt references an unknown question.`);
+    }
+    if (state.currentQuestionId !== state.pendingPrompt.questionId) {
+      throw new Error(`${path}.pendingPrompt does not match the current question.`);
+    }
+  }
+  if (state.currentQuestionId !== null) {
+    if (!questionIds.has(state.currentQuestionId)) {
+      throw new Error(`${path}.currentQuestionId references an unknown question.`);
+    }
+    if (state.pendingPrompt?.kind !== "question") {
+      throw new Error(`${path}.currentQuestionId requires a pending question prompt.`);
+    }
   }
   if (
     state.questionOrder.some((questionId) => !questionIds.has(questionId)) ||

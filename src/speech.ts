@@ -1,3 +1,4 @@
+import { roomsById } from "./data.ts";
 import type { CommandResult, GameState, ViewAction } from "./types.ts";
 
 const directionWords: Readonly<Record<string, string>> = {
@@ -32,9 +33,14 @@ function narrateOutput(previousState: GameState, result: CommandResult): string 
     return "";
   }
 
-  if (previousState.currentRoom !== result.state.currentRoom && messages.length > 1) {
-    const roomName = stripSentencePunctuation(messages[0] ?? "");
-    return `You arrive at ${roomName}. ${messages.slice(1).join(" ")}`;
+  if (previousState.currentRoom !== result.state.currentRoom) {
+    const roomName = roomsById.get(result.state.currentRoom)?.name;
+    const firstMessage = messages[0] ?? "";
+    if (roomName !== undefined && firstMessage === roomName) {
+      const arrival = `You arrive at ${stripSentencePunctuation(firstMessage)}.`;
+      return messages.length > 1 ? `${arrival} ${messages.slice(1).join(" ")}` : arrival;
+    }
+    return messages.join(" ");
   }
 
   if (messages.length === 1 && messages[0] === "Taken.") {

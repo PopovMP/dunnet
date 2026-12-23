@@ -181,7 +181,7 @@
     "id": "computer-room",
     "legacyId": 10,
     "name": "Computer room",
-    "description": "You are in a computer room. Most of the equipment has been removed. A VAX 11/780 stands in front of you with one cabinet wide open. The exit is to the east.",
+    "description": "You are in a computer room. Most of the equipment has been removed. A VAX 11/780 stands in front of you with one cabinet wide open. A sign on the front reads: This VAX is named 'pokey'. Its console is where you type commands. The exit is to the east.",
     "region": "Old Building",
     "layout": {
       "x": 4,
@@ -511,7 +511,7 @@
     "description": "You are in a well-hidden area off to the side of a road. Back to the northeast through the brush you can see the bear hangout.",
     "region": "Opening roads",
     "layout": {
-      "x": 5,
+      "x": 3,
       "y": 4
     },
     "naturallyLit": true,
@@ -632,7 +632,7 @@
     "id": "bedroom",
     "legacyId": 34,
     "name": "Bedroom",
-    "description": "You are in a worker's bedroom. A queen-sized bed is in the middle, and a painting hangs on the wall. A door leads south; stairways lead up and down.",
+    "description": "You are in what appears to be a worker's bedroom. A queen-sized bed sits in the middle of the room, and a painting hangs on the wall. A door leads south, and stairways lead up and down.",
     "region": "Upper Cave",
     "layout": {
       "x": 11,
@@ -686,12 +686,12 @@
     "description": "You are at the northeast end of a northeast/southwest passageway. Stairs lead up out of sight.",
     "region": "Lower Cave",
     "layout": {
-      "x": 12,
+      "x": 14,
       "y": 4
     },
     "naturallyLit": false,
     "exits": {
-      "northwest": "cave-junction",
+      "southwest": "cave-junction",
       "up": "bedroom"
     },
     "conditionalExits": [],
@@ -712,7 +712,7 @@
       "east": "east-end-cave-passage",
       "west": "west-end-cave-passage",
       "northeast": "northeast-cave-passage-end",
-      "northwest": "southwest-cave-passage-end"
+      "southwest": "southwest-cave-passage-end"
     },
     "conditionalExits": [],
     "scenery": []
@@ -724,8 +724,8 @@
     "description": "You are at the southwest end of a northeast/southwest passageway.",
     "region": "Lower Cave",
     "layout": {
-      "x": 14,
-      "y": 4
+      "x": 12,
+      "y": 6
     },
     "naturallyLit": false,
     "exits": {
@@ -747,7 +747,7 @@
     "naturallyLit": false,
     "exits": {
       "west": "cave-junction",
-      "down": "horseshoe-boulder-room"
+      "up": "horseshoe-boulder-room"
     },
     "conditionalExits": [],
     "scenery": []
@@ -777,8 +777,8 @@
     "description": "You are in a bare room with a horseshoe-shaped boulder in the center. Stairs lead down from here.",
     "region": "Lower Cave",
     "layout": {
-      "x": 16,
-      "y": 5
+      "x": 15,
+      "y": 4
     },
     "naturallyLit": false,
     "exits": {
@@ -794,8 +794,8 @@
     "description": "You are in a completely empty room. Doors lead out to the north and east.",
     "region": "Colored Cave",
     "layout": {
-      "x": 11,
-      "y": 6
+      "x": 12,
+      "y": 8
     },
     "naturallyLit": false,
     "exits": {
@@ -812,7 +812,7 @@
     "description": "You are in an empty room. The stones are painted blue. Doors lead east and south.",
     "region": "Colored Cave",
     "layout": {
-      "x": 11,
+      "x": 12,
       "y": 7
     },
     "naturallyLit": false,
@@ -830,7 +830,7 @@
     "description": "You are in an empty room. The stones are painted yellow. Doors lead south and west.",
     "region": "Colored Cave",
     "layout": {
-      "x": 12,
+      "x": 13,
       "y": 7
     },
     "naturallyLit": false,
@@ -848,7 +848,7 @@
     "description": "You are in an empty room. The stones are painted red. Doors lead west and north.",
     "region": "Colored Cave",
     "layout": {
-      "x": 12,
+      "x": 13,
       "y": 8
     },
     "naturallyLit": false,
@@ -1030,7 +1030,7 @@
     "region": "Deep Cave",
     "layout": {
       "x": 16,
-      "y": 6
+      "y": 5
     },
     "naturallyLit": false,
     "exits": {
@@ -1044,7 +1044,7 @@
     "id": "gamma-computing-center",
     "legacyId": 57,
     "name": "Gamma computing center",
-    "description": "You are in the Gamma Computing Center. An IBM 3090/600s whirrs away. An ethernet cable runs from one unit through the ceiling.",
+    "description": "You are in the Gamma Computing Center. An IBM 3090/600s is whirring away, with an ethernet cable running from one of its units up through the ceiling. There is no console here on which you could type.",
     "region": "Remote Computer",
     "layout": {
       "x": 8,
@@ -1061,7 +1061,7 @@
     "id": "pc-area",
     "legacyId": 104,
     "name": "PC area",
-    "description": "You have reached a dead end. There is a PC on the floor, and a sign says to insert a floppy disk and reset the PC. A passage leads north.",
+    "description": "You have reached a dead end. There is a PC on the floor, and a sign reads: Insert a floppy disk, then reset the PC. A hole leads north.",
     "region": "PC Preparation",
     "layout": {
       "x": 17,
@@ -1078,7 +1078,7 @@
     "id": "post-office",
     "legacyId": 58,
     "name": "Post office",
-    "description": "You are near the remains of a post office. A mail drop is in the building face. A path leads east and a road leads north.",
+    "description": "You are near the remains of a post office. A mail drop is set into the face of the building, though you cannot see where it leads. A path leads east and a road leads north.",
     "region": "Town",
     "layout": {
       "x": 30,
@@ -1096,7 +1096,7 @@
     "id": "main-maple",
     "legacyId": 59,
     "name": "Main-Maple intersection",
-    "description": "You are at Main Street and Maple Avenue. A gated building lies to the northwest.",
+    "description": "You are at the intersection of Main Street and Maple Avenue. Main Street runs north and south, and Maple Avenue runs east into the abandoned town. A road leads northwest to a gate that guards a building.",
     "region": "Town",
     "layout": {
       "x": 30,
@@ -1593,7 +1593,7 @@
     "id": "geological-display",
     "legacyId": 85,
     "name": "Geological display",
-    "description": "You are in the geological display. The objects are gone. There are rooms to the north, east, and west.",
+    "description": "You are in the geological display. All of the objects that used to be on display are missing. There are rooms to the north, east, and west.",
     "region": "Museum",
     "layout": {
       "x": 65,
@@ -1612,7 +1612,7 @@
     "id": "marine-life-area",
     "legacyId": 86,
     "name": "Marine life area",
-    "description": "The room is filled with tanks of dead fish. Doors lead south and east.",
+    "description": "You are in the marine life area. The room is filled with tanks of dead fish that appear to have starved. Doors lead south and east.",
     "region": "Museum",
     "layout": {
       "x": 65,
@@ -1630,7 +1630,7 @@
     "id": "maintenance-room",
     "legacyId": 87,
     "name": "Maintenance room",
-    "description": "You are in a museum maintenance room. A switch marked BL is on the wall. Doors lead west and north.",
+    "description": "You are in a museum maintenance room. There is a switch on the wall labeled 'BL'. Doors lead west and north.",
     "region": "Museum",
     "layout": {
       "x": 66,
@@ -1648,7 +1648,7 @@
     "id": "classroom",
     "legacyId": 88,
     "name": "Classroom",
-    "description": "A blackboard says, No children allowed downstairs. There is an exit door to the east and another door west.",
+    "description": "You are in a classroom where school children were taught about natural history. On the blackboard is written: No children allowed downstairs. There is a door to the east marked exit, and another door to the west.",
     "region": "Museum",
     "layout": {
       "x": 66,
@@ -1771,7 +1771,7 @@
     "id": "endgame-computer-room",
     "legacyId": 95,
     "name": "Endgame computer room",
-    "description": "A computer larger than any you have seen fills the room. A sign names it endgame. The exit is southwest.",
+    "description": "You are in another computer room. A computer larger than any you have ever seen fills the room. A sign on the machine reads: This machine's name is 'endgame'. There is no console here on which you could type. The exit is to the southwest.",
     "region": "Endgame Approach",
     "layout": {
       "x": 69,
@@ -1803,7 +1803,7 @@
     "id": "question-room-one",
     "legacyId": 97,
     "name": "Question room 1",
-    "description": "You have reached a question room. Answer correctly to continue.",
+    "description": "You have reached a question room. You must answer a question correctly in order to get by. Use the answer choices below the question.",
     "region": "Endgame",
     "layout": { "x": 80, "y": -1 },
     "naturallyLit": false,
@@ -1830,7 +1830,7 @@
     "id": "question-room-two",
     "legacyId": 99,
     "name": "Question room 2",
-    "description": "You are in a second question room.",
+    "description": "You are in the second question room. Answer correctly to continue to the next hallway.",
     "region": "Endgame",
     "layout": { "x": 80, "y": -3 },
     "naturallyLit": false,
@@ -1857,7 +1857,7 @@
     "id": "question-room-three",
     "legacyId": 101,
     "name": "Question room 3",
-    "description": "You are in a third question room.",
+    "description": "You are in the third question room. Answer correctly to reach the endgame treasure room.",
     "region": "Endgame",
     "layout": { "x": 80, "y": -5 },
     "naturallyLit": false,

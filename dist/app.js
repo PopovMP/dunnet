@@ -30,8 +30,11 @@
     dead: "You are dead. Choose Restart to try again.",
     restart: "You begin again at the dead end.",
     gateLocked: "You don't have a key that can open this gate.",
-    gateOpened: "The brass key opens the gate. Choose the same direction again to enter.",
+    gateOpened: "The brass key unlocks the gate. Choose that same direction again to step through.",
     gateOpenDescription: "The brass key has unlocked the building gate.",
+    buildingGateDescription: "It is a locked gate leading into the old building. A brass key would open it.",
+    museumGateDescription:
+      "It is a large metal gate guarding the Museum of Natural History. A sign says it opens only for the tour bus.",
     meadowDoorLocked: "The north door needs the upgraded brass key.",
     computerStopped: "The panel lights are steady and motionless.",
     computerRunning: "The panel lights are flashing in a seemingly organized pattern.",
@@ -39,6 +42,10 @@
     computerRepaired:
       "As you put the CPU board in the computer, it immediately springs to life. The lights start flashing, and the fans start up.",
     computerHasNoCpu: "You type on the keyboard, but your characters do not echo.",
+    gammaComputerExamination:
+      "It is an IBM 3090/600s mainframe. An ethernet cable runs from one of its units up through the ceiling.",
+    endgameComputerExamination:
+      "It is a computer larger than any you have ever seen. A sign on the machine reads: This machine's name is 'endgame'. There is no console here on which you could type.",
     nothingToTypeOn: "There is nothing here on which you could type.",
     cannotTurn: "You can't turn that.",
     turnDirectionRequired: "You must indicate clockwise or counterclockwise.",
@@ -71,8 +78,11 @@
     rmsMelted: "The wax on the statuette melts away, leaving a beautiful diamond.",
     floppyMelted: "The floppy disk bursts into flames and disintegrates.",
     treasureDeposited: "You hear it slide down the chute and off into the distance.",
+    treasureDisposed: "The garbage disposal grinds it up and it is gone.",
+    treasureMailed: "You drop it into the express mail chute.",
     cannotSleepHere: "You try to sleep while standing up here, but cannot do it.",
-    caveDream: "You dream of cave workers, and of a hidden treasure in a horseshoe-shaped room.",
+    caveDream:
+      "You dream of workers digging caves in the humid heat. You see yourself digging a hole in a bare room with a horseshoe-shaped boulder, burying a treasure, and filling the hole with dirt again.",
     cannotUrinateHere: "You cannot do that here.",
     noUrinationNeeded: "I am afraid you do not have to go now.",
     urinationComplete: "That was refreshing.",
@@ -84,6 +94,7 @@
     towelRevealsHole: "Taking the towel reveals a hole in the floor.",
     towelBlocksHole: "The towel is covering the passage in the floor.",
     urinalContentsPrefix: "The urinal contains: ",
+    softGroundDug: "The soft ground has already been dug up.",
     combinationPrompt: "The west door requires a three-digit combination. Enter it with the button prompt.",
     invalidCombinationDigit: "That is not a combination digit.",
     combinationIncomplete: "Enter all three digits first.",
@@ -96,10 +107,12 @@
     cableBroken: "The ethernet cable snaps. Everything blurs, and you are thrown back to the VAX computer.",
     objectBroken: "The axe breaks it into many pieces.",
     axeShattered: "Your axe shatters into a million pieces.",
-    keyUpgraded: "The box shakes, explodes, and vanishes with the key. The upgraded key appears in the computer room.",
+    keyUpgraded:
+      "As you drop the key in the box, the box begins to shake, then explodes with a bang and vanishes. The upgraded key has appeared back in the computer room.",
     cannotUpgradeWithObject: "You cannot put that in the key box.",
     unixLogin: "UNIX System V, Release 2.2 (pokey). Choose the login name.",
-    unixWelcome: "Welcome to Unix. The filesystem is getting full, and the network link to Gamma is flaky.",
+    unixWelcome:
+      "Welcome to Unix. The filesystem is getting full, and the TCP/IP link to Gamma is a little flaky. This version of FTP can only send files from your home directory, and it deletes them after they are sent. A restricted Bourne shell is in use.",
     unixPrompt: "The Unix command panel is ready.",
     unixExit: "You step back from the console.",
     loginCancelled: "Login cancelled.",
@@ -112,7 +125,7 @@
     paperRecovered: "The paper file expands and a readable slip of paper appears in your inventory.",
     paperAscii: "The paper says to remember the word: worms.",
     hostNotResponding: "Host not responding.",
-    ftpGreeting: "Connected to gamma. Choose an FTP user name.",
+    ftpGreeting: "Connected to gamma. FTP version 0.9 is ready. Choose an FTP user name.",
     ftpToukmondDenied: "toukmond FTP access is not allowed.",
     ftpLoginFailed: "Login failed.",
     ftpConnected: "Guest login okay. User access restrictions apply.",
@@ -125,19 +138,23 @@
     unixCommandNotFound: "Command not found.",
     commandTransferred: "That command has been transferred and is no longer available.",
     rloginPrompt: "Choose the Gamma password.",
-    rloginGamma: "You feel strange for a moment and lose your items. You arrive in the receiving room.",
+    rloginGamma:
+      "You begin to feel strange for a moment, and you lose your items. When you recover, you are standing in the receiving room.",
     pcRejectsObject: "The PC has no slot for that object.",
-    floppyInserted: "Done.",
+    floppyInserted: "The floppy disk clicks into the drive.",
+    jarItemAdded: "It drops into the jar with a clink.",
+    jarContentsSpilled: "The jar's contents spill out onto the ground.",
     operationNotApplicable: "That operation is not applicable here.",
     pcNoDisk: "Boot sector not found. Insert a floppy disk before resetting the PC.",
     dosBoot: "The PC boots into DOS with the time prompt handled automatically.",
-    dosDirectory: "Volume in drive A is FOO\n\nCOMMAND COM\nFOO TXT\n\n2 file(s)",
+    dosDirectory:
+      "Volume in drive A is FOO\nVolume Serial Number is 1A16-08C9\nDirectory of A:\\\n\nCOMMAND COM     47845 04-09-91   2:00a\nFOO TXT            40 01-20-93   1:01a\n        2 file(s)      47885 bytes\n                     1065280 bytes free",
     dosCombination: "The file says: combination {combination}.",
     dosBinary: "Cannot type binary files.",
     dosFileNotFound: "File not found - {file}",
     dosFileRequired: "Must supply file name.",
     dosCommandNotFound: "Bad command or file name.",
-    dosExit: "A> exit\nYou return to the cave.",
+    dosExit: "A> exit\nYou power down the machine and step back into the cave.",
     cannotTakeOnBus: "You cannot take anything while on the bus.",
     cannotDropOnBus: "You cannot drop anything while on the bus.",
     busCannotGo: "The bus cannot go this way.",
@@ -159,7 +176,8 @@
     deathByBusHole: "The bus falls down the hole and explodes. You are dead.",
     blackLightOn: "The switch is now in the on position.",
     blackLightOff: "The switch is now in the off position.",
-    blackLightDescription: "Black light causes the fish and some of your objects to glow eerily.",
+    blackLightDescription:
+      "The room is lit by a black light, causing the fish, and some of your objects, to give off an eerie glow.",
     boneClue: "The black light reveals writing on the bone: For an explosive time, go to Fourth Street and Vermont.",
     classroomLocked: "The classroom door is locked.",
     notEnoughPoints: "You have not achieved enough points to connect to endgame.",
@@ -167,15 +185,17 @@
     endgameLocked: "You need ninety regular points and an endgame login to open this door.",
     correctAnswer: "Correct.",
     incorrectAnswer: "That answer is incorrect.",
-    won: "You have reached the winner's room. Choose Restart to begin again.",
+    won: "You have reached the winner's room with every treasure. Congratulations, you have won Dunnet! Choose Restart to play again.",
     climbTree: "You get about two feet up the palm, then fall back. The tree is very unsteady.",
     nothingToClimb: "There is nothing here to climb.",
     cannotClimb: "You cannot climb that.",
     drivingInstruction: "To drive while on the bus, choose a direction.",
     notOnVehicle: "You cannot drive unless you are in a vehicle.",
     help: [
-      "Choose an action below to move, inspect the room, manage your inventory, dig, check your score, or ask for help.",
-      "The action list changes to reflect the current room and your inventory.",
+      "Choose an action to move, inspect the room, manage your inventory, or interact with what you can see. The action list changes with the current room and your inventory.",
+      "Your lamp is always lit while you carry it. If you have a key that opens a door, just move in that direction; you do not need to unlock it first.",
+      "You score no points until a treasure reaches one of the special scoring places. Score changes as soon as a treasure arrives, and some hazards can damage or taint a treasure after it has been scored.",
+      "Some routes are one-way or close behind you, and some dangers are permanent. Check your score often, examine things for clues, and remember that every move is a deliberate choice.",
     ],
     saveUnavailable: "Progress is saved automatically in this browser.",
     restoreUnavailable: "Progress is restored automatically when the game is opened.",
@@ -185,7 +205,7 @@
   var questions_default = [
     {
       id: "pokey-password",
-      question: "What is your password on the machine called pokey?",
+      question: "What is your password on the machine called 'pokey'?",
       answers: ["robert"],
       choices: ["robert", "worms", "foo", "moby"],
     },
@@ -197,19 +217,19 @@
     },
     {
       id: "treasure-places",
-      question: "Excluding the endgame, how many places are there where you can put treasures for points?",
+      question: "Excluding the endgame, how many places are there where you can deposit treasures for points?",
       answers: ["4", "four"],
       choices: ["4", "2", "5", "7"],
     },
     {
       id: "endgame-login",
-      question: "What is your login name on the endgame machine?",
+      question: "What is your login name on the 'endgame' machine?",
       answers: ["toukmond"],
       choices: ["toukmond", "anonymous", "guest", "robert"],
     },
     {
       id: "shovel-price",
-      question: "What is the nearest whole dollar to the price of the shovel?",
+      question: "What is the nearest whole dollar to the price on the shovel's tag?",
       answers: ["20", "twenty"],
       choices: ["20", "19", "25", "10"],
     },
@@ -221,7 +241,7 @@
     },
     {
       id: "mailroom-name",
-      question: "Name either of the two last names in the mailroom, other than your own.",
+      question: "Give either of the two last names in the mailroom, other than your own.",
       answers: ["collier", "stock"],
       choices: ["collier", "stock", "schnell", "stallman"],
     },
@@ -233,7 +253,7 @@
     },
     {
       id: "emacs-author",
-      question: "What is the last name of the author of Emacs?",
+      question: "What is the last name of the author of EMACS?",
       answers: ["stallman"],
       choices: ["stallman", "torvalds", "ritchie", "knuth"],
     },
@@ -257,13 +277,13 @@
     },
     {
       id: "subway-street",
-      question: "Name the street which runs right over the subway stop.",
+      question: "Name the street that runs right over the subway stop.",
       answers: ["fourth", "4", "4th"],
       choices: ["fourth", "first", "third", "fifth"],
     },
     {
       id: "town-corners",
-      question: "How many corners are there in town, excluding the post office corner?",
+      question: "How many corners are there in town, excluding the one with the post office?",
       answers: ["24", "twentyfour", "twenty-four"],
       choices: ["24", "20", "28", "32"],
     },
@@ -281,13 +301,13 @@
     },
     {
       id: "network-protocol",
-      question: "What network protocol is used between Pokey and Gamma?",
+      question: "What network protocol is used between pokey and gamma?",
       answers: ["tcp/ip", "ip", "tcp"],
       choices: ["tcp/ip", "udp", "ftp", "http"],
     },
     {
       id: "fallback-question",
-      question: "No more questions. Choose foo to continue.",
+      question: "No more questions remain. Choose foo to continue.",
       answers: ["foo"],
       choices: ["foo", "bar", "baz", "moby"],
     },
@@ -570,6 +590,7 @@
       maximumCopies: 1,
       points: 0,
       portable: true,
+      unixFile: "shovel.o",
       aliases: ["shovel"],
       examination: "It is a normal shovel with a price tag attached that says $19.99.",
     },
@@ -582,6 +603,7 @@
       maximumCopies: 2,
       points: 0,
       portable: true,
+      unixFile: "lamp.o",
       aliases: ["lamp"],
       examination: "The lamp is hand-crafted by Geppetto.",
     },
@@ -594,6 +616,7 @@
       maximumCopies: 1,
       points: 0,
       portable: true,
+      unixFile: "cpu.o",
       aliases: ["cpu", "board", "card", "chip"],
       examination: "The CPU board has a VAX chip on it. It seems to have 2 megabytes of RAM onboard.",
     },
@@ -606,6 +629,7 @@
       maximumCopies: 1,
       points: 0,
       portable: true,
+      unixFile: "food.o",
       aliases: ["food"],
       examination: "It looks like some kind of meat and smells pretty bad.",
     },
@@ -618,6 +642,7 @@
       maximumCopies: 1,
       points: 0,
       portable: true,
+      unixFile: "key.o",
       aliases: ["key"],
       examination: "It is a shiny brass key.",
     },
@@ -630,6 +655,7 @@
       maximumCopies: 1,
       points: 0,
       portable: true,
+      unixFile: "paper.o",
       aliases: ["paper", "slip"],
       examination: "The paper says: Don't forget to type 'help'. Remember this word: worms.",
     },
@@ -642,6 +668,7 @@
       maximumCopies: 1,
       points: 0,
       portable: true,
+      unixFile: "rms.o",
       aliases: ["rms", "statue", "statuette", "stallman"],
       examination: "It is the likeness of Richard Stallman, author of EMACS. You notice that he is not wearing shoes.",
     },
@@ -654,6 +681,7 @@
       maximumCopies: 1,
       points: 10,
       portable: true,
+      unixFile: "diamond.o",
       aliases: ["diamond"],
       examination: "You see nothing special about the beautiful diamond.",
     },
@@ -666,6 +694,7 @@
       maximumCopies: 1,
       points: 10,
       portable: true,
+      unixFile: "gold.o",
       aliases: ["gold"],
       examination: "You see nothing special about the gold bar.",
     },
@@ -678,6 +707,7 @@
       maximumCopies: 1,
       points: 0,
       portable: true,
+      unixFile: "weight.o",
       aliases: ["weight"],
       examination: "You observe that the weight is heavy.",
     },
@@ -690,6 +720,7 @@
       maximumCopies: 1,
       points: 0,
       portable: true,
+      unixFile: "preserver.o",
       aliases: ["life", "preserver"],
       examination: "It says S. S. Minnow.",
     },
@@ -702,6 +733,7 @@
       maximumCopies: 1,
       points: 10,
       portable: true,
+      unixFile: "silver.o",
       aliases: ["silver"],
       examination: "You see nothing special about the silver bar.",
     },
@@ -714,6 +746,7 @@
       maximumCopies: 1,
       points: 0,
       portable: true,
+      unixFile: "license.o",
       aliases: ["license"],
       examination: "It has your picture on it.",
     },
@@ -726,6 +759,7 @@
       maximumCopies: 1,
       points: 10,
       portable: true,
+      unixFile: "platinum.o",
       aliases: ["platinum"],
       examination: "You see nothing special about the platinum bar.",
     },
@@ -738,6 +772,7 @@
       maximumCopies: 1,
       points: 0,
       portable: true,
+      unixFile: "towel.o",
       aliases: ["towel", "beach"],
       examination: "It has a picture of Snoopy on it.",
     },
@@ -750,6 +785,7 @@
       maximumCopies: 1,
       points: 0,
       portable: true,
+      unixFile: "axe.o",
       aliases: ["axe"],
       examination: "It is a sturdy axe.",
     },
@@ -762,6 +798,7 @@
       maximumCopies: 1,
       points: 10,
       portable: true,
+      unixFile: "bracelet.o",
       aliases: ["bracelet", "emerald"],
       examination: "You see nothing special about the emerald bracelet.",
     },
@@ -774,6 +811,7 @@
       maximumCopies: 1,
       points: 0,
       portable: true,
+      unixFile: "floppy.o",
       aliases: ["floppy", "disk"],
       examination: "It is an ordinary floppy disk.",
     },
@@ -786,6 +824,7 @@
       maximumCopies: 1,
       points: 10,
       portable: true,
+      unixFile: "coins.o",
       aliases: ["coins"],
       examination: "They are old coins from the nineteenth century.",
     },
@@ -798,6 +837,7 @@
       maximumCopies: 1,
       points: 10,
       portable: true,
+      unixFile: "egg.o",
       aliases: ["egg"],
       examination: "It is a valuable Faberge egg.",
     },
@@ -810,6 +850,7 @@
       maximumCopies: 1,
       points: 0,
       portable: true,
+      unixFile: "jar.o",
       aliases: ["jar"],
       examination: "It is a plain glass jar.",
     },
@@ -822,6 +863,7 @@
       maximumCopies: 1,
       points: 0,
       portable: true,
+      unixFile: "bone.o",
       aliases: ["bone"],
       examination: "It is an old dinosaur bone.",
     },
@@ -834,6 +876,7 @@
       maximumCopies: 1,
       points: 0,
       portable: true,
+      unixFile: "nitric.o",
       aliases: ["acid", "nitric"],
       examination: "It is a packet of nitric acid.",
     },
@@ -846,6 +889,7 @@
       maximumCopies: 1,
       points: 0,
       portable: true,
+      unixFile: "glycerine.o",
       aliases: ["glycerine"],
       examination: "It is a packet of glycerine.",
     },
@@ -858,6 +902,7 @@
       maximumCopies: 1,
       points: 10,
       portable: true,
+      unixFile: "ruby.o",
       aliases: ["ruby"],
       examination: "You see nothing special about the ruby.",
     },
@@ -870,6 +915,7 @@
       maximumCopies: 1,
       points: 10,
       portable: true,
+      unixFile: "amethyst.o",
       aliases: ["amethyst"],
       examination: "You see nothing special about the amethyst.",
     },
@@ -882,6 +928,7 @@
       maximumCopies: 1,
       points: 10,
       portable: true,
+      unixFile: "mona.o",
       aliases: ["mona"],
       examination: "It is the Mona Lisa.",
     },
@@ -894,6 +941,7 @@
       maximumCopies: 1,
       points: 10,
       portable: true,
+      unixFile: "bill.o",
       aliases: ["bill"],
       examination: "It is a genuine one-hundred-dollar bill.",
     },
@@ -906,6 +954,7 @@
       maximumCopies: 1,
       points: 0,
       portable: false,
+      unixFile: null,
       aliases: ["boulder"],
       examination: "It is a large boulder. It cannot be moved.",
     },
@@ -918,6 +967,7 @@
       maximumCopies: 1,
       points: 0,
       portable: false,
+      unixFile: null,
       aliases: ["tree", "trees", "palm", "palms"],
       examination: "The royal palms are tall and evenly spaced.",
     },
@@ -930,6 +980,7 @@
       maximumCopies: 1,
       points: 0,
       portable: false,
+      unixFile: null,
       aliases: ["coconut", "coconuts"],
       examination: "The coconuts are hanging high in the royal palms.",
     },
@@ -942,6 +993,7 @@
       maximumCopies: 1,
       points: 0,
       portable: false,
+      unixFile: null,
       aliases: ["bear"],
       examination: "It looks like a grizzly to me.",
     },
@@ -954,6 +1006,7 @@
       maximumCopies: 99,
       points: 0,
       portable: false,
+      unixFile: null,
       aliases: ["protoplasm"],
       examination: "It is a worthless pile of protoplasm.",
     },
@@ -966,6 +1019,7 @@
       maximumCopies: 1,
       points: 0,
       portable: false,
+      unixFile: null,
       aliases: ["ground", "dirt", "earth"],
       examination: "The ground is unusually soft, as if something is buried here.",
     },
@@ -978,6 +1032,7 @@
       maximumCopies: 1,
       points: 0,
       portable: false,
+      unixFile: null,
       aliases: ["bin", "bins"],
       examination:
         "All of the bins are empty. Three names remain readable: Jeffrey Collier, Robert Toukmond, and Thomas Stock.",
@@ -991,8 +1046,9 @@
       maximumCopies: 1,
       points: 0,
       portable: false,
-      aliases: ["computer", "cabinet", "vax"],
-      examination: "A cabinet is open where the VAX computer's CPU board should be.",
+      unixFile: null,
+      aliases: ["computer", "cabinet", "vax", "ibm"],
+      examination: "A cabinet is open where the VAX computer's CPU board should be installed.",
     },
     {
       id: "dial",
@@ -1003,6 +1059,7 @@
       maximumCopies: 1,
       points: 0,
       portable: false,
+      unixFile: null,
       aliases: ["dial"],
       examination: "The dial points to a temperature scale which has long since faded away.",
     },
@@ -1015,6 +1072,7 @@
       maximumCopies: 1,
       points: 0,
       portable: false,
+      unixFile: null,
       aliases: ["ladder"],
       examination: "It is a normal ladder that is permanently attached to the hole.",
     },
@@ -1027,6 +1085,7 @@
       maximumCopies: 1,
       points: 0,
       portable: false,
+      unixFile: null,
       aliases: ["button"],
       examination: "It is a button set into the ground.",
     },
@@ -1039,6 +1098,7 @@
       maximumCopies: 1,
       points: 0,
       portable: false,
+      unixFile: null,
       aliases: ["lake", "water"],
       examination: "The water is deep, dark, and very cold.",
     },
@@ -1051,6 +1111,7 @@
       maximumCopies: 1,
       points: 0,
       portable: false,
+      unixFile: null,
       aliases: ["chute"],
       examination: "The sign says to put treasures here for points.",
     },
@@ -1063,6 +1124,7 @@
       maximumCopies: 1,
       points: 0,
       portable: false,
+      unixFile: null,
       aliases: ["painting"],
       examination: "It is a velvet painting of Elvis Presley. It is nailed to the wall.",
     },
@@ -1075,6 +1137,7 @@
       maximumCopies: 1,
       points: 0,
       portable: false,
+      unixFile: null,
       aliases: ["bed"],
       examination: "It is a queen-sized bed with a very firm mattress.",
     },
@@ -1087,6 +1150,7 @@
       maximumCopies: 1,
       points: 0,
       portable: false,
+      unixFile: null,
       aliases: ["urinal"],
       examination: "The urinal is clean. Its drain is a hole too small for a person, and the flush handle is spotless.",
     },
@@ -1099,6 +1163,7 @@
       maximumCopies: 99,
       points: 0,
       portable: false,
+      unixFile: null,
       aliases: ["urine"],
       examination: "It is best not to examine that.",
     },
@@ -1111,6 +1176,7 @@
       maximumCopies: 1,
       points: 0,
       portable: false,
+      unixFile: null,
       aliases: ["pipes", "pipe"],
       examination: "The exposed pipes are where a sink used to be.",
     },
@@ -1123,6 +1189,7 @@
       maximumCopies: 1,
       points: 0,
       portable: false,
+      unixFile: null,
       aliases: ["box", "slit"],
       examination: "The box has a slit and says: For key upgrade, put key in here.",
     },
@@ -1135,6 +1202,7 @@
       maximumCopies: 1,
       points: 0,
       portable: false,
+      unixFile: null,
       aliases: ["cable", "ethernet"],
       examination: "It is the ethernet cable connecting Gamma to the network.",
     },
@@ -1147,6 +1215,7 @@
       maximumCopies: 1,
       points: 0,
       portable: false,
+      unixFile: null,
       aliases: ["pc", "drive"],
       examination: "It is a personal computer with one floppy disk drive.",
     },
@@ -1159,6 +1228,7 @@
       maximumCopies: 1,
       points: 0,
       portable: false,
+      unixFile: null,
       aliases: ["mail", "drop"],
       examination: "It says express mail on it.",
     },
@@ -1171,6 +1241,7 @@
       maximumCopies: 1,
       points: 0,
       portable: false,
+      unixFile: null,
       aliases: ["bus"],
       examination: "It is a thirty-five passenger bus marked MobyTours.",
     },
@@ -1183,6 +1254,7 @@
       maximumCopies: 1,
       points: 0,
       portable: false,
+      unixFile: null,
       aliases: ["cliff"],
       examination: "It is a very high cliff.",
     },
@@ -1195,6 +1267,7 @@
       maximumCopies: 1,
       points: 0,
       portable: false,
+      unixFile: null,
       aliases: ["skeleton", "dinosaur"],
       examination: "You know little about dinosaurs, but this skeleton is very big.",
     },
@@ -1207,6 +1280,7 @@
       maximumCopies: 1,
       points: 0,
       portable: false,
+      unixFile: null,
       aliases: ["fish"],
       examination: "The fish look as if they were once beautiful.",
     },
@@ -1219,6 +1293,7 @@
       maximumCopies: 1,
       points: 0,
       portable: false,
+      unixFile: null,
       aliases: ["tanks", "tank"],
       examination: "The tanks are filled with dead fish.",
     },
@@ -1231,6 +1306,7 @@
       maximumCopies: 1,
       points: 0,
       portable: false,
+      unixFile: null,
       aliases: ["switch"],
       examination: "It is a switch marked BL.",
     },
@@ -1243,6 +1319,7 @@
       maximumCopies: 1,
       points: 0,
       portable: false,
+      unixFile: null,
       aliases: ["blackboard"],
       examination: "It says: No children allowed downstairs.",
     },
@@ -1255,6 +1332,7 @@
       maximumCopies: 1,
       points: 0,
       portable: false,
+      unixFile: null,
       aliases: ["subway", "train"],
       examination: "It is a passenger train ready to go.",
     },
@@ -1267,6 +1345,7 @@
       maximumCopies: 1,
       points: 0,
       portable: false,
+      unixFile: null,
       aliases: ["disposal", "garbage"],
       examination: "It is a large garbage disposal.",
     },
@@ -1279,8 +1358,9 @@
       maximumCopies: 1,
       points: 0,
       portable: false,
+      unixFile: null,
       aliases: ["gate", "door"],
-      examination: "It is a locked gate leading into the old building.",
+      examination: "It is a large metal gate that is too big to climb over.",
     },
   ];
 
@@ -1475,7 +1555,7 @@
       legacyId: 10,
       name: "Computer room",
       description:
-        "You are in a computer room. Most of the equipment has been removed. A VAX 11/780 stands in front of you with one cabinet wide open. The exit is to the east.",
+        "You are in a computer room. Most of the equipment has been removed. A VAX 11/780 stands in front of you with one cabinet wide open. A sign on the front reads: This VAX is named 'pokey'. Its console is where you type commands. The exit is to the east.",
       region: "Old Building",
       layout: {
         x: 4,
@@ -1814,7 +1894,7 @@
         "You are in a well-hidden area off to the side of a road. Back to the northeast through the brush you can see the bear hangout.",
       region: "Opening roads",
       layout: {
-        x: 5,
+        x: 3,
         y: 4,
       },
       naturallyLit: true,
@@ -1941,7 +2021,7 @@
       legacyId: 34,
       name: "Bedroom",
       description:
-        "You are in a worker's bedroom. A queen-sized bed is in the middle, and a painting hangs on the wall. A door leads south; stairways lead up and down.",
+        "You are in what appears to be a worker's bedroom. A queen-sized bed sits in the middle of the room, and a painting hangs on the wall. A door leads south, and stairways lead up and down.",
       region: "Upper Cave",
       layout: {
         x: 11,
@@ -1996,12 +2076,12 @@
       description: "You are at the northeast end of a northeast/southwest passageway. Stairs lead up out of sight.",
       region: "Lower Cave",
       layout: {
-        x: 12,
+        x: 14,
         y: 4,
       },
       naturallyLit: false,
       exits: {
-        northwest: "cave-junction",
+        southwest: "cave-junction",
         up: "bedroom",
       },
       conditionalExits: [],
@@ -2022,7 +2102,7 @@
         east: "east-end-cave-passage",
         west: "west-end-cave-passage",
         northeast: "northeast-cave-passage-end",
-        northwest: "southwest-cave-passage-end",
+        southwest: "southwest-cave-passage-end",
       },
       conditionalExits: [],
       scenery: [],
@@ -2034,8 +2114,8 @@
       description: "You are at the southwest end of a northeast/southwest passageway.",
       region: "Lower Cave",
       layout: {
-        x: 14,
-        y: 4,
+        x: 12,
+        y: 6,
       },
       naturallyLit: false,
       exits: {
@@ -2057,7 +2137,7 @@
       naturallyLit: false,
       exits: {
         west: "cave-junction",
-        down: "horseshoe-boulder-room",
+        up: "horseshoe-boulder-room",
       },
       conditionalExits: [],
       scenery: [],
@@ -2087,8 +2167,8 @@
       description: "You are in a bare room with a horseshoe-shaped boulder in the center. Stairs lead down from here.",
       region: "Lower Cave",
       layout: {
-        x: 16,
-        y: 5,
+        x: 15,
+        y: 4,
       },
       naturallyLit: false,
       exits: {
@@ -2104,8 +2184,8 @@
       description: "You are in a completely empty room. Doors lead out to the north and east.",
       region: "Colored Cave",
       layout: {
-        x: 11,
-        y: 6,
+        x: 12,
+        y: 8,
       },
       naturallyLit: false,
       exits: {
@@ -2122,7 +2202,7 @@
       description: "You are in an empty room. The stones are painted blue. Doors lead east and south.",
       region: "Colored Cave",
       layout: {
-        x: 11,
+        x: 12,
         y: 7,
       },
       naturallyLit: false,
@@ -2140,7 +2220,7 @@
       description: "You are in an empty room. The stones are painted yellow. Doors lead south and west.",
       region: "Colored Cave",
       layout: {
-        x: 12,
+        x: 13,
         y: 7,
       },
       naturallyLit: false,
@@ -2158,7 +2238,7 @@
       description: "You are in an empty room. The stones are painted red. Doors lead west and north.",
       region: "Colored Cave",
       layout: {
-        x: 12,
+        x: 13,
         y: 8,
       },
       naturallyLit: false,
@@ -2340,7 +2420,7 @@
       region: "Deep Cave",
       layout: {
         x: 16,
-        y: 6,
+        y: 5,
       },
       naturallyLit: false,
       exits: {
@@ -2355,7 +2435,7 @@
       legacyId: 57,
       name: "Gamma computing center",
       description:
-        "You are in the Gamma Computing Center. An IBM 3090/600s whirrs away. An ethernet cable runs from one unit through the ceiling.",
+        "You are in the Gamma Computing Center. An IBM 3090/600s is whirring away, with an ethernet cable running from one of its units up through the ceiling. There is no console here on which you could type.",
       region: "Remote Computer",
       layout: {
         x: 8,
@@ -2373,7 +2453,7 @@
       legacyId: 104,
       name: "PC area",
       description:
-        "You have reached a dead end. There is a PC on the floor, and a sign says to insert a floppy disk and reset the PC. A passage leads north.",
+        "You have reached a dead end. There is a PC on the floor, and a sign reads: Insert a floppy disk, then reset the PC. A hole leads north.",
       region: "PC Preparation",
       layout: {
         x: 17,
@@ -2391,7 +2471,7 @@
       legacyId: 58,
       name: "Post office",
       description:
-        "You are near the remains of a post office. A mail drop is in the building face. A path leads east and a road leads north.",
+        "You are near the remains of a post office. A mail drop is set into the face of the building, though you cannot see where it leads. A path leads east and a road leads north.",
       region: "Town",
       layout: {
         x: 30,
@@ -2409,7 +2489,8 @@
       id: "main-maple",
       legacyId: 59,
       name: "Main-Maple intersection",
-      description: "You are at Main Street and Maple Avenue. A gated building lies to the northwest.",
+      description:
+        "You are at the intersection of Main Street and Maple Avenue. Main Street runs north and south, and Maple Avenue runs east into the abandoned town. A road leads northwest to a gate that guards a building.",
       region: "Town",
       layout: {
         x: 30,
@@ -2908,7 +2989,7 @@
       legacyId: 85,
       name: "Geological display",
       description:
-        "You are in the geological display. The objects are gone. There are rooms to the north, east, and west.",
+        "You are in the geological display. All of the objects that used to be on display are missing. There are rooms to the north, east, and west.",
       region: "Museum",
       layout: {
         x: 65,
@@ -2927,7 +3008,8 @@
       id: "marine-life-area",
       legacyId: 86,
       name: "Marine life area",
-      description: "The room is filled with tanks of dead fish. Doors lead south and east.",
+      description:
+        "You are in the marine life area. The room is filled with tanks of dead fish that appear to have starved. Doors lead south and east.",
       region: "Museum",
       layout: {
         x: 65,
@@ -2946,7 +3028,7 @@
       legacyId: 87,
       name: "Maintenance room",
       description:
-        "You are in a museum maintenance room. A switch marked BL is on the wall. Doors lead west and north.",
+        "You are in a museum maintenance room. There is a switch on the wall labeled 'BL'. Doors lead west and north.",
       region: "Museum",
       layout: {
         x: 66,
@@ -2965,7 +3047,7 @@
       legacyId: 88,
       name: "Classroom",
       description:
-        "A blackboard says, No children allowed downstairs. There is an exit door to the east and another door west.",
+        "You are in a classroom where school children were taught about natural history. On the blackboard is written: No children allowed downstairs. There is a door to the east marked exit, and another door to the west.",
       region: "Museum",
       layout: {
         x: 66,
@@ -3089,7 +3171,7 @@
       legacyId: 95,
       name: "Endgame computer room",
       description:
-        "A computer larger than any you have seen fills the room. A sign names it endgame. The exit is southwest.",
+        "You are in another computer room. A computer larger than any you have ever seen fills the room. A sign on the machine reads: This machine's name is 'endgame'. There is no console here on which you could type. The exit is to the southwest.",
       region: "Endgame Approach",
       layout: {
         x: 69,
@@ -3121,7 +3203,8 @@
       id: "question-room-one",
       legacyId: 97,
       name: "Question room 1",
-      description: "You have reached a question room. Answer correctly to continue.",
+      description:
+        "You have reached a question room. You must answer a question correctly in order to get by. Use the answer choices below the question.",
       region: "Endgame",
       layout: { x: 80, y: -1 },
       naturallyLit: false,
@@ -3148,7 +3231,7 @@
       id: "question-room-two",
       legacyId: 99,
       name: "Question room 2",
-      description: "You are in a second question room.",
+      description: "You are in the second question room. Answer correctly to continue to the next hallway.",
       region: "Endgame",
       layout: { x: 80, y: -3 },
       naturallyLit: false,
@@ -3175,7 +3258,7 @@
       id: "question-room-three",
       legacyId: 101,
       name: "Question room 3",
-      description: "You are in a third question room.",
+      description: "You are in the third question room. Answer correctly to reach the endgame treasure room.",
       region: "Endgame",
       layout: { x: 80, y: -5 },
       naturallyLit: false,
@@ -3514,9 +3597,19 @@
         }
       }
     }
+    assertUnique(
+      itemDefinitions.flatMap((item) => (item.unixFile === null ? [] : [item.unixFile])),
+      "Unix item filename",
+    );
     for (const item of itemDefinitions) {
       if (item.aliases.length === 0) {
         throw new Error(`Item "${item.id}" must define at least one alias.`);
+      }
+      if (item.portable && (item.unixFile === null || !/^[a-z0-9-]+\.o$/.test(item.unixFile))) {
+        throw new Error(`Portable item "${item.id}" must define a valid Unix filename.`);
+      }
+      if (!item.portable && item.unixFile !== null) {
+        throw new Error(`Non-portable item "${item.id}" must not define a Unix filename.`);
       }
       if (!Number.isInteger(item.weight) || item.weight < 0) {
         throw new Error(`Item "${item.id}" has an invalid weight.`);
@@ -3663,6 +3756,7 @@
       maximumCopies: expectNumber(item["maximumCopies"], `${path}.maximumCopies`),
       points: expectNumber(item["points"], `${path}.points`),
       portable: expectBoolean(item["portable"], `${path}.portable`),
+      unixFile: item["unixFile"] === null ? null : expectString(item["unixFile"], `${path}.unixFile`),
       aliases: expectArray(item["aliases"], `${path}.aliases`).map((alias, aliasIndex) =>
         expectString(alias, `${path}.aliases[${String(aliasIndex)}]`),
       ),
@@ -3840,6 +3934,7 @@
     "out",
   ];
   var unixCommandIds = unixCommandDefinitions.map((command) => command.id);
+  var transferableUnixCommandIds = unixCommandIds.filter((command) => command !== "exit" && command !== "help");
   var eggTownRooms = [
     "main-oaktree",
     "main-vermont",
@@ -4607,6 +4702,7 @@
   }
   function enterRoom(state2, roomId, direction) {
     const visitedRooms = state2.visitedRooms.includes(roomId) ? state2.visitedRooms : [...state2.visitedRooms, roomId];
+    const won = roomId === "winners-room" && endgameScore(state2) === 110;
     let nextState = {
       ...state2,
       currentRoom: roomId,
@@ -4617,7 +4713,7 @@
         ...state2.roomSnapshots,
         [state2.currentRoom]: createLocationLines(state2),
       },
-      lifecycle: roomId === "winners-room" && endgameScore(state2) === 110 ? "won" : state2.lifecycle,
+      lifecycle: won ? "won" : state2.lifecycle,
     };
     if (isQuestionRoom(roomId)) {
       const questionId = state2.questionOrder[0] ?? "fallback-question";
@@ -4630,7 +4726,16 @@
       };
       return result(nextState, [getRoom(roomId).name, getQuestion(questionId).question]);
     }
-    return result(nextState, [getRoom(roomId).name, describeRoom(nextState)]);
+    let messages2 = [getRoom(roomId).name, describeRoom(nextState)];
+    if (roomId === "sauna" && nextState.saunaLevel === 3) {
+      const melted = meltSaunaItems(nextState);
+      nextState = melted.state;
+      messages2 = [...messages2, ...melted.messages];
+    }
+    if (won) {
+      messages2.push(gameMessages.won);
+    }
+    return result(nextState, messages2);
   }
   function createLocationLines(state2) {
     return createLocationSegments(state2, createActions(state2)).map((row) =>
@@ -4691,6 +4796,9 @@
     );
   }
   function takeAll(state2) {
+    if (state2.inBus) {
+      return result(state2, [gameMessages.cannotTakeOnBus]);
+    }
     let current = state2;
     const messages2 = [];
     for (const itemId of state2.roomObjects[state2.currentRoom]) {
@@ -4754,19 +4862,31 @@
         [gameMessages.bearTakesFood],
       );
     }
+    let droppedRoomObjects = withRoomObjects(state2.roomObjects, state2.currentRoom, roomObjects);
+    let jarContents = state2.jarContents;
+    const spillsJarContents = itemId === "jar" && jarContents.length > 0;
+    const messages2 = spillsJarContents ? [] : [gameMessages.dropped];
+    if (itemId === "weight" && state2.currentRoom === "maze-button-room") {
+      messages2.push(gameMessages.mazePassageOpened);
+    }
+    if (spillsJarContents) {
+      const detached = detachJarContents(state2, droppedRoomObjects, state2.currentRoom);
+      droppedRoomObjects = detached.roomObjects;
+      jarContents = detached.jarContents;
+      messages2.push(gameMessages.jarContentsSpilled);
+    }
     const droppedState = {
       ...state2,
       inventory: withoutItem,
-      roomObjects: withRoomObjects(state2.roomObjects, state2.currentRoom, roomObjects),
+      roomObjects: droppedRoomObjects,
+      jarContents,
     };
     return result(
       {
         ...droppedState,
         score: regularScore(droppedState),
       },
-      itemId === "weight" && state2.currentRoom === "maze-button-room"
-        ? [gameMessages.dropped, gameMessages.mazePassageOpened]
-        : [gameMessages.dropped],
+      messages2,
     );
   }
   function shake(state2, target) {
@@ -4900,24 +5020,22 @@
       return result(state2, [gameMessages.nothingToFlush]);
     }
     const contents = state2.roomObjects["urinal-room"];
+    const roomObjects = {
+      ...withRoomObjects(state2.roomObjects, "urinal-room", []),
+      "treasure-room": [...state2.roomObjects["treasure-room"], ...contents],
+    };
     const nextState = {
       ...state2,
-      roomObjects: {
-        ...withRoomObjects(state2.roomObjects, "urinal-room", []),
-        "treasure-room": [...state2.roomObjects["treasure-room"], ...contents],
-      },
-      score: regularScore({
-        ...state2,
-        roomObjects: withRoomObjects(state2.roomObjects, "treasure-room", [
-          ...state2.roomObjects["treasure-room"],
-          ...contents,
-        ]),
-      }),
+      roomObjects,
+      score: regularScore({ ...state2, roomObjects }),
     };
-    return result(
-      nextState,
-      contents.includes("urine") ? [gameMessages.flushed, gameMessages.scoreResetByUrine] : [gameMessages.flushed],
-    );
+    const messages2 = [gameMessages.flushed];
+    if (contents.includes("urine")) {
+      messages2.push(gameMessages.scoreResetByUrine);
+    } else if (nextState.score > state2.score) {
+      messages2.push(`Your score is now ${String(nextState.score)} out of 90.`);
+    }
+    return result(nextState, messages2);
   }
   function eat(state2, target) {
     const item = itemsByAlias.get(target);
@@ -4973,8 +5091,12 @@
     if (saunaLevel !== 3) {
       return result(state2, [saunaHeatMessage(saunaLevel)]);
     }
+    const melted = meltSaunaItems(state2);
+    return result(melted.state, [saunaHeatMessage(saunaLevel), ...melted.messages]);
+  }
+  function meltSaunaItems(state2) {
     let nextState = state2;
-    const messages2 = [saunaHeatMessage(saunaLevel)];
+    const messages2 = [];
     if (state2.inventory.includes("rms")) {
       nextState = {
         ...nextState,
@@ -5008,7 +5130,7 @@
       };
       messages2.push(gameMessages.floppyMelted);
     }
-    return result(nextState, messages2);
+    return { state: nextState, messages: messages2 };
   }
   function put(state2, argumentWords) {
     const connectorIndex = argumentWords.findIndex((word) => ["in", "into", "on", "onto"].includes(word));
@@ -5027,18 +5149,19 @@
     if (destination === void 0) {
       return result(state2, [gameMessages.unknownIndirectObject]);
     }
-    if (!visibleItems(state2).includes(destination.id)) {
+    const destinationId = destination.id === "computer" && state2.currentRoom === "pc-area" ? "pc" : destination.id;
+    if (!visibleItems(state2).includes(destinationId)) {
       return result(state2, [gameMessages.indirectObjectMissing]);
     }
-    if (destination.id === "mail" && state2.currentRoom === "post-office") {
-      if (destinationName === "drop" && !state2.mailRestricted) {
-        return depositTreasure(state2, object.id);
+    if (destinationId === "mail" && state2.currentRoom === "post-office") {
+      if (state2.mailRestricted) {
+        return result(state2, [gameMessages.mailLocked]);
       }
-      return result(state2, [gameMessages.mailLocked]);
+      return depositTreasure(state2, object.id, "mail");
     }
     if (
       object.id === "cpu" &&
-      destination.id === "computer" &&
+      destinationId === "computer" &&
       state2.currentRoom === "computer-room" &&
       !state2.computerRepaired
     ) {
@@ -5051,29 +5174,37 @@
         [gameMessages.computerRepaired],
       );
     }
-    if (object.id === "weight" && destination.id === "button" && state2.currentRoom === "maze-button-room") {
+    if (object.id === "weight" && destinationId === "button" && state2.currentRoom === "maze-button-room") {
       return dropCarriedItem(state2, "weight");
     }
-    if (destination.id === "chute" && state2.currentRoom === "cave-entrance") {
-      return depositTreasure(state2, object.id);
+    if (destinationId === "chute" && state2.currentRoom === "cave-entrance") {
+      return depositTreasure(state2, object.id, "chute");
     }
-    if (destination.id === "disposal" && state2.currentRoom === "north-end-tunnel") {
-      return depositTreasure(state2, object.id);
+    if (destinationId === "disposal" && state2.currentRoom === "north-end-tunnel") {
+      return depositTreasure(state2, object.id, "disposal");
     }
-    if (destination.id === "urinal" && state2.currentRoom === "bathroom") {
+    if (destinationId === "urinal" && state2.currentRoom === "bathroom") {
+      let roomObjects = withRoomObjects(state2.roomObjects, "urinal-room", [
+        ...state2.roomObjects["urinal-room"],
+        object.id,
+      ]);
+      let jarContents = state2.jarContents;
+      if (object.id === "jar" && jarContents.length > 0) {
+        const detached = detachJarContents(state2, roomObjects, "urinal-room");
+        roomObjects = detached.roomObjects;
+        jarContents = detached.jarContents;
+      }
       return result(
         {
           ...state2,
           inventory: removeOne(state2.inventory, object.id),
-          roomObjects: withRoomObjects(state2.roomObjects, "urinal-room", [
-            ...state2.roomObjects["urinal-room"],
-            object.id,
-          ]),
+          roomObjects,
+          jarContents,
         },
         [gameMessages.objectInUrinal],
       );
     }
-    if (destination.id === "box" && state2.currentRoom === "stair-landing") {
+    if (destinationId === "box" && state2.currentRoom === "stair-landing") {
       if (object.id !== "key") {
         return result(state2, [gameMessages.cannotUpgradeWithObject]);
       }
@@ -5094,7 +5225,7 @@
         [gameMessages.keyUpgraded],
       );
     }
-    if (destination.id === "pc" && state2.currentRoom === "pc-area") {
+    if (destinationId === "pc" && state2.currentRoom === "pc-area") {
       if (object.id !== "floppy") {
         return result(state2, [gameMessages.pcRejectsObject]);
       }
@@ -5107,7 +5238,7 @@
         [gameMessages.floppyInserted],
       );
     }
-    if (destination.id === "jar" && state2.inventory.includes("jar")) {
+    if (destinationId === "jar" && state2.inventory.includes("jar")) {
       if (!jarItemIds.includes(object.id)) {
         return result(state2, [gameMessages.jarDoesNotFit]);
       }
@@ -5117,30 +5248,55 @@
           inventory: removeOne(state2.inventory, object.id),
           jarContents: [...state2.jarContents, object.id],
         },
-        [gameMessages.dropped],
+        [gameMessages.jarItemAdded],
       );
     }
     return result(state2, [gameMessages.cannotCombine]);
   }
-  function depositTreasure(state2, itemId) {
+  function depositTreasure(state2, itemId, destination) {
+    let roomObjects = withRoomObjects(state2.roomObjects, "treasure-room", [
+      ...state2.roomObjects["treasure-room"],
+      itemId,
+    ]);
+    let jarContents = state2.jarContents;
+    if (itemId === "jar" && jarContents.length > 0) {
+      const detached = detachJarContents(state2, roomObjects, "treasure-room");
+      roomObjects = detached.roomObjects;
+      jarContents = detached.jarContents;
+    }
     const nextState = {
       ...state2,
       inventory: removeOne(state2.inventory, itemId),
-      roomObjects: withRoomObjects(state2.roomObjects, "treasure-room", [
-        ...state2.roomObjects["treasure-room"],
-        itemId,
-      ]),
+      roomObjects,
+      jarContents,
     };
     const scoredState = {
       ...nextState,
       score: regularScore(nextState),
     };
+    const depositMessage =
+      destination === "disposal"
+        ? gameMessages.treasureDisposed
+        : destination === "mail"
+          ? gameMessages.treasureMailed
+          : gameMessages.treasureDeposited;
     return result(
       scoredState,
       scoredState.score > state2.score
-        ? [`${gameMessages.treasureDeposited} Your score is now ${String(scoredState.score)} out of 90.`]
-        : [gameMessages.treasureDeposited],
+        ? [`${depositMessage} Your score is now ${String(scoredState.score)} out of 90.`]
+        : [depositMessage],
     );
+  }
+  function unixCommandVerb(command) {
+    const verb = command.split(" ")[0] ?? "";
+    if (verb === "quit") {
+      return "exit";
+    }
+    return unixCommandIds.includes(verb) ? verb : null;
+  }
+  function isUnixCommandTransferred(state2, command) {
+    const verb = unixCommandVerb(command);
+    return verb !== null && verb !== "exit" && verb !== "help" && state2.sentUnixCommands.includes(verb);
   }
   function typeAtComputer(state2) {
     if (state2.currentRoom !== "computer-room") {
@@ -5159,6 +5315,9 @@
     );
   }
   function handleUnixCommand(state2, command) {
+    if (isUnixCommandTransferred(state2, command)) {
+      return result(state2, [gameMessages.commandTransferred]);
+    }
     if (command === "exit" || command === "quit") {
       return result(
         {
@@ -5276,15 +5435,17 @@
       : result(state2, [gameMessages.unixCommandNotFound]);
   }
   function completeGammaRlogin(state2) {
+    const transferredItems = [...state2.inventory, ...(state2.inventory.includes("jar") ? state2.jarContents : [])];
     const transferred = enterRoom(
       {
         ...state2,
         mode: "dungeon",
         pendingPrompt: null,
         inventory: [],
+        jarContents: [],
         roomObjects: withRoomObjects(state2.roomObjects, "computer-room", [
           ...state2.roomObjects["computer-room"],
-          ...state2.inventory,
+          ...transferredItems,
         ]),
       },
       "receiving-room",
@@ -5317,7 +5478,7 @@
     if (command.startsWith("send command ")) {
       const commandName = command.slice("send command ".length);
       if (
-        !unixCommandIds.some((command2) => command2 === commandName) ||
+        !transferableUnixCommandIds.some((candidate) => candidate === commandName) ||
         state2.sentUnixCommands.includes(commandName)
       ) {
         return result(state2, [gameMessages.fileNotFound]);
@@ -5335,14 +5496,23 @@
       if (item === void 0 || !state2.inventory.includes(item.id)) {
         return result(state2, [gameMessages.fileNotFound]);
       }
-      const receivedItem = state2.ftpTransferType === "binary" ? item.id : "protoplasm";
+      const additions = [];
+      if (state2.ftpTransferType === "binary") {
+        additions.push(item.id);
+        if (item.id === "jar") {
+          additions.push(...state2.jarContents);
+        }
+      } else if (!state2.roomObjects["receiving-room"].includes("protoplasm")) {
+        additions.push("protoplasm");
+      }
       return result(
         {
           ...state2,
           inventory: removeOne(state2.inventory, item.id),
+          jarContents: item.id === "jar" ? [] : state2.jarContents,
           roomObjects: withRoomObjects(state2.roomObjects, "receiving-room", [
             ...state2.roomObjects["receiving-room"],
-            receivedItem,
+            ...additions,
           ]),
         },
         [gameMessages.transferComplete],
@@ -5420,14 +5590,16 @@
     if (state2.unixDirectory.kind === "room") {
       return [
         "description",
-        ...state2.roomObjects[state2.unixDirectory.roomId].map((itemId) => `${primaryAlias(itemId)}.o`),
+        ...state2.roomObjects[state2.unixDirectory.roomId]
+          .filter((itemId) => getItem(itemId).portable)
+          .map((itemId) => getItem(itemId).unixFile ?? `${primaryAlias(itemId)}.o`),
       ].join("\n");
     }
     const commands = unixCommandIds.filter((command) => !state2.sentUnixCommands.includes(command));
     return [
       ...commands.map((command) => `-rwxr-xr-x ${command}`),
       state2.uncompressed ? "" : "-rwxr-xr-x paper.o.Z",
-      ...state2.inventory.map((itemId) => `-rw-r--r-- ${primaryAlias(itemId)}.o`),
+      ...state2.inventory.map((itemId) => `-rw-r--r-- ${getItem(itemId).unixFile ?? `${primaryAlias(itemId)}.o`}`),
     ]
       .filter((line) => line.length > 0)
       .join("\n");
@@ -5453,18 +5625,25 @@
       return result(state2, [gameMessages.nothingHere]);
     }
     if (item.id === "cable" && state2.currentRoom === "gamma-computing-center") {
-      const inventoryInGamma = [...state2.inventory];
       const retainedInventory = state2.inventory.includes("key") ? ["key"] : [];
-      const gammaItems = inventoryInGamma.filter((itemId) => itemId !== "key");
+      const gammaItems = state2.inventory.filter((itemId) => itemId !== "key");
+      let gammaObjects = withRoomObjects(state2.roomObjects, "gamma-computing-center", [
+        ...state2.roomObjects["gamma-computing-center"],
+        ...gammaItems,
+      ]);
+      let jarContents = state2.jarContents;
+      if (state2.inventory.includes("jar") && jarContents.length > 0) {
+        const detached = detachJarContents(state2, gammaObjects, "gamma-computing-center");
+        gammaObjects = detached.roomObjects;
+        jarContents = detached.jarContents;
+      }
       const transition = enterRoom(
         {
           ...state2,
           inventory: retainedInventory,
+          jarContents,
           ethernetConnected: false,
-          roomObjects: withRoomObjects(state2.roomObjects, "gamma-computing-center", [
-            ...state2.roomObjects["gamma-computing-center"],
-            ...gammaItems,
-          ]),
+          roomObjects: gammaObjects,
         },
         "computer-room",
         "east",
@@ -5475,14 +5654,18 @@
       };
     }
     if (item.portable) {
+      const brokenState = {
+        ...state2,
+        roomObjects: withRoomObjects(
+          state2.roomObjects,
+          state2.currentRoom,
+          removeOne(state2.roomObjects[state2.currentRoom], item.id),
+        ),
+      };
       return result(
         {
-          ...state2,
-          roomObjects: withRoomObjects(
-            state2.roomObjects,
-            state2.currentRoom,
-            removeOne(state2.roomObjects[state2.currentRoom], item.id),
-          ),
+          ...brokenState,
+          score: regularScore(brokenState),
         },
         [gameMessages.objectBroken],
       );
@@ -5526,18 +5709,39 @@
     if (item === void 0) {
       return result(state2, [gameMessages.unknownObject]);
     }
-    if (item.id === "gate" && state2.buildingGateOpen) {
-      return result(state2, [gameMessages.gateOpenDescription]);
+    const effectiveItem = item.id === "computer" && state2.currentRoom === "pc-area" ? getItem("pc") : item;
+    if (!visibleItems(state2).includes(effectiveItem.id)) {
+      return result(state2, [gameMessages.nothingHere]);
     }
-    if (item.id === "computer" && state2.computerRepaired) {
-      return result(state2, [gameMessages.computerRunningExamination]);
+    if (effectiveItem.id === "gate") {
+      if (state2.currentRoom === "building-front") {
+        return result(state2, [
+          state2.buildingGateOpen ? gameMessages.gateOpenDescription : gameMessages.buildingGateDescription,
+        ]);
+      }
+      if (state2.currentRoom === "main-maple") {
+        return result(state2, [gameMessages.museumGateDescription]);
+      }
     }
-    if (item.id === "bone" && state2.currentRoom === "marine-life-area" && state2.blackLight) {
+    if (effectiveItem.id === "computer") {
+      if (state2.currentRoom === "computer-room") {
+        return result(state2, [
+          state2.computerRepaired ? gameMessages.computerRunningExamination : effectiveItem.examination,
+        ]);
+      }
+      return result(state2, [
+        state2.currentRoom === "gamma-computing-center"
+          ? gameMessages.gammaComputerExamination
+          : gameMessages.endgameComputerExamination,
+      ]);
+    }
+    if (effectiveItem.id === "bone" && state2.currentRoom === "marine-life-area" && state2.blackLight) {
       return result(state2, [gameMessages.boneClue]);
     }
-    return visibleItems(state2).includes(item.id)
-      ? result(state2, [item.examination])
-      : result(state2, [gameMessages.nothingHere]);
+    if (effectiveItem.id === "soft-ground" && state2.diggables[state2.currentRoom] === null) {
+      return result(state2, [gameMessages.softGroundDug]);
+    }
+    return result(state2, [effectiveItem.examination]);
   }
   function createActions(state2) {
     if (state2.lifecycle !== "playing") {
@@ -5877,17 +6081,9 @@
     if (state2.unixDirectory.kind === "room") {
       actions2.push(promptAction("Read room description", "cat description"));
     }
-    for (const command of state2.sentUnixCommands) {
-      if (command === "exit" || command === "help") {
-        continue;
-      }
-      for (let index = actions2.length - 1; index >= 0; index -= 1) {
-        if (actions2[index]?.command.startsWith(command)) {
-          actions2.splice(index, 1);
-        }
-      }
-    }
-    return actions2.map((action) => ({ ...action, category: "utility" }));
+    return actions2
+      .filter((action) => !isUnixCommandTransferred(state2, action.command))
+      .map((action) => ({ ...action, category: "utility" }));
   }
   function createFtpActions(state2) {
     const actions2 = [
@@ -5900,7 +6096,7 @@
       const item = getItem(itemId);
       actions2.push(promptAction(`Send ${item.name}`, `send ${primaryAlias(itemId)}`));
     }
-    for (const command of unixCommandIds) {
+    for (const command of transferableUnixCommandIds) {
       if (!state2.sentUnixCommands.includes(command)) {
         actions2.push(promptAction(`Send command ${command}`, `send command ${command}`));
       }
@@ -5918,6 +6114,7 @@
   function movementAction(state2, direction, destination) {
     const dangerous = !isRoomIlluminated(state2);
     const driving = state2.inBus;
+    const busBlocked = state2.inBus && !isTownRoom(destination);
     return {
       label: dangerous
         ? `${directionLabels[direction]} (dangerous)`
@@ -5929,7 +6126,7 @@
       category: "movement",
       targetScope: "movement",
       targetId: destination,
-      disabledReason: null,
+      disabledReason: busBlocked ? "The bus cannot leave the town" : null,
     };
   }
   function conditionalAction(state2, direction) {
@@ -6092,10 +6289,13 @@
       }
     }
     if (state2.currentRoom === "reception-area" && direction === "south") {
+      const fatal = state2.saunaLevel === 3;
       return {
-        label: directionLabels[direction],
+        label: fatal ? `${directionLabels[direction]} (dangerous)` : directionLabels[direction],
         command: direction,
-        spokenAction: "You leave the health and fitness center.",
+        spokenAction: fatal
+          ? "You leave the health and fitness center. The overheating building is about to explode. This is dangerous."
+          : "You leave the health and fitness center.",
         category: "movement",
         targetScope: "movement",
         targetId: "health-club-front",
@@ -6279,7 +6479,13 @@
         display: `${item.glyph} ${item.name}`,
       };
     });
-    const boxWidth = Math.max(42, ...roomItems.map(({ display }) => display.length + 6), room.name.length + 8);
+    const busNotice = "You are driving the bus.";
+    const boxWidth = Math.max(
+      42,
+      ...roomItems.map(({ display }) => display.length + 6),
+      ...(state2.inBus ? [busNotice.length + 4] : []),
+      room.name.length + 8,
+    );
     const innerWidth = boxWidth - 4;
     const border = `+${"-".repeat(boxWidth - 2)}+`;
     const contentRows = [
@@ -6296,6 +6502,7 @@
               textLength: 36,
             },
           ]),
+      ...(state2.inBus ? [{ segments: [textSegment(busNotice)], textLength: busNotice.length }] : []),
       ...roomItems.map(({ item, itemActions, display }) => ({
         segments:
           itemActions.length > 0 ? [itemSegment(display, item.id, item.name, itemActions)] : [textSegment(display)],
@@ -6698,6 +6905,18 @@ ${fogPreviewArtRows.join("\n")}`,
       [roomId]: objects,
     };
   }
+  function detachJarContents(state2, roomObjects, destinationRoom) {
+    if (state2.jarContents.length === 0) {
+      return { roomObjects, jarContents: state2.jarContents };
+    }
+    return {
+      roomObjects: withRoomObjects(roomObjects, destinationRoom, [
+        ...roomObjects[destinationRoom],
+        ...state2.jarContents,
+      ]),
+      jarContents: [],
+    };
+  }
   function cloneRoomObjects(roomObjects) {
     return mapRoomRecord(roomObjects, (items) => [...items]);
   }
@@ -6806,9 +7025,14 @@ ${fogPreviewArtRows.join("\n")}`,
     if (messages2.length === 0) {
       return "";
     }
-    if (previousState.currentRoom !== result2.state.currentRoom && messages2.length > 1) {
-      const roomName = stripSentencePunctuation(messages2[0] ?? "");
-      return `You arrive at ${roomName}. ${messages2.slice(1).join(" ")}`;
+    if (previousState.currentRoom !== result2.state.currentRoom) {
+      const roomName = roomsById.get(result2.state.currentRoom)?.name;
+      const firstMessage = messages2[0] ?? "";
+      if (roomName !== void 0 && firstMessage === roomName) {
+        const arrival = `You arrive at ${stripSentencePunctuation(firstMessage)}.`;
+        return messages2.length > 1 ? `${arrival} ${messages2.slice(1).join(" ")}` : arrival;
+      }
+      return messages2.join(" ");
     }
     if (messages2.length === 1 && messages2[0] === "Taken.") {
       return "It is now in your inventory.";
@@ -7030,8 +7254,21 @@ ${fogPreviewArtRows.join("\n")}`,
     if (state2.pendingPrompt?.kind === "ftp-login" && state2.mode !== "ftp") {
       throw new Error(`${path}.pendingPrompt is invalid in the current mode.`);
     }
-    if (state2.pendingPrompt?.kind === "question" && state2.currentQuestionId !== state2.pendingPrompt.questionId) {
-      throw new Error(`${path}.pendingPrompt does not match the current question.`);
+    if (state2.pendingPrompt?.kind === "question") {
+      if (!questionIds.has(state2.pendingPrompt.questionId)) {
+        throw new Error(`${path}.pendingPrompt references an unknown question.`);
+      }
+      if (state2.currentQuestionId !== state2.pendingPrompt.questionId) {
+        throw new Error(`${path}.pendingPrompt does not match the current question.`);
+      }
+    }
+    if (state2.currentQuestionId !== null) {
+      if (!questionIds.has(state2.currentQuestionId)) {
+        throw new Error(`${path}.currentQuestionId references an unknown question.`);
+      }
+      if (state2.pendingPrompt?.kind !== "question") {
+        throw new Error(`${path}.currentQuestionId requires a pending question prompt.`);
+      }
     }
     if (
       state2.questionOrder.some((questionId) => !questionIds.has(questionId)) ||

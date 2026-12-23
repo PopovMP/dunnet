@@ -34,6 +34,7 @@ export interface ItemDefinition {
   readonly maximumCopies: number;
   readonly points: number;
   readonly portable: boolean;
+  readonly unixFile: string | null;
   readonly aliases: readonly string[];
   readonly examination: string;
 }
@@ -404,9 +405,19 @@ function validateResources(): void {
     }
   }
 
+  assertUnique(
+    itemDefinitions.flatMap((item) => (item.unixFile === null ? [] : [item.unixFile])),
+    "Unix item filename",
+  );
   for (const item of itemDefinitions) {
     if (item.aliases.length === 0) {
       throw new Error(`Item "${item.id}" must define at least one alias.`);
+    }
+    if (item.portable && (item.unixFile === null || !/^[a-z0-9-]+\.o$/.test(item.unixFile))) {
+      throw new Error(`Portable item "${item.id}" must define a valid Unix filename.`);
+    }
+    if (!item.portable && item.unixFile !== null) {
+      throw new Error(`Non-portable item "${item.id}" must not define a Unix filename.`);
     }
     if (!Number.isInteger(item.weight) || item.weight < 0) {
       throw new Error(`Item "${item.id}" has an invalid weight.`);
@@ -561,6 +572,7 @@ function parseItem(value: unknown, index: number): ItemDefinition {
     maximumCopies: expectNumber(item["maximumCopies"], `${path}.maximumCopies`),
     points: expectNumber(item["points"], `${path}.points`),
     portable: expectBoolean(item["portable"], `${path}.portable`),
+    unixFile: item["unixFile"] === null ? null : expectString(item["unixFile"], `${path}.unixFile`),
     aliases: expectArray(item["aliases"], `${path}.aliases`).map((alias, aliasIndex) =>
       expectString(alias, `${path}.aliases[${String(aliasIndex)}]`),
     ),
