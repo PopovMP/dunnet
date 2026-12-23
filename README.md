@@ -3,6 +3,10 @@
 A browser implementation of the classic Emacs Elisp game, initialized from the upstream
 [`dunnet.el`](./ref/dunnet.el) reference.
 
+[Play online](https://popovmp.github.io/dunnet/)
+
+![Dunnet browser game](./docs/dunnet.png)
+
 The project is a complete, self-contained adventure that runs from a local file or static hosting without a
 server. World data, command definitions, messages, clues, quiz questions, and UI symbols live in external JSON
 resources under `src/data`.
