@@ -3,7 +3,7 @@ import { gameMessages } from "./data.ts";
 import { selectActionPanelActions } from "./action-panel.ts";
 import { isActionDisabled, resolveActionButton } from "./action-button.ts";
 import { selectFocusAction } from "./focus.ts";
-import { createCommandNarration } from "./speech.ts";
+import { createCommandNarration, formatMessageForSpeech } from "./speech.ts";
 import { loadGameState, loadSpeechPreference, saveGameState, saveSpeechPreference } from "./persistence.ts";
 import { recentMessageLimit } from "./types.ts";
 import type { PersistenceStorage } from "./persistence.ts";
@@ -212,7 +212,7 @@ document.addEventListener(
 function dispatch(command: string, spokenAction: string, pointerActivated = false): void {
   const previousState = state;
   const action = createGameView(state).actions.find((viewAction) => viewAction.command === command);
-  const result = dispatchCommand(state, command);
+  const result = dispatchCommand(state, command, () => Math.random());
   state = result.state;
   const saveError = persistGameState();
   const completedResult =
@@ -491,6 +491,7 @@ function renderInventory(view: GameView): void {
     const entry = document.createElement("li");
     entry.className = `inventory-entry item-category-${item.category}`;
     const name = document.createElement("span");
+    name.className = "inventory-item-name";
     const category = document.createElement("small");
     const weight = document.createElement("small");
     const contents = document.createElement("span");
@@ -552,7 +553,7 @@ function renderActions(view: GameView): void {
     actions.replaceChildren(createPromptCard(view.prompt, panelActions));
     return;
   }
-  const categories: readonly ActionCategory[] = ["prompt", "movement", "object", "utility"];
+  const categories: readonly ActionCategory[] = ["movement", "object", "utility"];
   const categoryLabels: Readonly<Record<ActionCategory, string>> = {
     prompt: "Prompt choices",
     movement: "Movement",
@@ -604,6 +605,7 @@ function createPromptCard(prompt: NonNullable<GameView["prompt"]>, promptActions
   title.textContent = prompt.title;
   const progress = document.createElement("p");
   progress.className = "prompt-progress";
+  progress.setAttribute("role", "status");
   progress.textContent = prompt.progress;
   const description = document.createElement("p");
   description.className = "prompt-description";
@@ -696,6 +698,12 @@ function renderMessages(view: GameView): void {
         ? "first-visit"
         : "";
   const paragraphs = view.messages.map((message) => {
+    if (isTerminalMessage(message, view.status.mode)) {
+      const block = document.createElement("pre");
+      block.className = "terminal-output";
+      block.textContent = message;
+      return block;
+    }
     const paragraph = document.createElement("p");
     paragraph.textContent = message;
     return paragraph;
@@ -709,7 +717,11 @@ function renderMessages(view: GameView): void {
   }
 
   messages.replaceChildren(...paragraphs);
-  messageAnnouncement.textContent = view.latestMessages.join(" ");
+  messageAnnouncement.textContent = view.latestMessages.map(formatMessageForSpeech).join(" ");
+}
+
+function isTerminalMessage(message: string, mode: GameView["status"]["mode"]): boolean {
+  return mode !== "Dungeon" || /[\n\t]| {2,}/.test(message);
 }
 
 function renderVictory(view: GameView): void {

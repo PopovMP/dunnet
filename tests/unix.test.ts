@@ -2,6 +2,7 @@ import { strict as assert } from "node:assert";
 import { test } from "node:test";
 
 import { createGameState, createGameView, dispatchCommand } from "../src/game.ts";
+import { createCommandNarration, formatMessageForSpeech } from "../src/speech.ts";
 import type { GameState, ItemId, RoomId } from "../src/game.ts";
 
 void test("the VAX login is button-driven and preserves the world view", () => {
@@ -19,6 +20,22 @@ void test("the VAX login is button-driven and preserves the world view", () => {
   assert.equal(result.state.loggedIn, true);
   assert.equal(result.state.pendingPrompt, null);
   assert.ok(createGameView(result).actions.some((action) => action.command === "ls"));
+});
+
+void test("Unix listings keep their layout but are spoken without file permissions", () => {
+  const state = loggedInState();
+  const action = createGameView(state).actions.find((candidate) => candidate.command === "ls");
+  assert.ok(action);
+  const listing = dispatchCommand(state, "ls");
+
+  assert.match(listing.messages[0] ?? "", /^-rwxr-xr-x ls$/m);
+  assert.equal(formatMessageForSpeech("drwxr-xr-x usr\ndrwxr-xr-x rooms"), "usr, rooms");
+  assert.equal(formatMessageForSpeech("-rw-r--r-- lamp.o"), "lamp.o");
+
+  const narration = createCommandNarration(action, state, listing);
+  assert.doesNotMatch(narration, /rwx|r--|drwx/);
+  assert.match(narration, /ls, pwd, cd/);
+  assert.match(narration, /paper\.o\.Z/);
 });
 
 void test("the Unix filesystem exposes files, rooms, and the uncompressed paper", () => {

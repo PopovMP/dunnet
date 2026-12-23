@@ -2,7 +2,7 @@ import { strict as assert } from "node:assert";
 import { test } from "node:test";
 
 import { selectActionPanelActions } from "../src/action-panel.ts";
-import { roomDefinitions } from "../src/data.ts";
+import { gameMessages, roomDefinitions } from "../src/data.ts";
 import { selectFocusAction } from "../src/focus.ts";
 import { createGameState, createGameView, describeRoom, dispatchCommand, runCommand } from "../src/game.ts";
 import { createCommandNarration, expandSpokenDirections } from "../src/speech.ts";
@@ -122,6 +122,24 @@ void test("minimap local windows never include unvisited rooms or their contents
 
   assert.deepEqual(view.mapMarkers.map((marker) => marker.roomId).sort(), [...discovered].sort());
   assert.doesNotMatch(serialized, /Building front|Bear hangout|Boulder|Coconuts/i);
+});
+
+void test("minimap local windows deduplicate self-loop maze rooms", () => {
+  const base = createGameState();
+  const state: GameState = {
+    ...base,
+    currentRoom: "maze-northwest",
+    visitedRooms: roomDefinitions.map((room) => room.id),
+  };
+  const view = createGameView(state);
+  const markerIds = view.mapMarkers.map((marker) => marker.roomId);
+
+  assert.equal(markerIds.filter((roomId) => roomId === "maze-northwest").length, 1);
+  assert.equal(new Set(markerIds).size, markerIds.length);
+  assert.ok(markerIds.length <= 7);
+  assert.ok(markerIds.includes("maze-thirsty"));
+  assert.ok(markerIds.includes("maze-twenty"));
+  assert.ok(markerIds.includes("maze-cabbage"));
 });
 
 void test("records each room's location art when leaving it", () => {
@@ -647,6 +665,44 @@ void test("object speech names the destination of a transfer", () => {
   );
 });
 
+void test("location guidance follows the active prompt, mode, and lifecycle", () => {
+  const base = createGameState();
+  const inPrompt: GameState = {
+    ...base,
+    currentRoom: "north-end-cave-passage",
+    visitedRooms: [...base.visitedRooms, "north-end-cave-passage"],
+    pendingPrompt: { kind: "combination", entered: "" },
+  };
+
+  assert.equal(createGameView(base).locationHint, gameMessages.locationHint);
+  assert.equal(createGameView(inPrompt).locationHint, gameMessages.locationHintPrompt);
+  assert.equal(createGameView({ ...base, mode: "unix" }).locationHint, gameMessages.locationHintMode);
+  assert.equal(createGameView({ ...base, lifecycle: "dead" }).locationHint, gameMessages.locationHintEnded);
+});
+
+void test("treasure progress follows the scoring reset caused by urine", () => {
+  const base = createGameState();
+  const view = createGameView({
+    ...base,
+    score: 0,
+    roomObjects: {
+      ...base.roomObjects,
+      "treasure-room": ["diamond", "urine"],
+    },
+  });
+
+  assert.equal(view.status.score, 0);
+  assert.equal(view.status.treasuresScored, 0);
+});
+
+void test("restart after death uses the supplied random source", () => {
+  const dead: GameState = { ...createGameState(), lifecycle: "dead" };
+  const restarted = dispatchCommand(dead, "restart", () => 0.1);
+
+  assert.equal(restarted.state.lifecycle, "playing");
+  assert.equal(restarted.state.combination, 190);
+});
+
 void test("clear is represented as a view effect", () => {
   const result = dispatchCommand(createGameState(), "clear");
 
@@ -700,6 +756,22 @@ void test("discovers and deduplicates readable clues in the persistent journal",
     "west",
   );
   assert.ok(computer.state.discoveredClues.includes("pokey-name"));
+});
+
+void test("room clues are discovered in restored states only when the room is lit", () => {
+  const base = createGameState();
+  const darkPcArea: GameState = {
+    ...base,
+    currentRoom: "pc-area",
+    visitedRooms: [...base.visitedRooms, "pc-area"],
+    inventory: [],
+    turn: 10,
+  };
+  const dark = dispatchCommand(darkPcArea, "help");
+  const lit = dispatchCommand({ ...darkPcArea, inventory: ["lamp"] }, "help");
+
+  assert.ok(!dark.state.discoveredClues.includes("pc-instructions"));
+  assert.ok(lit.state.discoveredClues.includes("pc-instructions"));
 });
 
 function findMovementSegment(view: ReturnType<typeof createGameView>, command: string) {

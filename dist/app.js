@@ -16,6 +16,9 @@
     onboarding:
       "Explore by clicking roads, and examine or manage underlined room and inventory items. Recover treasures, deliver them to scoring places, and use the minimap to track where you have been.",
     locationHint: "Roads and underlined items are clickable.",
+    locationHintPrompt: "Choose a prompt option below to continue.",
+    locationHintMode: "Use the available computer commands below.",
+    locationHintEnded: "The game has ended. Choose Restart to play again.",
     firstVisit: "New location discovered and added to your minimap.",
     notCarrying: "You don't have that.",
     loadTooHeavy: "Your load would be too heavy.",
@@ -4420,16 +4423,16 @@
       lifecycle: "playing",
     };
   }
-  function dispatchCommand(state2, input) {
-    return recordCommandOutput(state2, dispatchCommandTransition(state2, input));
+  function dispatchCommand(state2, input, random = () => 0.501) {
+    return recordCommandOutput(state2, dispatchCommandTransition(state2, input, random));
   }
-  function dispatchCommandTransition(state2, input) {
+  function dispatchCommandTransition(state2, input, random) {
     const command = normalizeCommand(input);
     if (command.length === 0) {
       return result(state2);
     }
     if (command === "restart" && state2.lifecycle !== "playing") {
-      return result(createGameState(), [gameMessages.restart]);
+      return result(createGameState(random), [gameMessages.restart]);
     }
     if (state2.lifecycle === "dead") {
       return result(state2, [gameMessages.dead]);
@@ -4798,7 +4801,7 @@
       },
       activeRegion: room.region,
       atmosphere,
-      locationHint: gameMessages.locationHint,
+      locationHint: locationHintFor(state2),
       blockedExits: blockedExits2,
       locationRows: locationRows2,
       locationSegments,
@@ -5819,6 +5822,7 @@
           mode: "dungeon",
           pendingPrompt: null,
           endgame: true,
+          roomObjects: withRoomObjects(state2.roomObjects, "endgame-treasure-room", ["bill"]),
         },
         "treasure-room",
         "in",
@@ -7047,9 +7051,14 @@
     const discoveredRooms = roomDefinitions.filter((room) => state2.visitedRooms.includes(room.id));
     const currentRoom = getRoom(state2.currentRoom);
     const discoveredIds = new Set(discoveredRooms.map((room) => room.id));
-    const directNeighborIds = new Set(Object.values(currentRoom.exits).filter((roomId) => discoveredIds.has(roomId)));
+    const directNeighborIds = /* @__PURE__ */ new Set();
+    for (const roomId of Object.values(currentRoom.exits)) {
+      if (roomId !== currentRoom.id && discoveredIds.has(roomId)) {
+        directNeighborIds.add(roomId);
+      }
+    }
     for (const room of discoveredRooms) {
-      if (Object.values(room.exits).includes(currentRoom.id)) {
+      if (room.id !== currentRoom.id && Object.values(room.exits).includes(currentRoom.id)) {
         directNeighborIds.add(room.id);
       }
     }
@@ -7057,13 +7066,14 @@
       const distanceDifference = layoutDistance(currentRoom, left) - layoutDistance(currentRoom, right);
       return distanceDifference === 0 ? left.legacyId - right.legacyId : distanceDifference;
     };
-    const visibleRooms = [
-      currentRoom,
-      ...discoveredRooms.filter((room) => directNeighborIds.has(room.id)).sort(byDistanceFromCurrent),
-      ...discoveredRooms
-        .filter((room) => room.id !== currentRoom.id && !directNeighborIds.has(room.id))
-        .sort(byDistanceFromCurrent),
-    ].slice(0, minimapNearbyRoomLimit + 1);
+    const nearbyRooms = discoveredRooms
+      .filter((room) => room.id !== currentRoom.id)
+      .sort((left, right) => {
+        const leftIsNeighbor = directNeighborIds.has(left.id) ? 0 : 1;
+        const rightIsNeighbor = directNeighborIds.has(right.id) ? 0 : 1;
+        return leftIsNeighbor - rightIsNeighbor || byDistanceFromCurrent(left, right);
+      });
+    const visibleRooms = [currentRoom, ...nearbyRooms].slice(0, minimapNearbyRoomLimit + 1);
     const visibleIds = new Set(visibleRooms.map((room) => room.id));
     const minX = Math.min(...visibleRooms.map((room) => room.layout.x));
     const minY = Math.min(...visibleRooms.map((room) => room.layout.y));
@@ -7382,8 +7392,7 @@ ${fogPreviewArtRows.join("\n")}`,
       }
       const discovered = clue.triggers.some((trigger) =>
         trigger.kind === "room"
-          ? previousState.currentRoom !== commandResult.state.currentRoom &&
-            commandResult.state.currentRoom === trigger.roomId
+          ? commandResult.state.currentRoom === trigger.roomId && isRoomIlluminated(commandResult.state)
           : commandResult.messages.includes(trigger.text),
       );
       if (discovered) {
@@ -7417,11 +7426,26 @@ ${fogPreviewArtRows.join("\n")}`,
     return state2.endgame ? endgameScore(state2) : regularScore(state2);
   }
   function scoredTreasureItems(state2) {
+    if (!state2.endgame && state2.roomObjects["treasure-room"].includes("urine")) {
+      return [];
+    }
     const treasureRoom = state2.endgame ? "endgame-treasure-room" : "treasure-room";
     return state2.roomObjects[treasureRoom].flatMap((itemId) => {
       const item = getItem(itemId);
       return item.points > 0 ? [item] : [];
     });
+  }
+  function locationHintFor(state2) {
+    if (state2.lifecycle !== "playing") {
+      return gameMessages.locationHintEnded;
+    }
+    if (state2.pendingPrompt !== null) {
+      return gameMessages.locationHintPrompt;
+    }
+    if (state2.mode !== "dungeon") {
+      return gameMessages.locationHintMode;
+    }
+    return gameMessages.locationHint;
   }
   function promptProgress(state2) {
     const prompt = state2.pendingPrompt;
@@ -7525,21 +7549,33 @@ ${fogPreviewArtRows.join("\n")}`,
         .join(" "),
     );
   }
+  var unixPermissionPrefix = /^[a-z-][rwxst-]{9}[@+.]?\s+/i;
+  function formatMessageForSpeech(message) {
+    const lines = message.split("\n");
+    if (!lines.some((line) => unixPermissionPrefix.test(line))) {
+      return message;
+    }
+    return lines
+      .map((line) => line.replace(unixPermissionPrefix, "").trim())
+      .filter((line) => line.length > 0)
+      .join(", ");
+  }
   function narrateOutput(previousState, result2) {
     const messages2 = result2.messages;
     if (messages2.length === 0) {
       return "";
     }
+    const spokenMessages = messages2.map(formatMessageForSpeech);
     if (previousState.currentRoom !== result2.state.currentRoom) {
       const roomName = roomsById.get(result2.state.currentRoom)?.name;
       const firstMessage = messages2[0] ?? "";
       if (roomName !== void 0 && firstMessage === roomName) {
         const arrival = `You arrive at ${stripSentencePunctuation(firstMessage)}.`;
-        return messages2.length > 1 ? `${arrival} ${messages2.slice(1).join(" ")}` : arrival;
+        return spokenMessages.length > 1 ? `${arrival} ${spokenMessages.slice(1).join(" ")}` : arrival;
       }
-      return messages2.join(" ");
+      return spokenMessages.join(" ");
     }
-    return messages2.join(" ");
+    return spokenMessages.join(" ");
   }
   function stripSentencePunctuation(value) {
     return value.replace(/[.!?]+$/, "");
@@ -7549,7 +7585,7 @@ ${fogPreviewArtRows.join("\n")}`,
   var gameKey = "dunnet.game.v1";
   var speechKey = "dunnet.speech.v1";
   var saveVersion = 12;
-  var previousSaveVersion = 11;
+  var minimumSaveVersion = 1;
   var roomIds2 = new Set(roomDefinitions.map((room) => room.id));
   var itemIds2 = new Set(itemDefinitions.map((item) => item.id));
   var portableItemIds = new Set(itemDefinitions.filter((item) => item.portable).map((item) => item.id));
@@ -7586,17 +7622,10 @@ ${fogPreviewArtRows.join("\n")}`,
     const envelope = expectRecord2(parseJson(serialized, "saved game"), "saved game");
     const version = envelope["version"];
     if (
-      version === 1 ||
-      version === 2 ||
-      version === 3 ||
-      version === 4 ||
-      version === 5 ||
-      version === 6 ||
-      version === 7 ||
-      version === 8 ||
-      version === 9 ||
-      version === 10 ||
-      version === previousSaveVersion
+      typeof version === "number" &&
+      Number.isInteger(version) &&
+      version >= minimumSaveVersion &&
+      version < saveVersion
     ) {
       return migratePreviousGameState(envelope["state"], version, "saved game state");
     }
@@ -8265,7 +8294,7 @@ ${fogPreviewArtRows.join("\n")}`,
   function dispatch(command, spokenAction, pointerActivated = false) {
     const previousState = state;
     const action = createGameView(state).actions.find((viewAction) => viewAction.command === command);
-    const result2 = dispatchCommand(state, command);
+    const result2 = dispatchCommand(state, command, () => Math.random());
     state = result2.state;
     const saveError = persistGameState();
     const completedResult =
@@ -8525,6 +8554,7 @@ ${fogPreviewArtRows.join("\n")}`,
       const entry = document.createElement("li");
       entry.className = `inventory-entry item-category-${item.category}`;
       const name = document.createElement("span");
+      name.className = "inventory-item-name";
       const category = document.createElement("small");
       const weight = document.createElement("small");
       const contents = document.createElement("span");
@@ -8583,7 +8613,7 @@ ${fogPreviewArtRows.join("\n")}`,
       actions.replaceChildren(createPromptCard(view.prompt, panelActions));
       return;
     }
-    const categories = ["prompt", "movement", "object", "utility"];
+    const categories = ["movement", "object", "utility"];
     const categoryLabels = {
       prompt: "Prompt choices",
       movement: "Movement",
@@ -8627,6 +8657,7 @@ ${fogPreviewArtRows.join("\n")}`,
     title.textContent = prompt.title;
     const progress = document.createElement("p");
     progress.className = "prompt-progress";
+    progress.setAttribute("role", "status");
     progress.textContent = prompt.progress;
     const description = document.createElement("p");
     description.className = "prompt-description";
@@ -8712,6 +8743,12 @@ ${fogPreviewArtRows.join("\n")}`,
           ? "first-visit"
           : "";
     const paragraphs = view.messages.map((message) => {
+      if (isTerminalMessage(message, view.status.mode)) {
+        const block = document.createElement("pre");
+        block.className = "terminal-output";
+        block.textContent = message;
+        return block;
+      }
       const paragraph = document.createElement("p");
       paragraph.textContent = message;
       return paragraph;
@@ -8723,7 +8760,10 @@ ${fogPreviewArtRows.join("\n")}`,
       paragraphs.push(empty);
     }
     messages.replaceChildren(...paragraphs);
-    messageAnnouncement.textContent = view.latestMessages.join(" ");
+    messageAnnouncement.textContent = view.latestMessages.map(formatMessageForSpeech).join(" ");
+  }
+  function isTerminalMessage(message, mode) {
+    return mode !== "Dungeon" || /[\n\t]| {2,}/.test(message);
   }
   function renderVictory(view) {
     if (view.victory === null) {

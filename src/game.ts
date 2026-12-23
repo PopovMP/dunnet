@@ -220,18 +220,18 @@ export function createGameState(random: () => number = () => 0.501): GameState {
   };
 }
 
-export function dispatchCommand(state: GameState, input: string): CommandResult {
-  return recordCommandOutput(state, dispatchCommandTransition(state, input));
+export function dispatchCommand(state: GameState, input: string, random: () => number = () => 0.501): CommandResult {
+  return recordCommandOutput(state, dispatchCommandTransition(state, input, random));
 }
 
-function dispatchCommandTransition(state: GameState, input: string): CommandResult {
+function dispatchCommandTransition(state: GameState, input: string, random: () => number): CommandResult {
   const command = normalizeCommand(input);
   if (command.length === 0) {
     return result(state);
   }
 
   if (command === "restart" && state.lifecycle !== "playing") {
-    return result(createGameState(), [gameMessages.restart]);
+    return result(createGameState(random), [gameMessages.restart]);
   }
 
   if (state.lifecycle === "dead") {
@@ -620,7 +620,7 @@ export function createGameView(stateOrResult: GameState | CommandResult, message
     },
     activeRegion: room.region,
     atmosphere,
-    locationHint: gameMessages.locationHint,
+    locationHint: locationHintFor(state),
     blockedExits,
     locationRows,
     locationSegments,
@@ -1671,6 +1671,7 @@ function handleUnixCommand(state: GameState, command: string): CommandResult {
         mode: "dungeon",
         pendingPrompt: null,
         endgame: true,
+        roomObjects: withRoomObjects(state.roomObjects, "endgame-treasure-room", ["bill"]),
       },
       "treasure-room",
       "in",
@@ -2967,11 +2968,14 @@ function createMinimap(state: GameState, currentLocationRows: readonly string[])
   const discoveredRooms = roomDefinitions.filter((room) => state.visitedRooms.includes(room.id));
   const currentRoom = getRoom(state.currentRoom);
   const discoveredIds = new Set(discoveredRooms.map((room) => room.id));
-  const directNeighborIds = new Set<RoomId>(
-    Object.values(currentRoom.exits).filter((roomId) => discoveredIds.has(roomId)),
-  );
+  const directNeighborIds = new Set<RoomId>();
+  for (const roomId of Object.values(currentRoom.exits)) {
+    if (roomId !== currentRoom.id && discoveredIds.has(roomId)) {
+      directNeighborIds.add(roomId);
+    }
+  }
   for (const room of discoveredRooms) {
-    if (Object.values(room.exits).includes(currentRoom.id)) {
+    if (room.id !== currentRoom.id && Object.values(room.exits).includes(currentRoom.id)) {
       directNeighborIds.add(room.id);
     }
   }
@@ -2982,13 +2986,14 @@ function createMinimap(state: GameState, currentLocationRows: readonly string[])
     const distanceDifference = layoutDistance(currentRoom, left) - layoutDistance(currentRoom, right);
     return distanceDifference === 0 ? left.legacyId - right.legacyId : distanceDifference;
   };
-  const visibleRooms = [
-    currentRoom,
-    ...discoveredRooms.filter((room) => directNeighborIds.has(room.id)).sort(byDistanceFromCurrent),
-    ...discoveredRooms
-      .filter((room) => room.id !== currentRoom.id && !directNeighborIds.has(room.id))
-      .sort(byDistanceFromCurrent),
-  ].slice(0, minimapNearbyRoomLimit + 1);
+  const nearbyRooms = discoveredRooms
+    .filter((room) => room.id !== currentRoom.id)
+    .sort((left, right) => {
+      const leftIsNeighbor = directNeighborIds.has(left.id) ? 0 : 1;
+      const rightIsNeighbor = directNeighborIds.has(right.id) ? 0 : 1;
+      return leftIsNeighbor - rightIsNeighbor || byDistanceFromCurrent(left, right);
+    });
+  const visibleRooms = [currentRoom, ...nearbyRooms].slice(0, minimapNearbyRoomLimit + 1);
   const visibleIds = new Set(visibleRooms.map((room) => room.id));
   const minX = Math.min(...visibleRooms.map((room) => room.layout.x));
   const minY = Math.min(...visibleRooms.map((room) => room.layout.y));
@@ -3359,8 +3364,7 @@ function recordCommandOutput(previousState: GameState, commandResult: CommandRes
     }
     const discovered = clue.triggers.some((trigger) =>
       trigger.kind === "room"
-        ? previousState.currentRoom !== commandResult.state.currentRoom &&
-          commandResult.state.currentRoom === trigger.roomId
+        ? commandResult.state.currentRoom === trigger.roomId && isRoomIlluminated(commandResult.state)
         : commandResult.messages.includes(trigger.text),
     );
     if (discovered) {
@@ -3397,11 +3401,27 @@ function displayedScore(state: GameState): number {
 }
 
 function scoredTreasureItems(state: GameState): readonly ReturnType<typeof getItem>[] {
+  if (!state.endgame && state.roomObjects["treasure-room"].includes("urine")) {
+    return [];
+  }
   const treasureRoom = state.endgame ? "endgame-treasure-room" : "treasure-room";
   return state.roomObjects[treasureRoom].flatMap((itemId) => {
     const item = getItem(itemId);
     return item.points > 0 ? [item] : [];
   });
+}
+
+function locationHintFor(state: GameState): string {
+  if (state.lifecycle !== "playing") {
+    return gameMessages.locationHintEnded;
+  }
+  if (state.pendingPrompt !== null) {
+    return gameMessages.locationHintPrompt;
+  }
+  if (state.mode !== "dungeon") {
+    return gameMessages.locationHintMode;
+  }
+  return gameMessages.locationHint;
 }
 
 function promptProgress(state: GameState): string {

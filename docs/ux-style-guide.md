@@ -161,6 +161,7 @@ Keep behavior classes stable and reuse them:
 | `.inventory-item-button`    | Carried item that opens the shared action menu  |
 | `.inventory-item-static`    | Carried item without available object actions   |
 | `.action-reason`            | Inline disabled-action reason                   |
+| `.terminal-output`          | Monospace `<pre>` block for computer listings   |
 | `.visually-hidden`          | Screen-reader text without visual output        |
 
 Visual direction:

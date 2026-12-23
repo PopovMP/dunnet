@@ -28,23 +28,37 @@ export function expandSpokenDirections(text: string): string {
   );
 }
 
+const unixPermissionPrefix = /^[a-z-][rwxst-]{9}[@+.]?\s+/i;
+
+export function formatMessageForSpeech(message: string): string {
+  const lines = message.split("\n");
+  if (!lines.some((line) => unixPermissionPrefix.test(line))) {
+    return message;
+  }
+  return lines
+    .map((line) => line.replace(unixPermissionPrefix, "").trim())
+    .filter((line) => line.length > 0)
+    .join(", ");
+}
+
 function narrateOutput(previousState: GameState, result: CommandResult): string {
   const messages = result.messages;
   if (messages.length === 0) {
     return "";
   }
 
+  const spokenMessages = messages.map(formatMessageForSpeech);
   if (previousState.currentRoom !== result.state.currentRoom) {
     const roomName = roomsById.get(result.state.currentRoom)?.name;
     const firstMessage = messages[0] ?? "";
     if (roomName !== undefined && firstMessage === roomName) {
       const arrival = `You arrive at ${stripSentencePunctuation(firstMessage)}.`;
-      return messages.length > 1 ? `${arrival} ${messages.slice(1).join(" ")}` : arrival;
+      return spokenMessages.length > 1 ? `${arrival} ${spokenMessages.slice(1).join(" ")}` : arrival;
     }
-    return messages.join(" ");
+    return spokenMessages.join(" ");
   }
 
-  return messages.join(" ");
+  return spokenMessages.join(" ");
 }
 
 function stripSentencePunctuation(value: string): string {

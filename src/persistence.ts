@@ -5,7 +5,7 @@ import type { ClueId, Direction, GameState, ItemId, RoomId } from "./types.ts";
 const gameKey = "dunnet.game.v1";
 const speechKey = "dunnet.speech.v1";
 const saveVersion = 12;
-const previousSaveVersion = 11;
+const minimumSaveVersion = 1;
 const roomIds = new Set<string>(roomDefinitions.map((room) => room.id));
 const itemIds = new Set<string>(itemDefinitions.map((item) => item.id));
 const portableItemIds = new Set<string>(itemDefinitions.filter((item) => item.portable).map((item) => item.id));
@@ -50,17 +50,10 @@ export function loadGameState(storage: PersistenceStorage): GameState | null {
   const envelope = expectRecord(parseJson(serialized, "saved game"), "saved game");
   const version = envelope["version"];
   if (
-    version === 1 ||
-    version === 2 ||
-    version === 3 ||
-    version === 4 ||
-    version === 5 ||
-    version === 6 ||
-    version === 7 ||
-    version === 8 ||
-    version === 9 ||
-    version === 10 ||
-    version === previousSaveVersion
+    typeof version === "number" &&
+    Number.isInteger(version) &&
+    version >= minimumSaveVersion &&
+    version < saveVersion
   ) {
     return migratePreviousGameState(envelope["state"], version, "saved game state");
   }
@@ -337,11 +330,7 @@ function emptyRoomSnapshots(): GameState["roomSnapshots"] {
   return createRoomRecord(() => null);
 }
 
-function migratePreviousGameState(
-  value: unknown,
-  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11,
-  path: string,
-): GameState {
+function migratePreviousGameState(value: unknown, version: number, path: string): GameState {
   const previousState = expectRecord(value, path);
   const roomObjects = expectRecord(previousState["roomObjects"], `${path}.roomObjects`);
   const diggables = expectRecord(previousState["diggables"], `${path}.diggables`);
