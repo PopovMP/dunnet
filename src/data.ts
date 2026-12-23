@@ -88,6 +88,18 @@ const roomIds = new Set<string>([
   "blue-room",
   "yellow-room",
   "red-room",
+  "long-hallway-middle",
+  "long-hallway-three-quarter-north",
+  "north-end-long-hallway",
+  "long-hallway-three-quarter-south",
+  "south-end-long-hallway",
+  "stair-landing",
+  "staircase",
+  "top-of-staircase",
+  "northeast-crawlway",
+  "small-crawlspace",
+  "gamma-computing-center",
+  "pc-area",
 ]);
 const itemIds = new Set<string>([
   "shovel",
@@ -104,6 +116,7 @@ const itemIds = new Set<string>([
   "license",
   "platinum",
   "towel",
+  "axe",
   "emerald",
   "floppy",
   "boulder",
@@ -123,6 +136,9 @@ const itemIds = new Set<string>([
   "urinal",
   "urine",
   "pipes",
+  "box",
+  "cable",
+  "pc",
   "gate",
 ]);
 const directions = new Set<string>([
@@ -158,6 +174,9 @@ export const initialGameState: {
   readonly saunaLevel: number;
   readonly keyLevel: number;
   readonly needsUrination: boolean;
+  readonly combination: number;
+  readonly pendingPrompt: null;
+  readonly ethernetConnected: boolean;
 } = parseInitialState(initialState);
 
 validateResources();
@@ -295,6 +314,13 @@ function validateResources(): void {
   }
   if (!Number.isInteger(initialGameState.keyLevel) || initialGameState.keyLevel < 0) {
     throw new Error("Initial key level must be a non-negative integer.");
+  }
+  if (
+    !Number.isInteger(initialGameState.combination) ||
+    initialGameState.combination < 100 ||
+    initialGameState.combination > 999
+  ) {
+    throw new Error("Initial combination must be an integer between 100 and 999.");
   }
 
   for (const itemId of initialGameState.inventory) {
@@ -442,6 +468,9 @@ function parseInitialState(value: unknown) {
     saunaLevel: expectNumber(state["saunaLevel"], "initial-state.saunaLevel"),
     keyLevel: expectNumber(state["keyLevel"], "initial-state.keyLevel"),
     needsUrination: expectBoolean(state["needsUrination"], "initial-state.needsUrination"),
+    combination: expectNumber(state["combination"], "initial-state.combination"),
+    pendingPrompt: null,
+    ethernetConnected: expectBoolean(state["ethernetConnected"], "initial-state.ethernetConnected"),
   };
 }
 

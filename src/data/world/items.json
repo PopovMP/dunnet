@@ -168,6 +168,18 @@
     "examination": "It has a picture of Snoopy on it."
   },
   {
+    "id": "axe",
+    "legacyId": 14,
+    "name": "Axe",
+    "glyph": "/",
+    "weight": 1,
+    "maximumCopies": 1,
+    "points": 0,
+    "portable": true,
+    "aliases": ["axe"],
+    "examination": "It is a sturdy axe."
+  },
+  {
     "id": "emerald",
     "legacyId": 10,
     "name": "Emerald bracelet",
@@ -394,6 +406,42 @@
     "portable": false,
     "aliases": ["pipes", "pipe"],
     "examination": "The exposed pipes are where a sink used to be."
+  },
+  {
+    "id": "box",
+    "legacyId": -15,
+    "name": "Key-upgrade box",
+    "glyph": "#",
+    "weight": 0,
+    "maximumCopies": 1,
+    "points": 0,
+    "portable": false,
+    "aliases": ["box", "slit"],
+    "examination": "The box has a slit and says: For key upgrade, put key in here."
+  },
+  {
+    "id": "cable",
+    "legacyId": -16,
+    "name": "Ethernet cable",
+    "glyph": "-",
+    "weight": 0,
+    "maximumCopies": 1,
+    "points": 0,
+    "portable": false,
+    "aliases": ["cable", "ethernet"],
+    "examination": "It is the ethernet cable connecting Gamma to the network."
+  },
+  {
+    "id": "pc",
+    "legacyId": -29,
+    "name": "Personal computer",
+    "glyph": "[",
+    "weight": 0,
+    "maximumCopies": 1,
+    "points": 0,
+    "portable": false,
+    "aliases": ["pc", "drive"],
+    "examination": "It is a personal computer with one floppy disk drive."
   },
   {
     "id": "gate",

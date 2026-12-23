@@ -33,7 +33,7 @@ if (!(speechToggleElement instanceof HTMLInputElement) || !(restartLink instance
 
 const speechToggle = speechToggleElement;
 let storage: PersistenceStorage | null = null;
-let state = createGameState();
+let state = createFreshGameState();
 let initialMessages = ["Your lamp is ready."];
 let speechEnabled = false;
 let openItemMenu: { readonly anchor: HTMLButtonElement; readonly menu: HTMLElement } | null = null;
@@ -98,7 +98,7 @@ restartLink.addEventListener("click", (event) => {
     return;
   }
 
-  state = createGameState();
+  state = createFreshGameState();
   const restartMessages = [
     "The adventure has restarted. You begin again at the Dead End.",
     createGameView(state).currentRoom.description,
@@ -437,8 +437,9 @@ function renderInventory(view: GameView): void {
 
 function renderActions(view: GameView): void {
   const panelActions = selectActionPanelActions(view);
-  const categories: readonly ActionCategory[] = ["movement", "object", "utility"];
+  const categories: readonly ActionCategory[] = ["prompt", "movement", "object", "utility"];
   const categoryLabels: Readonly<Record<ActionCategory, string>> = {
+    prompt: "Combination",
     movement: "Movement",
     object: "Items",
     utility: "Utilities",
@@ -478,7 +479,19 @@ function renderActions(view: GameView): void {
     return [group];
   });
 
-  actions.replaceChildren(...groups);
+  const prompt = view.prompt;
+  if (prompt === null) {
+    actions.replaceChildren(...groups);
+    return;
+  }
+  const promptPanel = document.createElement("div");
+  promptPanel.className = "action-group prompt-state";
+  const promptTitle = document.createElement("h3");
+  promptTitle.textContent = prompt.title;
+  const promptDescription = document.createElement("p");
+  promptDescription.textContent = `${prompt.description} Entered: ${prompt.entered.padEnd(3, "_")}`;
+  promptPanel.append(promptTitle, promptDescription);
+  actions.replaceChildren(promptPanel, ...groups);
 }
 
 function renderMessages(view: GameView): void {
@@ -653,6 +666,10 @@ function persistGameState(): string | null {
   } catch (error) {
     return `Local progress could not be saved. ${errorMessage(error)}`;
   }
+}
+
+function createFreshGameState() {
+  return createGameState(() => Math.random());
 }
 
 function persistSpeechPreference(): void {

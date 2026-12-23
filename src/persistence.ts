@@ -3,8 +3,8 @@ import type { Direction, GameState, ItemId, RoomId } from "./types.ts";
 
 const gameKey = "dunnet.game.v1";
 const speechKey = "dunnet.speech.v1";
-const saveVersion = 5;
-const previousSaveVersion = 4;
+const saveVersion = 6;
+const previousSaveVersion = 5;
 const roomIds = new Set<string>(roomDefinitions.map((room) => room.id));
 const itemIds = new Set<string>(itemDefinitions.map((item) => item.id));
 const portableItemIds = new Set<string>(itemDefinitions.filter((item) => item.portable).map((item) => item.id));
@@ -46,7 +46,7 @@ export function loadGameState(storage: PersistenceStorage): GameState | null {
 
   const envelope = expectRecord(parseJson(serialized, "saved game"), "saved game");
   const version = envelope["version"];
-  if (version === 1 || version === 2 || version === 3 || version === previousSaveVersion) {
+  if (version === 1 || version === 2 || version === 3 || version === 4 || version === previousSaveVersion) {
     return migratePreviousGameState(envelope["state"], version, "saved game state");
   }
   if (version !== saveVersion) {
@@ -101,6 +101,9 @@ function parseGameState(value: unknown, path: string): GameState {
     saunaLevel: expectSaunaLevel(record["saunaLevel"], `${path}.saunaLevel`),
     keyLevel: expectNonNegativeInteger(record["keyLevel"], `${path}.keyLevel`),
     needsUrination: expectBoolean(record["needsUrination"], `${path}.needsUrination`),
+    combination: expectCombination(record["combination"], `${path}.combination`),
+    pendingPrompt: expectPendingPrompt(record["pendingPrompt"], `${path}.pendingPrompt`),
+    ethernetConnected: expectBoolean(record["ethernetConnected"], `${path}.ethernetConnected`),
     lifecycle: expectLifecycle(record["lifecycle"], `${path}.lifecycle`),
   };
   validateGameState(state, path);
@@ -158,6 +161,9 @@ function validateGameState(state: GameState, path: string): void {
 
   if (state.saunaLevel === 4 && state.lifecycle !== "dead") {
     throw new Error(`${path}.lifecycle must be "dead" at sauna level 4.`);
+  }
+  if (state.pendingPrompt !== null && state.currentRoom !== "north-end-cave-passage") {
+    throw new Error(`${path}.pendingPrompt is invalid in the current room.`);
   }
 
   const placements = [
@@ -221,7 +227,7 @@ function emptyRoomSnapshots(): GameState["roomSnapshots"] {
   return createRoomRecord(() => null);
 }
 
-function migratePreviousGameState(value: unknown, version: 1 | 2 | 3 | 4, path: string): GameState {
+function migratePreviousGameState(value: unknown, version: 1 | 2 | 3 | 4 | 5, path: string): GameState {
   const previousState = expectRecord(value, path);
   const roomObjects = expectRecord(previousState["roomObjects"], `${path}.roomObjects`);
   const diggables = expectRecord(previousState["diggables"], `${path}.diggables`);
@@ -243,6 +249,9 @@ function migratePreviousGameState(value: unknown, version: 1 | 2 | 3 | 4, path: 
       saunaLevel: previousStateValue(previousState, "saunaLevel", initialGameState.saunaLevel),
       keyLevel: previousStateValue(previousState, "keyLevel", initialGameState.keyLevel),
       needsUrination: previousStateValue(previousState, "needsUrination", initialGameState.needsUrination),
+      combination: previousStateValue(previousState, "combination", initialGameState.combination),
+      pendingPrompt: null,
+      ethernetConnected: previousStateValue(previousState, "ethernetConnected", initialGameState.ethernetConnected),
     },
     path,
   );
@@ -350,6 +359,29 @@ function expectSaunaLevel(value: unknown, path: string): number {
     throw new Error(`${path} must not exceed 4.`);
   }
   return level;
+}
+
+function expectCombination(value: unknown, path: string): number {
+  const combination = expectNonNegativeInteger(value, path);
+  if (combination < 100 || combination > 999) {
+    throw new Error(`${path} must be between 100 and 999.`);
+  }
+  return combination;
+}
+
+function expectPendingPrompt(value: unknown, path: string): GameState["pendingPrompt"] {
+  if (value === null) {
+    return null;
+  }
+  const prompt = expectRecord(value, path);
+  if (prompt["kind"] !== "combination") {
+    throw new Error(`${path}.kind must be "combination".`);
+  }
+  const entered = expectString(prompt["entered"], `${path}.entered`);
+  if (entered.length > 3 || !/^\d*$/.test(entered)) {
+    throw new Error(`${path}.entered must contain at most three digits.`);
+  }
+  return { kind: "combination", entered };
 }
 
 function expectBoolean(value: unknown, path: string): boolean {

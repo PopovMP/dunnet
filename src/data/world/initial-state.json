@@ -48,7 +48,19 @@
     "empty-cave-room": [],
     "blue-room": [],
     "yellow-room": [],
-    "red-room": ["towel"]
+    "red-room": ["towel"],
+    "long-hallway-middle": [],
+    "long-hallway-three-quarter-north": [],
+    "north-end-long-hallway": [],
+    "long-hallway-three-quarter-south": [],
+    "south-end-long-hallway": [],
+    "stair-landing": ["box"],
+    "staircase": [],
+    "top-of-staircase": [],
+    "northeast-crawlway": [],
+    "small-crawlspace": ["axe"],
+    "gamma-computing-center": [],
+    "pc-area": []
   },
   "diggables": {
     "treasure-room": null,
@@ -97,7 +109,19 @@
     "empty-cave-room": null,
     "blue-room": null,
     "yellow-room": null,
-    "red-room": null
+    "red-room": null,
+    "long-hallway-middle": null,
+    "long-hallway-three-quarter-north": null,
+    "north-end-long-hallway": null,
+    "long-hallway-three-quarter-south": null,
+    "south-end-long-hallway": null,
+    "stair-landing": null,
+    "staircase": null,
+    "top-of-staircase": null,
+    "northeast-crawlway": null,
+    "small-crawlspace": null,
+    "gamma-computing-center": null,
+    "pc-area": null
   },
   "turn": 0,
   "score": 0,
@@ -106,5 +130,7 @@
   "computerRepaired": false,
   "saunaLevel": 0,
   "keyLevel": 0,
-  "needsUrination": true
+  "needsUrination": true,
+  "combination": 550,
+  "ethernetConnected": true
 }

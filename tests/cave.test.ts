@@ -179,7 +179,8 @@ void test("taking the red towel exposes the hidden passage condition", () => {
   const taken = dispatchCommand(stateAt("red-room"), "take towel");
   assert.match(taken.messages.join(" "), /reveals a hole/i);
   assert.match(createGameView(taken).currentRoom.description, /hole in the floor/i);
-  assert.equal(action(createGameView(taken), "down").disabledReason, "Beyond the implemented rooms");
+  assert.equal(action(createGameView(taken), "down").disabledReason, null);
+  assert.equal(dispatchCommand(taken.state, "down").state.currentRoom, "long-hallway-middle");
 });
 
 function stateAt(roomId: RoomId, inventory: readonly ItemId[] = ["lamp"]): GameState {

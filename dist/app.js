@@ -85,6 +85,20 @@
     towelRevealsHole: "Taking the towel reveals a hole in the floor.",
     towelBlocksHole: "The towel is covering the passage in the floor.",
     urinalContentsPrefix: "The urinal contains: ",
+    combinationPrompt: "The west door requires a three-digit combination. Enter it with the button prompt.",
+    invalidCombinationDigit: "That is not a combination digit.",
+    combinationIncomplete: "Enter all three digits first.",
+    incorrectCombination: "Sorry, that combination is incorrect.",
+    combinationOpened: "The combination opens the west door.",
+    combinationCancelled: "You step away from the locked door.",
+    promptActionRequired: "Complete or cancel the current prompt first.",
+    noAxe: "You have nothing with which to break things.",
+    deathByAxe: "You swing the axe, miss the target, and cut off your hand. You bleed to death.",
+    cableBroken: "The ethernet cable snaps. Everything blurs, and you are thrown back to the VAX computer.",
+    objectBroken: "The axe breaks it into many pieces.",
+    axeShattered: "Your axe shatters into a million pieces.",
+    keyUpgraded: "The box shakes, explodes, and vanishes with the key. The upgraded key appears in the computer room.",
+    cannotUpgradeWithObject: "You cannot put that in the key box.",
     help: [
       "Choose an action below to move, inspect the room, manage your inventory, dig, check your score, or ask for help.",
       "The action list changes to reflect the current room and your inventory.",
@@ -152,6 +166,18 @@
       "blue-room": [],
       "yellow-room": [],
       "red-room": ["towel"],
+      "long-hallway-middle": [],
+      "long-hallway-three-quarter-north": [],
+      "north-end-long-hallway": [],
+      "long-hallway-three-quarter-south": [],
+      "south-end-long-hallway": [],
+      "stair-landing": ["box"],
+      staircase: [],
+      "top-of-staircase": [],
+      "northeast-crawlway": [],
+      "small-crawlspace": ["axe"],
+      "gamma-computing-center": [],
+      "pc-area": [],
     },
     diggables: {
       "treasure-room": null,
@@ -201,6 +227,18 @@
       "blue-room": null,
       "yellow-room": null,
       "red-room": null,
+      "long-hallway-middle": null,
+      "long-hallway-three-quarter-north": null,
+      "north-end-long-hallway": null,
+      "long-hallway-three-quarter-south": null,
+      "south-end-long-hallway": null,
+      "stair-landing": null,
+      staircase: null,
+      "top-of-staircase": null,
+      "northeast-crawlway": null,
+      "small-crawlspace": null,
+      "gamma-computing-center": null,
+      "pc-area": null,
     },
     turn: 0,
     score: 0,
@@ -210,6 +248,8 @@
     saunaLevel: 0,
     keyLevel: 0,
     needsUrination: true,
+    combination: 550,
+    ethernetConnected: true,
   };
 
   // src/data/world/items.json
@@ -381,6 +421,18 @@
       portable: true,
       aliases: ["towel", "beach"],
       examination: "It has a picture of Snoopy on it.",
+    },
+    {
+      id: "axe",
+      legacyId: 14,
+      name: "Axe",
+      glyph: "/",
+      weight: 1,
+      maximumCopies: 1,
+      points: 0,
+      portable: true,
+      aliases: ["axe"],
+      examination: "It is a sturdy axe.",
     },
     {
       id: "emerald",
@@ -610,6 +662,42 @@
       portable: false,
       aliases: ["pipes", "pipe"],
       examination: "The exposed pipes are where a sink used to be.",
+    },
+    {
+      id: "box",
+      legacyId: -15,
+      name: "Key-upgrade box",
+      glyph: "#",
+      weight: 0,
+      maximumCopies: 1,
+      points: 0,
+      portable: false,
+      aliases: ["box", "slit"],
+      examination: "The box has a slit and says: For key upgrade, put key in here.",
+    },
+    {
+      id: "cable",
+      legacyId: -16,
+      name: "Ethernet cable",
+      glyph: "-",
+      weight: 0,
+      maximumCopies: 1,
+      points: 0,
+      portable: false,
+      aliases: ["cable", "ethernet"],
+      examination: "It is the ethernet cable connecting Gamma to the network.",
+    },
+    {
+      id: "pc",
+      legacyId: -29,
+      name: "Personal computer",
+      glyph: "[",
+      weight: 0,
+      maximumCopies: 1,
+      points: 0,
+      portable: false,
+      aliases: ["pc", "drive"],
+      examination: "It is a personal computer with one floppy disk drive.",
     },
     {
       id: "gate",
@@ -1322,6 +1410,183 @@
       conditionalExits: ["down"],
       scenery: [],
     },
+    {
+      id: "long-hallway-middle",
+      legacyId: 47,
+      name: "Long N/S hallway",
+      description: "You are in the middle of a long north/south hallway.",
+      region: "Deep Cave",
+      layout: { x: 17, y: 9 },
+      naturallyLit: false,
+      exits: {
+        north: "long-hallway-three-quarter-north",
+        south: "long-hallway-three-quarter-south",
+      },
+      conditionalExits: [],
+      scenery: [],
+    },
+    {
+      id: "long-hallway-three-quarter-north",
+      legacyId: 48,
+      name: "3/4 north",
+      description: "You are three quarters of the way towards the north end of a long north/south hallway.",
+      region: "Deep Cave",
+      layout: { x: 17, y: 8 },
+      naturallyLit: false,
+      exits: {
+        north: "north-end-long-hallway",
+        south: "long-hallway-middle",
+      },
+      conditionalExits: [],
+      scenery: [],
+    },
+    {
+      id: "north-end-long-hallway",
+      legacyId: 49,
+      name: "North end of long hallway",
+      description: "You are at the north end of a long north/south hallway. Stairs lead upwards.",
+      region: "Deep Cave",
+      layout: { x: 17, y: 7 },
+      naturallyLit: false,
+      exits: {
+        south: "long-hallway-three-quarter-north",
+        up: "stair-landing",
+      },
+      conditionalExits: [],
+      scenery: [],
+    },
+    {
+      id: "long-hallway-three-quarter-south",
+      legacyId: 50,
+      name: "3/4 south",
+      description: "You are three quarters of the way towards the south end of a long north/south hallway.",
+      region: "Deep Cave",
+      layout: { x: 17, y: 10 },
+      naturallyLit: false,
+      exits: {
+        north: "long-hallway-middle",
+        south: "south-end-long-hallway",
+      },
+      conditionalExits: [],
+      scenery: [],
+    },
+    {
+      id: "south-end-long-hallway",
+      legacyId: 51,
+      name: "South end of long hallway",
+      description: "You are at the south end of a long north/south hallway. There is a hole to the south.",
+      region: "Deep Cave",
+      layout: { x: 17, y: 11 },
+      naturallyLit: false,
+      exits: {
+        north: "long-hallway-three-quarter-south",
+        south: "pc-area",
+      },
+      conditionalExits: [],
+      scenery: [],
+    },
+    {
+      id: "stair-landing",
+      legacyId: 52,
+      name: "Stair landing",
+      description: "You are at a landing in a stairwell which continues up and down.",
+      region: "Deep Cave",
+      layout: { x: 16, y: 7 },
+      naturallyLit: false,
+      exits: {
+        up: "staircase",
+        down: "north-end-long-hallway",
+      },
+      conditionalExits: [],
+      scenery: [],
+    },
+    {
+      id: "staircase",
+      legacyId: 53,
+      name: "Up/down staircase",
+      description: "You are at the continuation of an up/down staircase.",
+      region: "Deep Cave",
+      layout: { x: 15, y: 7 },
+      naturallyLit: false,
+      exits: {
+        up: "top-of-staircase",
+        down: "stair-landing",
+      },
+      conditionalExits: [],
+      scenery: [],
+    },
+    {
+      id: "top-of-staircase",
+      legacyId: 54,
+      name: "Top of staircase",
+      description: "You are at the top of a staircase leading down. A crawlway leads to the northeast.",
+      region: "Deep Cave",
+      layout: { x: 14, y: 7 },
+      naturallyLit: false,
+      exits: {
+        northeast: "northeast-crawlway",
+        down: "staircase",
+      },
+      conditionalExits: [],
+      scenery: [],
+    },
+    {
+      id: "northeast-crawlway",
+      legacyId: 55,
+      name: "NE crawlway",
+      description: "You are in a crawlway that leads northeast or southwest.",
+      region: "Deep Cave",
+      layout: { x: 15, y: 6 },
+      naturallyLit: false,
+      exits: {
+        northeast: "small-crawlspace",
+        southwest: "top-of-staircase",
+        out: "top-of-staircase",
+      },
+      conditionalExits: [],
+      scenery: [],
+    },
+    {
+      id: "small-crawlspace",
+      legacyId: 56,
+      name: "Small crawlspace",
+      description: "You are in a small crawlspace. There is a hole in the ground and a passage back to the southwest.",
+      region: "Deep Cave",
+      layout: { x: 16, y: 6 },
+      naturallyLit: false,
+      exits: {
+        southwest: "northeast-crawlway",
+        down: "cave-north-south-west-junction",
+      },
+      conditionalExits: [],
+      scenery: [],
+    },
+    {
+      id: "gamma-computing-center",
+      legacyId: 57,
+      name: "Gamma computing center",
+      description:
+        "You are in the Gamma Computing Center. An IBM 3090/600s whirrs away. An ethernet cable runs from one unit through the ceiling.",
+      region: "Remote Computer",
+      layout: { x: 8, y: 4 },
+      naturallyLit: false,
+      exits: { east: "north-end-cave-passage" },
+      conditionalExits: [],
+      scenery: ["computer", "cable"],
+    },
+    {
+      id: "pc-area",
+      legacyId: 104,
+      name: "PC area",
+      description:
+        "You have reached a dead end. There is a PC on the floor, and a sign reads: type the reset command to type on the PC. A hole leads north.",
+      region: "PC Preparation",
+      layout: { x: 17, y: 12 },
+      naturallyLit: false,
+      exits: { north: "south-end-long-hallway" },
+      conditionalExits: [],
+      scenery: ["pc"],
+    },
   ];
 
   // src/data.ts
@@ -1373,6 +1638,18 @@
     "blue-room",
     "yellow-room",
     "red-room",
+    "long-hallway-middle",
+    "long-hallway-three-quarter-north",
+    "north-end-long-hallway",
+    "long-hallway-three-quarter-south",
+    "south-end-long-hallway",
+    "stair-landing",
+    "staircase",
+    "top-of-staircase",
+    "northeast-crawlway",
+    "small-crawlspace",
+    "gamma-computing-center",
+    "pc-area",
   ]);
   var itemIds = /* @__PURE__ */ new Set([
     "shovel",
@@ -1389,6 +1666,7 @@
     "license",
     "platinum",
     "towel",
+    "axe",
     "emerald",
     "floppy",
     "boulder",
@@ -1408,6 +1686,9 @@
     "urinal",
     "urine",
     "pipes",
+    "box",
+    "cable",
+    "pc",
     "gate",
   ]);
   var directions = /* @__PURE__ */ new Set([
@@ -1555,6 +1836,13 @@
     if (!Number.isInteger(initialGameState.keyLevel) || initialGameState.keyLevel < 0) {
       throw new Error("Initial key level must be a non-negative integer.");
     }
+    if (
+      !Number.isInteger(initialGameState.combination) ||
+      initialGameState.combination < 100 ||
+      initialGameState.combination > 999
+    ) {
+      throw new Error("Initial combination must be an integer between 100 and 999.");
+    }
     for (const itemId of initialGameState.inventory) {
       if (!itemIds.has(itemId)) {
         throw new Error(`Initial inventory references unknown item "${itemId}".`);
@@ -1690,6 +1978,9 @@
       saunaLevel: expectNumber(state2["saunaLevel"], "initial-state.saunaLevel"),
       keyLevel: expectNumber(state2["keyLevel"], "initial-state.keyLevel"),
       needsUrination: expectBoolean(state2["needsUrination"], "initial-state.needsUrination"),
+      combination: expectNumber(state2["combination"], "initial-state.combination"),
+      pendingPrompt: null,
+      ethernetConnected: expectBoolean(state2["ethernetConnected"], "initial-state.ethernetConnected"),
     };
   }
   function parseInitialRoomItems(value, path) {
@@ -1829,7 +2120,11 @@
     in: "In",
     out: "Out",
   };
-  function createGameState() {
+  function createGameState(random = () => 0.501) {
+    const randomValue = random();
+    if (!Number.isFinite(randomValue) || randomValue < 0 || randomValue >= 1) {
+      throw new Error("The random source must return a finite number from 0 (inclusive) to 1 (exclusive).");
+    }
     return {
       currentRoom: initialGameState.currentRoom,
       previousRoom: null,
@@ -1847,6 +2142,9 @@
       saunaLevel: initialGameState.saunaLevel,
       keyLevel: initialGameState.keyLevel,
       needsUrination: initialGameState.needsUrination,
+      combination: 100 + Math.floor(randomValue * 900),
+      pendingPrompt: null,
+      ethernetConnected: initialGameState.ethernetConnected,
       lifecycle: "playing",
     };
   }
@@ -1865,6 +2163,9 @@
       ...state2,
       turn: state2.turn + 1,
     };
+    if (state2.pendingPrompt !== null) {
+      return handlePrompt(nextState, command);
+    }
     if (command === "clear") {
       return {
         state: nextState,
@@ -1943,6 +2244,9 @@
     if (verb === "turn") {
       return turn(nextState, target, argumentWords.at(-1) ?? "");
     }
+    if (verb === "break" || verb === "chop") {
+      return breakObject(nextState, target);
+    }
     if (verb === "put" || verb === "insert") {
       return put(nextState, argumentWords);
     }
@@ -1950,6 +2254,55 @@
       return typeAtComputer(nextState);
     }
     return result(nextState, [gameMessages.unknownCommand]);
+  }
+  function handlePrompt(state2, command) {
+    const prompt = state2.pendingPrompt;
+    if (prompt === null) {
+      throw new Error("Prompt handling requires a pending prompt.");
+    }
+    if (command.startsWith("digit ")) {
+      const digit = command.slice("digit ".length);
+      if (!/^\d$/.test(digit) || prompt.entered.length >= 3) {
+        return result(state2, [gameMessages.invalidCombinationDigit]);
+      }
+      return result(
+        {
+          ...state2,
+          pendingPrompt: {
+            ...prompt,
+            entered: `${prompt.entered}${digit}`,
+          },
+        },
+        [],
+      );
+    }
+    if (command === "clear combination") {
+      return result(
+        {
+          ...state2,
+          pendingPrompt: { ...prompt, entered: "" },
+        },
+        [],
+      );
+    }
+    if (command === "cancel combination") {
+      return result({ ...state2, pendingPrompt: null }, [gameMessages.combinationCancelled]);
+    }
+    if (command !== "submit combination") {
+      return result(state2, [gameMessages.promptActionRequired]);
+    }
+    if (prompt.entered.length !== 3) {
+      return result(state2, [gameMessages.combinationIncomplete]);
+    }
+    const withoutPrompt = { ...state2, pendingPrompt: null };
+    if (Number(prompt.entered) !== state2.combination) {
+      return result(withoutPrompt, [gameMessages.incorrectCombination]);
+    }
+    const entered = enterRoom(withoutPrompt, "gamma-computing-center", "west");
+    return {
+      ...entered,
+      messages: [gameMessages.combinationOpened, ...entered.messages],
+    };
   }
   function describeRoom(state2) {
     if (!isRoomIlluminated(state2)) {
@@ -2018,7 +2371,15 @@
         dead: state2.lifecycle === "dead",
       },
       messages: [...viewMessages],
-      prompt: null,
+      prompt:
+        state2.pendingPrompt === null
+          ? null
+          : {
+              kind: "combination",
+              title: "Locked computing-center door",
+              description: "Enter the three-digit combination using the buttons below.",
+              entered: state2.pendingPrompt.entered,
+            },
     };
   }
   function move(state2, direction) {
@@ -2124,13 +2485,19 @@
       return result(state2, [gameMessages.scopeBoundary]);
     }
     if (room.id === "north-end-cave-passage" && direction === "west") {
-      return result(state2, [gameMessages.scopeBoundary]);
+      return result(
+        {
+          ...state2,
+          pendingPrompt: { kind: "combination", entered: "" },
+        },
+        [gameMessages.combinationPrompt],
+      );
     }
     if (room.id === "red-room" && direction === "down") {
       if (roomHasObject(state2, "towel")) {
         return result(state2, [gameMessages.towelBlocksHole]);
       }
-      return result(state2, [gameMessages.scopeBoundary]);
+      return enterRoom(state2, "long-hallway-middle", direction);
     }
     return result(state2, [gameMessages.cannotGo]);
   }
@@ -2504,6 +2871,27 @@
         [gameMessages.objectInUrinal],
       );
     }
+    if (destination.id === "box" && state2.currentRoom === "stair-landing") {
+      if (object.id !== "key") {
+        return result(state2, [gameMessages.cannotUpgradeWithObject]);
+      }
+      return result(
+        {
+          ...state2,
+          inventory: removeOne(state2.inventory, "key"),
+          keyLevel: state2.keyLevel + 1,
+          roomObjects: {
+            ...withRoomObjects(
+              state2.roomObjects,
+              "stair-landing",
+              removeOne(state2.roomObjects["stair-landing"], "box"),
+            ),
+            "computer-room": [...state2.roomObjects["computer-room"], "key"],
+          },
+        },
+        [gameMessages.keyUpgraded],
+      );
+    }
     return result(state2, [gameMessages.cannotCombine]);
   }
   function depositTreasure(state2, itemId) {
@@ -2531,6 +2919,69 @@
       return result(state2, [gameMessages.nothingToTypeOn]);
     }
     return result(state2, [state2.computerRepaired ? gameMessages.unixModeDeferred : gameMessages.computerHasNoCpu]);
+  }
+  function breakObject(state2, target) {
+    if (!state2.inventory.includes("axe")) {
+      return result(state2, [gameMessages.noAxe]);
+    }
+    const item = itemsByAlias.get(target);
+    if (item === void 0) {
+      return result(state2, [gameMessages.unknownObject]);
+    }
+    if (state2.inventory.includes(item.id)) {
+      return result(
+        {
+          ...state2,
+          lifecycle: "dead",
+        },
+        [gameMessages.deathByAxe],
+      );
+    }
+    if (!visibleItems(state2).includes(item.id)) {
+      return result(state2, [gameMessages.nothingHere]);
+    }
+    if (item.id === "cable" && state2.currentRoom === "gamma-computing-center") {
+      const inventoryInGamma = [...state2.inventory];
+      const retainedInventory = state2.inventory.includes("key") ? ["key"] : [];
+      const gammaItems = inventoryInGamma.filter((itemId) => itemId !== "key");
+      const transition = enterRoom(
+        {
+          ...state2,
+          inventory: retainedInventory,
+          ethernetConnected: false,
+          roomObjects: withRoomObjects(state2.roomObjects, "gamma-computing-center", [
+            ...state2.roomObjects["gamma-computing-center"],
+            ...gammaItems,
+          ]),
+        },
+        "computer-room",
+        "east",
+      );
+      return {
+        ...transition,
+        messages: [gameMessages.cableBroken, ...transition.messages],
+      };
+    }
+    if (item.portable) {
+      return result(
+        {
+          ...state2,
+          roomObjects: withRoomObjects(
+            state2.roomObjects,
+            state2.currentRoom,
+            removeOne(state2.roomObjects[state2.currentRoom], item.id),
+          ),
+        },
+        [gameMessages.objectBroken],
+      );
+    }
+    return result(
+      {
+        ...state2,
+        inventory: removeOne(state2.inventory, "axe"),
+      },
+      [gameMessages.axeShattered],
+    );
   }
   function dig(state2) {
     if (!state2.inventory.includes("shovel")) {
@@ -2577,6 +3028,9 @@
     if (state2.lifecycle === "dead") {
       return [utilityAction("Restart", "restart")];
     }
+    if (state2.pendingPrompt !== null) {
+      return createPromptActions(state2);
+    }
     const room = getRoom(state2.currentRoom);
     const movementActions = directions2.flatMap((direction) => {
       const destination = room.exits[direction];
@@ -2619,7 +3073,7 @@
           roomObjectAction(`Shake ${item.name.toLowerCase()} (dangerous)`, `shake ${primaryAlias(item.id)}`, item.id),
         );
       }
-      if (item.id === "computer") {
+      if (item.id === "computer" && state2.currentRoom === "computer-room") {
         if (!state2.computerRepaired) {
           actions2.push(
             roomObjectAction(
@@ -2677,6 +3131,26 @@
         actions2.push(roomObjectAction("Urinate", "urinate", item.id));
         actions2.push(roomObjectAction("Flush urinal", "flush", item.id));
       }
+      if (item.id === "box") {
+        actions2.push(
+          roomObjectAction(
+            "Put key in upgrade box",
+            "put key in box",
+            item.id,
+            state2.inventory.includes("key") ? null : "Requires brass key",
+          ),
+        );
+      }
+      if (item.id === "cable") {
+        actions2.push(
+          roomObjectAction(
+            "Break ethernet cable",
+            "break cable",
+            item.id,
+            state2.inventory.includes("axe") ? null : "Requires axe",
+          ),
+        );
+      }
       return actions2;
     });
     const inventoryActions = state2.inventory.flatMap((itemId) => {
@@ -2714,6 +3188,22 @@
     }
     utilityActions.push(utilityAction("Score", "score"), utilityAction("Help", "help"));
     return [...movementActions, ...roomActions, ...inventoryActions, ...utilityActions];
+  }
+  function createPromptActions(state2) {
+    const enteredLength = state2.pendingPrompt?.entered.length ?? 0;
+    const digitActions = Array.from({ length: 10 }, (_, digit) =>
+      promptAction(
+        `Digit ${String(digit)}`,
+        `digit ${String(digit)}`,
+        enteredLength >= 3 ? "Combination already has three digits" : null,
+      ),
+    );
+    return [
+      ...digitActions,
+      promptAction("Unlock door", "submit combination", enteredLength === 3 ? null : "Enter all three digits"),
+      promptAction("Clear combination", "clear combination"),
+      promptAction("Cancel combination", "cancel combination"),
+    ];
   }
   function movementAction(state2, direction, destination) {
     const dangerous = !isRoomIlluminated(state2);
@@ -2846,7 +3336,15 @@
       return scopeBoundaryAction(state2, direction);
     }
     if (state2.currentRoom === "north-end-cave-passage" && direction === "west") {
-      return scopeBoundaryAction(state2, direction);
+      return {
+        label: "Locked west door",
+        command: direction,
+        spokenAction: "You approach the locked computing-center door.",
+        category: "movement",
+        targetScope: "movement",
+        targetId: null,
+        disabledReason: null,
+      };
     }
     if (state2.currentRoom === "red-room" && direction === "down") {
       if (roomHasObject(state2, "towel")) {
@@ -2860,7 +3358,7 @@
           disabledReason: "Take the towel to reveal the passage",
         };
       }
-      return scopeBoundaryAction(state2, direction);
+      return movementAction(state2, direction, "long-hallway-middle");
     }
     return movementAction(state2, direction, state2.currentRoom);
   }
@@ -2936,6 +3434,19 @@
       command,
       spokenAction: spokenActions[label] ?? `You choose ${label.toLowerCase()}.`,
       category: "utility",
+      targetScope: "utility",
+      targetId: null,
+      disabledReason,
+    };
+  }
+  function promptAction(label, command, disabledReason = null) {
+    return {
+      label,
+      command,
+      spokenAction: label.startsWith("Digit")
+        ? `You enter ${label.slice("Digit ".length)}.`
+        : `You choose ${label.toLowerCase()}.`,
+      category: "prompt",
       targetScope: "utility",
       targetId: null,
       disabledReason,
@@ -3468,8 +3979,8 @@ ${fogPreviewArtRows.join("\n")}`,
   // src/persistence.ts
   var gameKey = "dunnet.game.v1";
   var speechKey = "dunnet.speech.v1";
-  var saveVersion = 5;
-  var previousSaveVersion = 4;
+  var saveVersion = 6;
+  var previousSaveVersion = 5;
   var roomIds2 = new Set(roomDefinitions.map((room) => room.id));
   var itemIds2 = new Set(itemDefinitions.map((item) => item.id));
   var portableItemIds = new Set(itemDefinitions.filter((item) => item.portable).map((item) => item.id));
@@ -3503,7 +4014,7 @@ ${fogPreviewArtRows.join("\n")}`,
     }
     const envelope = expectRecord2(parseJson(serialized, "saved game"), "saved game");
     const version = envelope["version"];
-    if (version === 1 || version === 2 || version === 3 || version === previousSaveVersion) {
+    if (version === 1 || version === 2 || version === 3 || version === 4 || version === previousSaveVersion) {
       return migratePreviousGameState(envelope["state"], version, "saved game state");
     }
     if (version !== saveVersion) {
@@ -3553,6 +4064,9 @@ ${fogPreviewArtRows.join("\n")}`,
       saunaLevel: expectSaunaLevel(record["saunaLevel"], `${path}.saunaLevel`),
       keyLevel: expectNonNegativeInteger(record["keyLevel"], `${path}.keyLevel`),
       needsUrination: expectBoolean2(record["needsUrination"], `${path}.needsUrination`),
+      combination: expectCombination(record["combination"], `${path}.combination`),
+      pendingPrompt: expectPendingPrompt(record["pendingPrompt"], `${path}.pendingPrompt`),
+      ethernetConnected: expectBoolean2(record["ethernetConnected"], `${path}.ethernetConnected`),
       lifecycle: expectLifecycle(record["lifecycle"], `${path}.lifecycle`),
     };
     validateGameState(state2, path);
@@ -3607,6 +4121,9 @@ ${fogPreviewArtRows.join("\n")}`,
     }
     if (state2.saunaLevel === 4 && state2.lifecycle !== "dead") {
       throw new Error(`${path}.lifecycle must be "dead" at sauna level 4.`);
+    }
+    if (state2.pendingPrompt !== null && state2.currentRoom !== "north-end-cave-passage") {
+      throw new Error(`${path}.pendingPrompt is invalid in the current room.`);
     }
     const placements = [
       ...state2.inventory,
@@ -3684,6 +4201,9 @@ ${fogPreviewArtRows.join("\n")}`,
         saunaLevel: previousStateValue(previousState, "saunaLevel", initialGameState.saunaLevel),
         keyLevel: previousStateValue(previousState, "keyLevel", initialGameState.keyLevel),
         needsUrination: previousStateValue(previousState, "needsUrination", initialGameState.needsUrination),
+        combination: previousStateValue(previousState, "combination", initialGameState.combination),
+        pendingPrompt: null,
+        ethernetConnected: previousStateValue(previousState, "ethernetConnected", initialGameState.ethernetConnected),
       },
       path,
     );
@@ -3777,6 +4297,27 @@ ${fogPreviewArtRows.join("\n")}`,
     }
     return level;
   }
+  function expectCombination(value, path) {
+    const combination = expectNonNegativeInteger(value, path);
+    if (combination < 100 || combination > 999) {
+      throw new Error(`${path} must be between 100 and 999.`);
+    }
+    return combination;
+  }
+  function expectPendingPrompt(value, path) {
+    if (value === null) {
+      return null;
+    }
+    const prompt = expectRecord2(value, path);
+    if (prompt["kind"] !== "combination") {
+      throw new Error(`${path}.kind must be "combination".`);
+    }
+    const entered = expectString2(prompt["entered"], `${path}.entered`);
+    if (entered.length > 3 || !/^\d*$/.test(entered)) {
+      throw new Error(`${path}.entered must contain at most three digits.`);
+    }
+    return { kind: "combination", entered };
+  }
   function expectBoolean2(value, path) {
     if (typeof value !== "boolean") {
       throw new Error(`${path} must be a boolean.`);
@@ -3815,7 +4356,7 @@ ${fogPreviewArtRows.join("\n")}`,
   }
   var speechToggle = speechToggleElement;
   var storage = null;
-  var state = createGameState();
+  var state = createFreshGameState();
   var initialMessages = ["Your lamp is ready."];
   var speechEnabled = false;
   var openItemMenu = null;
@@ -3869,7 +4410,7 @@ ${fogPreviewArtRows.join("\n")}`,
     ) {
       return;
     }
-    state = createGameState();
+    state = createFreshGameState();
     const restartMessages = [
       "The adventure has restarted. You begin again at the Dead End.",
       createGameView(state).currentRoom.description,
@@ -4183,8 +4724,9 @@ ${fogPreviewArtRows.join("\n")}`,
   }
   function renderActions(view) {
     const panelActions = selectActionPanelActions(view);
-    const categories = ["movement", "object", "utility"];
+    const categories = ["prompt", "movement", "object", "utility"];
     const categoryLabels = {
+      prompt: "Combination",
       movement: "Movement",
       object: "Items",
       utility: "Utilities",
@@ -4217,7 +4759,19 @@ ${fogPreviewArtRows.join("\n")}`,
       group.append(heading, buttons);
       return [group];
     });
-    actions.replaceChildren(...groups);
+    const prompt = view.prompt;
+    if (prompt === null) {
+      actions.replaceChildren(...groups);
+      return;
+    }
+    const promptPanel = document.createElement("div");
+    promptPanel.className = "action-group prompt-state";
+    const promptTitle = document.createElement("h3");
+    promptTitle.textContent = prompt.title;
+    const promptDescription = document.createElement("p");
+    promptDescription.textContent = `${prompt.description} Entered: ${prompt.entered.padEnd(3, "_")}`;
+    promptPanel.append(promptTitle, promptDescription);
+    actions.replaceChildren(promptPanel, ...groups);
   }
   function renderMessages(view) {
     const paragraphs = view.messages.map((message) => {
@@ -4371,6 +4925,9 @@ ${fogPreviewArtRows.join("\n")}`,
     } catch (error) {
       return `Local progress could not be saved. ${errorMessage(error)}`;
     }
+  }
+  function createFreshGameState() {
+    return createGameState(() => Math.random());
   }
   function persistSpeechPreference() {
     if (storage === null) {

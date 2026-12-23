@@ -104,7 +104,11 @@ const directionLabels: Readonly<Record<Direction, string>> = {
   out: "Out",
 };
 
-export function createGameState(): GameState {
+export function createGameState(random: () => number = () => 0.501): GameState {
+  const randomValue = random();
+  if (!Number.isFinite(randomValue) || randomValue < 0 || randomValue >= 1) {
+    throw new Error("The random source must return a finite number from 0 (inclusive) to 1 (exclusive).");
+  }
   return {
     currentRoom: initialGameState.currentRoom,
     previousRoom: null,
@@ -122,6 +126,9 @@ export function createGameState(): GameState {
     saunaLevel: initialGameState.saunaLevel,
     keyLevel: initialGameState.keyLevel,
     needsUrination: initialGameState.needsUrination,
+    combination: 100 + Math.floor(randomValue * 900),
+    pendingPrompt: null,
+    ethernetConnected: initialGameState.ethernetConnected,
     lifecycle: "playing",
   };
 }
@@ -145,6 +152,9 @@ export function dispatchCommand(state: GameState, input: string): CommandResult 
     turn: state.turn + 1,
   };
 
+  if (state.pendingPrompt !== null) {
+    return handlePrompt(nextState, command);
+  }
   if (command === "clear") {
     return {
       state: nextState,
@@ -225,6 +235,9 @@ export function dispatchCommand(state: GameState, input: string): CommandResult 
   if (verb === "turn") {
     return turn(nextState, target, argumentWords.at(-1) ?? "");
   }
+  if (verb === "break" || verb === "chop") {
+    return breakObject(nextState, target);
+  }
   if (verb === "put" || verb === "insert") {
     return put(nextState, argumentWords);
   }
@@ -233,6 +246,56 @@ export function dispatchCommand(state: GameState, input: string): CommandResult 
   }
 
   return result(nextState, [gameMessages.unknownCommand]);
+}
+
+function handlePrompt(state: GameState, command: string): CommandResult {
+  const prompt = state.pendingPrompt;
+  if (prompt === null) {
+    throw new Error("Prompt handling requires a pending prompt.");
+  }
+  if (command.startsWith("digit ")) {
+    const digit = command.slice("digit ".length);
+    if (!/^\d$/.test(digit) || prompt.entered.length >= 3) {
+      return result(state, [gameMessages.invalidCombinationDigit]);
+    }
+    return result(
+      {
+        ...state,
+        pendingPrompt: {
+          ...prompt,
+          entered: `${prompt.entered}${digit}`,
+        },
+      },
+      [],
+    );
+  }
+  if (command === "clear combination") {
+    return result(
+      {
+        ...state,
+        pendingPrompt: { ...prompt, entered: "" },
+      },
+      [],
+    );
+  }
+  if (command === "cancel combination") {
+    return result({ ...state, pendingPrompt: null }, [gameMessages.combinationCancelled]);
+  }
+  if (command !== "submit combination") {
+    return result(state, [gameMessages.promptActionRequired]);
+  }
+  if (prompt.entered.length !== 3) {
+    return result(state, [gameMessages.combinationIncomplete]);
+  }
+  const withoutPrompt = { ...state, pendingPrompt: null };
+  if (Number(prompt.entered) !== state.combination) {
+    return result(withoutPrompt, [gameMessages.incorrectCombination]);
+  }
+  const entered = enterRoom(withoutPrompt, "gamma-computing-center", "west");
+  return {
+    ...entered,
+    messages: [gameMessages.combinationOpened, ...entered.messages],
+  };
 }
 
 export function runCommand(state: GameState, input: string): CommandResult {
@@ -312,7 +375,15 @@ export function createGameView(stateOrResult: GameState | CommandResult, message
       dead: state.lifecycle === "dead",
     },
     messages: [...viewMessages],
-    prompt: null,
+    prompt:
+      state.pendingPrompt === null
+        ? null
+        : {
+            kind: "combination",
+            title: "Locked computing-center door",
+            description: "Enter the three-digit combination using the buttons below.",
+            entered: state.pendingPrompt.entered,
+          },
   };
 }
 
@@ -421,13 +492,19 @@ function move(state: GameState, direction: Direction): CommandResult {
     return result(state, [gameMessages.scopeBoundary]);
   }
   if (room.id === "north-end-cave-passage" && direction === "west") {
-    return result(state, [gameMessages.scopeBoundary]);
+    return result(
+      {
+        ...state,
+        pendingPrompt: { kind: "combination", entered: "" },
+      },
+      [gameMessages.combinationPrompt],
+    );
   }
   if (room.id === "red-room" && direction === "down") {
     if (roomHasObject(state, "towel")) {
       return result(state, [gameMessages.towelBlocksHole]);
     }
-    return result(state, [gameMessages.scopeBoundary]);
+    return enterRoom(state, "long-hallway-middle", direction);
   }
 
   return result(state, [gameMessages.cannotGo]);
@@ -822,6 +899,23 @@ function put(state: GameState, argumentWords: readonly string[]): CommandResult 
       [gameMessages.objectInUrinal],
     );
   }
+  if (destination.id === "box" && state.currentRoom === "stair-landing") {
+    if (object.id !== "key") {
+      return result(state, [gameMessages.cannotUpgradeWithObject]);
+    }
+    return result(
+      {
+        ...state,
+        inventory: removeOne(state.inventory, "key"),
+        keyLevel: state.keyLevel + 1,
+        roomObjects: {
+          ...withRoomObjects(state.roomObjects, "stair-landing", removeOne(state.roomObjects["stair-landing"], "box")),
+          "computer-room": [...state.roomObjects["computer-room"], "key"],
+        },
+      },
+      [gameMessages.keyUpgraded],
+    );
+  }
   return result(state, [gameMessages.cannotCombine]);
 }
 
@@ -848,6 +942,70 @@ function typeAtComputer(state: GameState): CommandResult {
     return result(state, [gameMessages.nothingToTypeOn]);
   }
   return result(state, [state.computerRepaired ? gameMessages.unixModeDeferred : gameMessages.computerHasNoCpu]);
+}
+
+function breakObject(state: GameState, target: string): CommandResult {
+  if (!state.inventory.includes("axe")) {
+    return result(state, [gameMessages.noAxe]);
+  }
+  const item = itemsByAlias.get(target);
+  if (item === undefined) {
+    return result(state, [gameMessages.unknownObject]);
+  }
+  if (state.inventory.includes(item.id)) {
+    return result(
+      {
+        ...state,
+        lifecycle: "dead",
+      },
+      [gameMessages.deathByAxe],
+    );
+  }
+  if (!visibleItems(state).includes(item.id)) {
+    return result(state, [gameMessages.nothingHere]);
+  }
+  if (item.id === "cable" && state.currentRoom === "gamma-computing-center") {
+    const inventoryInGamma = [...state.inventory];
+    const retainedInventory = state.inventory.includes("key") ? (["key"] as ItemId[]) : [];
+    const gammaItems = inventoryInGamma.filter((itemId) => itemId !== "key");
+    const transition = enterRoom(
+      {
+        ...state,
+        inventory: retainedInventory,
+        ethernetConnected: false,
+        roomObjects: withRoomObjects(state.roomObjects, "gamma-computing-center", [
+          ...state.roomObjects["gamma-computing-center"],
+          ...gammaItems,
+        ]),
+      },
+      "computer-room",
+      "east",
+    );
+    return {
+      ...transition,
+      messages: [gameMessages.cableBroken, ...transition.messages],
+    };
+  }
+  if (item.portable) {
+    return result(
+      {
+        ...state,
+        roomObjects: withRoomObjects(
+          state.roomObjects,
+          state.currentRoom,
+          removeOne(state.roomObjects[state.currentRoom], item.id),
+        ),
+      },
+      [gameMessages.objectBroken],
+    );
+  }
+  return result(
+    {
+      ...state,
+      inventory: removeOne(state.inventory, "axe"),
+    },
+    [gameMessages.axeShattered],
+  );
 }
 
 function dig(state: GameState): CommandResult {
@@ -900,6 +1058,9 @@ function createActions(state: GameState): readonly ViewAction[] {
   if (state.lifecycle === "dead") {
     return [utilityAction("Restart", "restart")];
   }
+  if (state.pendingPrompt !== null) {
+    return createPromptActions(state);
+  }
 
   const room = getRoom(state.currentRoom);
   const movementActions = directions.flatMap((direction): ViewAction[] => {
@@ -934,7 +1095,7 @@ function createActions(state: GameState): readonly ViewAction[] {
         roomObjectAction(`Shake ${item.name.toLowerCase()} (dangerous)`, `shake ${primaryAlias(item.id)}`, item.id),
       );
     }
-    if (item.id === "computer") {
+    if (item.id === "computer" && state.currentRoom === "computer-room") {
       if (!state.computerRepaired) {
         actions.push(
           roomObjectAction(
@@ -992,6 +1153,26 @@ function createActions(state: GameState): readonly ViewAction[] {
       actions.push(roomObjectAction("Urinate", "urinate", item.id));
       actions.push(roomObjectAction("Flush urinal", "flush", item.id));
     }
+    if (item.id === "box") {
+      actions.push(
+        roomObjectAction(
+          "Put key in upgrade box",
+          "put key in box",
+          item.id,
+          state.inventory.includes("key") ? null : "Requires brass key",
+        ),
+      );
+    }
+    if (item.id === "cable") {
+      actions.push(
+        roomObjectAction(
+          "Break ethernet cable",
+          "break cable",
+          item.id,
+          state.inventory.includes("axe") ? null : "Requires axe",
+        ),
+      );
+    }
     return actions;
   });
   const inventoryActions = state.inventory.flatMap((itemId): ViewAction[] => {
@@ -1030,6 +1211,23 @@ function createActions(state: GameState): readonly ViewAction[] {
   utilityActions.push(utilityAction("Score", "score"), utilityAction("Help", "help"));
 
   return [...movementActions, ...roomActions, ...inventoryActions, ...utilityActions];
+}
+
+function createPromptActions(state: GameState): readonly ViewAction[] {
+  const enteredLength = state.pendingPrompt?.entered.length ?? 0;
+  const digitActions = Array.from({ length: 10 }, (_, digit) =>
+    promptAction(
+      `Digit ${String(digit)}`,
+      `digit ${String(digit)}`,
+      enteredLength >= 3 ? "Combination already has three digits" : null,
+    ),
+  );
+  return [
+    ...digitActions,
+    promptAction("Unlock door", "submit combination", enteredLength === 3 ? null : "Enter all three digits"),
+    promptAction("Clear combination", "clear combination"),
+    promptAction("Cancel combination", "cancel combination"),
+  ];
 }
 
 function movementAction(state: GameState, direction: Direction, destination: RoomId): ViewAction {
@@ -1165,7 +1363,15 @@ function conditionalAction(state: GameState, direction: Direction): ViewAction {
     return scopeBoundaryAction(state, direction);
   }
   if (state.currentRoom === "north-end-cave-passage" && direction === "west") {
-    return scopeBoundaryAction(state, direction);
+    return {
+      label: "Locked west door",
+      command: direction,
+      spokenAction: "You approach the locked computing-center door.",
+      category: "movement",
+      targetScope: "movement",
+      targetId: null,
+      disabledReason: null,
+    };
   }
   if (state.currentRoom === "red-room" && direction === "down") {
     if (roomHasObject(state, "towel")) {
@@ -1179,7 +1385,7 @@ function conditionalAction(state: GameState, direction: Direction): ViewAction {
         disabledReason: "Take the towel to reveal the passage",
       };
     }
-    return scopeBoundaryAction(state, direction);
+    return movementAction(state, direction, "long-hallway-middle");
   }
 
   return movementAction(state, direction, state.currentRoom);
@@ -1279,6 +1485,20 @@ function utilityAction(label: string, command: string, disabledReason: string | 
     command,
     spokenAction: spokenActions[label] ?? `You choose ${label.toLowerCase()}.`,
     category: "utility",
+    targetScope: "utility",
+    targetId: null,
+    disabledReason,
+  };
+}
+
+function promptAction(label: string, command: string, disabledReason: string | null = null): ViewAction {
+  return {
+    label,
+    command,
+    spokenAction: label.startsWith("Digit")
+      ? `You enter ${label.slice("Digit ".length)}.`
+      : `You choose ${label.toLowerCase()}.`,
+    category: "prompt",
     targetScope: "utility",
     targetId: null,
     disabledReason,

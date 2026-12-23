@@ -670,5 +670,180 @@
     },
     "conditionalExits": ["down"],
     "scenery": []
+  },
+  {
+    "id": "long-hallway-middle",
+    "legacyId": 47,
+    "name": "Long N/S hallway",
+    "description": "You are in the middle of a long north/south hallway.",
+    "region": "Deep Cave",
+    "layout": { "x": 17, "y": 9 },
+    "naturallyLit": false,
+    "exits": {
+      "north": "long-hallway-three-quarter-north",
+      "south": "long-hallway-three-quarter-south"
+    },
+    "conditionalExits": [],
+    "scenery": []
+  },
+  {
+    "id": "long-hallway-three-quarter-north",
+    "legacyId": 48,
+    "name": "3/4 north",
+    "description": "You are three quarters of the way towards the north end of a long north/south hallway.",
+    "region": "Deep Cave",
+    "layout": { "x": 17, "y": 8 },
+    "naturallyLit": false,
+    "exits": {
+      "north": "north-end-long-hallway",
+      "south": "long-hallway-middle"
+    },
+    "conditionalExits": [],
+    "scenery": []
+  },
+  {
+    "id": "north-end-long-hallway",
+    "legacyId": 49,
+    "name": "North end of long hallway",
+    "description": "You are at the north end of a long north/south hallway. Stairs lead upwards.",
+    "region": "Deep Cave",
+    "layout": { "x": 17, "y": 7 },
+    "naturallyLit": false,
+    "exits": {
+      "south": "long-hallway-three-quarter-north",
+      "up": "stair-landing"
+    },
+    "conditionalExits": [],
+    "scenery": []
+  },
+  {
+    "id": "long-hallway-three-quarter-south",
+    "legacyId": 50,
+    "name": "3/4 south",
+    "description": "You are three quarters of the way towards the south end of a long north/south hallway.",
+    "region": "Deep Cave",
+    "layout": { "x": 17, "y": 10 },
+    "naturallyLit": false,
+    "exits": {
+      "north": "long-hallway-middle",
+      "south": "south-end-long-hallway"
+    },
+    "conditionalExits": [],
+    "scenery": []
+  },
+  {
+    "id": "south-end-long-hallway",
+    "legacyId": 51,
+    "name": "South end of long hallway",
+    "description": "You are at the south end of a long north/south hallway. There is a hole to the south.",
+    "region": "Deep Cave",
+    "layout": { "x": 17, "y": 11 },
+    "naturallyLit": false,
+    "exits": {
+      "north": "long-hallway-three-quarter-south",
+      "south": "pc-area"
+    },
+    "conditionalExits": [],
+    "scenery": []
+  },
+  {
+    "id": "stair-landing",
+    "legacyId": 52,
+    "name": "Stair landing",
+    "description": "You are at a landing in a stairwell which continues up and down.",
+    "region": "Deep Cave",
+    "layout": { "x": 16, "y": 7 },
+    "naturallyLit": false,
+    "exits": {
+      "up": "staircase",
+      "down": "north-end-long-hallway"
+    },
+    "conditionalExits": [],
+    "scenery": []
+  },
+  {
+    "id": "staircase",
+    "legacyId": 53,
+    "name": "Up/down staircase",
+    "description": "You are at the continuation of an up/down staircase.",
+    "region": "Deep Cave",
+    "layout": { "x": 15, "y": 7 },
+    "naturallyLit": false,
+    "exits": {
+      "up": "top-of-staircase",
+      "down": "stair-landing"
+    },
+    "conditionalExits": [],
+    "scenery": []
+  },
+  {
+    "id": "top-of-staircase",
+    "legacyId": 54,
+    "name": "Top of staircase",
+    "description": "You are at the top of a staircase leading down. A crawlway leads to the northeast.",
+    "region": "Deep Cave",
+    "layout": { "x": 14, "y": 7 },
+    "naturallyLit": false,
+    "exits": {
+      "northeast": "northeast-crawlway",
+      "down": "staircase"
+    },
+    "conditionalExits": [],
+    "scenery": []
+  },
+  {
+    "id": "northeast-crawlway",
+    "legacyId": 55,
+    "name": "NE crawlway",
+    "description": "You are in a crawlway that leads northeast or southwest.",
+    "region": "Deep Cave",
+    "layout": { "x": 15, "y": 6 },
+    "naturallyLit": false,
+    "exits": {
+      "northeast": "small-crawlspace",
+      "southwest": "top-of-staircase",
+      "out": "top-of-staircase"
+    },
+    "conditionalExits": [],
+    "scenery": []
+  },
+  {
+    "id": "small-crawlspace",
+    "legacyId": 56,
+    "name": "Small crawlspace",
+    "description": "You are in a small crawlspace. There is a hole in the ground and a passage back to the southwest.",
+    "region": "Deep Cave",
+    "layout": { "x": 16, "y": 6 },
+    "naturallyLit": false,
+    "exits": {
+      "southwest": "northeast-crawlway",
+      "down": "cave-north-south-west-junction"
+    },
+    "conditionalExits": [],
+    "scenery": []
+  },
+  {
+    "id": "gamma-computing-center",
+    "legacyId": 57,
+    "name": "Gamma computing center",
+    "description": "You are in the Gamma Computing Center. An IBM 3090/600s whirrs away. An ethernet cable runs from one unit through the ceiling.",
+    "region": "Remote Computer",
+    "layout": { "x": 8, "y": 4 },
+    "naturallyLit": false,
+    "exits": { "east": "north-end-cave-passage" },
+    "conditionalExits": [],
+    "scenery": ["computer", "cable"]
+  },
+  {
+    "id": "pc-area",
+    "legacyId": 104,
+    "name": "PC area",
+    "description": "You have reached a dead end. There is a PC on the floor, and a sign reads: type the reset command to type on the PC. A hole leads north.",
+    "region": "PC Preparation",
+    "layout": { "x": 17, "y": 12 },
+    "naturallyLit": false,
+    "exits": { "north": "south-end-long-hallway" },
+    "conditionalExits": [],
+    "scenery": ["pc"]
   }
 ]

@@ -58,7 +58,19 @@ export type RoomId =
   | "empty-cave-room"
   | "blue-room"
   | "yellow-room"
-  | "red-room";
+  | "red-room"
+  | "long-hallway-middle"
+  | "long-hallway-three-quarter-north"
+  | "north-end-long-hallway"
+  | "long-hallway-three-quarter-south"
+  | "south-end-long-hallway"
+  | "stair-landing"
+  | "staircase"
+  | "top-of-staircase"
+  | "northeast-crawlway"
+  | "small-crawlspace"
+  | "gamma-computing-center"
+  | "pc-area";
 export type ItemId =
   | "shovel"
   | "lamp"
@@ -74,6 +86,7 @@ export type ItemId =
   | "license"
   | "platinum"
   | "towel"
+  | "axe"
   | "emerald"
   | "floppy"
   | "boulder"
@@ -93,8 +106,11 @@ export type ItemId =
   | "urinal"
   | "urine"
   | "pipes"
+  | "box"
+  | "cable"
+  | "pc"
   | "gate";
-export type ActionCategory = "movement" | "object" | "utility";
+export type ActionCategory = "movement" | "object" | "utility" | "prompt";
 export type ActionTargetScope = "movement" | "room" | "inventory" | "utility";
 
 export interface CommandEffect {
@@ -118,6 +134,12 @@ export interface GameState {
   readonly saunaLevel: number;
   readonly keyLevel: number;
   readonly needsUrination: boolean;
+  readonly combination: number;
+  readonly pendingPrompt: {
+    readonly kind: "combination";
+    readonly entered: string;
+  } | null;
+  readonly ethernetConnected: boolean;
   readonly lifecycle: "playing" | "dead";
 }
 
@@ -214,5 +236,10 @@ export interface GameView {
     readonly dead: boolean;
   };
   readonly messages: readonly string[];
-  readonly prompt: null;
+  readonly prompt: {
+    readonly kind: "combination";
+    readonly title: string;
+    readonly description: string;
+    readonly entered: string;
+  } | null;
 }
