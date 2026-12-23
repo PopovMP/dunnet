@@ -12,6 +12,7 @@ export type Direction =
   | "in"
   | "out";
 export type RoomId =
+  | "treasure-room"
   | "dead-end"
   | "dirt-road"
   | "fork"
@@ -27,17 +28,34 @@ export type RoomId =
   | "northbound-hallway"
   | "sauna"
   | "hallway-end"
-  | "weight-room";
+  | "weight-room"
+  | "maze-button-room"
+  | "maze-northwest"
+  | "maze-thirsty"
+  | "maze-twenty"
+  | "maze-daze"
+  | "maze-cabbage"
+  | "reception-area"
+  | "health-club-front"
+  | "lakefront-north"
+  | "lakefront-south"
+  | "hidden-area"
+  | "cave-entrance"
+  | "misty-room";
 export type ItemId =
   | "shovel"
   | "lamp"
   | "cpu"
   | "food"
   | "key"
+  | "rms"
+  | "diamond"
   | "weight"
   | "life-preserver"
   | "silver"
   | "license"
+  | "emerald"
+  | "floppy"
   | "boulder"
   | "trees"
   | "coconuts"
@@ -47,6 +65,9 @@ export type ItemId =
   | "computer"
   | "dial"
   | "ladder"
+  | "button"
+  | "lake"
+  | "chute"
   | "gate";
 export type ActionCategory = "movement" | "object" | "utility";
 export type ActionTargetScope = "movement" | "room" | "inventory" | "utility";

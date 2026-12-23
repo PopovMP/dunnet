@@ -1,5 +1,17 @@
 [
   {
+    "id": "treasure-room",
+    "legacyId": 0,
+    "name": "Treasure room",
+    "description": "You are in the treasure room. A door leads out to the north.",
+    "region": "Scoring",
+    "layout": { "x": 0, "y": 4 },
+    "naturallyLit": true,
+    "exits": {},
+    "conditionalExits": ["north"],
+    "scenery": []
+  },
+  {
     "id": "dead-end",
     "legacyId": 1,
     "name": "Dead end",
@@ -83,7 +95,10 @@
     "region": "Opening roads",
     "layout": { "x": 4, "y": 3 },
     "naturallyLit": true,
-    "exits": { "northwest": "southeast-road" },
+    "exits": {
+      "northwest": "southeast-road",
+      "southwest": "hidden-area"
+    },
     "conditionalExits": ["southeast"],
     "scenery": []
   },
@@ -204,5 +219,209 @@
     "exits": { "west": "hallway-end" },
     "conditionalExits": ["down"],
     "scenery": ["ladder"]
+  },
+  {
+    "id": "maze-button-room",
+    "legacyId": 17,
+    "name": "Maze button room",
+    "description": "You are in a maze of twisty little passages, all alike. There is a button on the ground here.",
+    "region": "Maze",
+    "layout": { "x": 10, "y": -4 },
+    "naturallyLit": false,
+    "exits": {
+      "east": "maze-button-room",
+      "west": "maze-button-room",
+      "northeast": "maze-button-room",
+      "southeast": "maze-button-room",
+      "southwest": "maze-button-room",
+      "down": "maze-button-room"
+    },
+    "conditionalExits": ["northwest", "up"],
+    "scenery": ["button", "ladder"]
+  },
+  {
+    "id": "maze-northwest",
+    "legacyId": 18,
+    "name": "Maze",
+    "description": "You are in a maze of little twisty passages, all alike.",
+    "region": "Maze",
+    "layout": { "x": 9, "y": -4 },
+    "naturallyLit": false,
+    "exits": {
+      "north": "maze-northwest",
+      "south": "maze-northwest",
+      "east": "maze-northwest",
+      "west": "maze-northwest",
+      "northeast": "maze-northwest",
+      "northwest": "maze-northwest",
+      "southwest": "maze-northwest",
+      "up": "maze-thirsty",
+      "down": "maze-northwest"
+    },
+    "conditionalExits": [],
+    "scenery": []
+  },
+  {
+    "id": "maze-thirsty",
+    "legacyId": 19,
+    "name": "Maze",
+    "description": "You are in a maze of thirsty little passages, all alike.",
+    "region": "Maze",
+    "layout": { "x": 9, "y": -6 },
+    "naturallyLit": false,
+    "exits": {
+      "south": "maze-northwest",
+      "east": "maze-northwest",
+      "west": "maze-thirsty",
+      "northeast": "maze-thirsty",
+      "southeast": "maze-twenty",
+      "northwest": "maze-thirsty",
+      "southwest": "maze-thirsty",
+      "down": "maze-northwest"
+    },
+    "conditionalExits": [],
+    "scenery": []
+  },
+  {
+    "id": "maze-twenty",
+    "legacyId": 20,
+    "name": "Maze",
+    "description": "You are in a maze of twenty little passages, all alike.",
+    "region": "Maze",
+    "layout": { "x": 11, "y": -6 },
+    "naturallyLit": false,
+    "exits": {
+      "west": "maze-northwest",
+      "down": "maze-daze"
+    },
+    "conditionalExits": [],
+    "scenery": []
+  },
+  {
+    "id": "maze-daze",
+    "legacyId": 21,
+    "name": "Maze",
+    "description": "You are in a daze of twisty little passages, all alike.",
+    "region": "Maze",
+    "layout": { "x": 12, "y": -5 },
+    "naturallyLit": false,
+    "exits": {
+      "southeast": "maze-twenty",
+      "northwest": "maze-cabbage"
+    },
+    "conditionalExits": [],
+    "scenery": []
+  },
+  {
+    "id": "maze-cabbage",
+    "legacyId": 22,
+    "name": "Maze",
+    "description": "You are in a maze of twisty little cabbages, all alike.",
+    "region": "Maze",
+    "layout": { "x": 10, "y": -5 },
+    "naturallyLit": false,
+    "exits": {
+      "north": "maze-northwest",
+      "south": "maze-northwest",
+      "east": "maze-northwest",
+      "west": "maze-northwest",
+      "northeast": "weight-room",
+      "southeast": "maze-northwest",
+      "northwest": "reception-area",
+      "southwest": "maze-northwest",
+      "up": "maze-northwest",
+      "down": "maze-northwest",
+      "in": "maze-northwest",
+      "out": "maze-northwest"
+    },
+    "conditionalExits": [],
+    "scenery": []
+  },
+  {
+    "id": "reception-area",
+    "legacyId": 23,
+    "name": "Reception area",
+    "description": "You are in a reception area for a health and fitness center. The place appears recently ransacked, and nothing is left. There is a door to the south and a crawlspace to the southeast.",
+    "region": "Health Club and Lake",
+    "layout": { "x": 8, "y": -3 },
+    "naturallyLit": false,
+    "exits": { "southeast": "maze-thirsty" },
+    "conditionalExits": ["south"],
+    "scenery": []
+  },
+  {
+    "id": "health-club-front",
+    "legacyId": 24,
+    "name": "Health Club front",
+    "description": "You are outside a large building to the north which used to be a health and fitness center. A road leads to the south.",
+    "region": "Health Club and Lake",
+    "layout": { "x": 8, "y": -1 },
+    "naturallyLit": true,
+    "exits": {
+      "north": "reception-area",
+      "south": "lakefront-north"
+    },
+    "conditionalExits": [],
+    "scenery": []
+  },
+  {
+    "id": "lakefront-north",
+    "legacyId": 25,
+    "name": "Lakefront North",
+    "description": "You are at the north side of a lake. On the other side you can see a road which leads to a cave. The water appears very deep.",
+    "region": "Health Club and Lake",
+    "layout": { "x": 8, "y": 1 },
+    "naturallyLit": true,
+    "exits": { "north": "health-club-front" },
+    "conditionalExits": ["south", "in"],
+    "scenery": ["lake"]
+  },
+  {
+    "id": "lakefront-south",
+    "legacyId": 26,
+    "name": "Lakefront South",
+    "description": "You are at the south side of a lake. A road goes to the south.",
+    "region": "Health Club and Lake",
+    "layout": { "x": 8, "y": 3 },
+    "naturallyLit": true,
+    "exits": { "south": "cave-entrance" },
+    "conditionalExits": ["north", "in"],
+    "scenery": ["lake"]
+  },
+  {
+    "id": "hidden-area",
+    "legacyId": 27,
+    "name": "Hidden area",
+    "description": "You are in a well-hidden area off to the side of a road. Back to the northeast through the brush you can see the bear hangout.",
+    "region": "Opening roads",
+    "layout": { "x": 5, "y": 4 },
+    "naturallyLit": true,
+    "exits": { "northeast": "bear-hangout" },
+    "conditionalExits": [],
+    "scenery": []
+  },
+  {
+    "id": "cave-entrance",
+    "legacyId": 28,
+    "name": "Cave Entrance",
+    "description": "The entrance to a cave is to the south. To the north, a road leads towards a deep lake. A chute in the ground has a sign that says: put treasures here for points.",
+    "region": "Cave Entrance",
+    "layout": { "x": 8, "y": 5 },
+    "naturallyLit": true,
+    "exits": { "north": "lakefront-south" },
+    "conditionalExits": ["south", "in"],
+    "scenery": ["chute"]
+  },
+  {
+    "id": "misty-room",
+    "legacyId": 29,
+    "name": "Misty Room",
+    "description": "You are in a misty, humid room carved into a mountain. To the north is the remains of a rockslide. To the east, a small passage leads away into the darkness.",
+    "region": "Upper Cave",
+    "layout": { "x": 8, "y": 6 },
+    "naturallyLit": false,
+    "exits": {},
+    "conditionalExits": ["east"],
+    "scenery": []
   }
 ]

@@ -3,8 +3,8 @@ import type { Direction, GameState, ItemId, RoomId } from "./types.ts";
 
 const gameKey = "dunnet.game.v1";
 const speechKey = "dunnet.speech.v1";
-const saveVersion = 3;
-const previousSaveVersion = 2;
+const saveVersion = 4;
+const previousSaveVersion = 3;
 const roomIds = new Set<string>(roomDefinitions.map((room) => room.id));
 const itemIds = new Set<string>(itemDefinitions.map((item) => item.id));
 const portableItemIds = new Set<string>(itemDefinitions.filter((item) => item.portable).map((item) => item.id));
@@ -46,7 +46,7 @@ export function loadGameState(storage: PersistenceStorage): GameState | null {
 
   const envelope = expectRecord(parseJson(serialized, "saved game"), "saved game");
   const version = envelope["version"];
-  if (version === 1 || version === previousSaveVersion) {
+  if (version === 1 || version === 2 || version === previousSaveVersion) {
     return migratePreviousGameState(envelope["state"], version, "saved game state");
   }
   if (version !== saveVersion) {
@@ -220,7 +220,7 @@ function emptyRoomSnapshots(): GameState["roomSnapshots"] {
   return createRoomRecord(() => null);
 }
 
-function migratePreviousGameState(value: unknown, version: 1 | 2, path: string): GameState {
+function migratePreviousGameState(value: unknown, version: 1 | 2 | 3, path: string): GameState {
   const previousState = expectRecord(value, path);
   const roomObjects = expectRecord(previousState["roomObjects"], `${path}.roomObjects`);
   const diggables = expectRecord(previousState["diggables"], `${path}.diggables`);
@@ -251,24 +251,11 @@ function previousStateValue(state: Record<string, unknown>, key: string, default
 }
 
 function createRoomRecord<T>(parseRoom: (roomId: RoomId) => T): Readonly<Record<RoomId, T>> {
-  return {
-    "dead-end": parseRoom("dead-end"),
-    "dirt-road": parseRoom("dirt-road"),
-    fork: parseRoom("fork"),
-    "northeast-road": parseRoom("northeast-road"),
-    "building-front": parseRoom("building-front"),
-    "southeast-road": parseRoom("southeast-road"),
-    "bear-hangout": parseRoom("bear-hangout"),
-    "old-building-hallway": parseRoom("old-building-hallway"),
-    mailroom: parseRoom("mailroom"),
-    "computer-room": parseRoom("computer-room"),
-    meadow: parseRoom("meadow"),
-    "receiving-room": parseRoom("receiving-room"),
-    "northbound-hallway": parseRoom("northbound-hallway"),
-    sauna: parseRoom("sauna"),
-    "hallway-end": parseRoom("hallway-end"),
-    "weight-room": parseRoom("weight-room"),
-  };
+  const record: Partial<Record<RoomId, T>> = {};
+  for (const room of roomDefinitions) {
+    record[room.id] = parseRoom(room.id);
+  }
+  return record as Readonly<Record<RoomId, T>>;
 }
 
 function parseItemArray(value: unknown, path: string): readonly ItemId[] {

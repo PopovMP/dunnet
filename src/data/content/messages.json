@@ -56,6 +56,17 @@
   "unknownIndirectObject": "I don't know what that indirect object is.",
   "indirectObjectMissing": "That indirect object is not here.",
   "cannotCombine": "I don't know how to combine those objects. Perhaps you should just try dropping it.",
+  "mazeLoop": "You pass through another twist in the maze and find yourself in the same place.",
+  "mazeButtonPressed": "As you press the button, you notice a passageway open, but when you release it, the passage closes.",
+  "mazePassageOpened": "The weight holds the button down. A passageway remains open.",
+  "cannotPress": "You cannot press that.",
+  "noWater": "I see no water.",
+  "deathByDrowning": "You dive into the cold water. You never learned how to swim, and you drown.",
+  "caveCollapse": "As you enter the room, rocks crash down and block the entrance behind you.",
+  "healthClubExplosion": "Flames burst from the windows as you leave. The building explodes and you are killed.",
+  "rmsMelted": "The wax on the statuette melts away, leaving a beautiful diamond.",
+  "floppyMelted": "The floppy disk bursts into flames and disintegrates.",
+  "treasureDeposited": "You hear it slide down the chute and off into the distance.",
   "help": [
     "Choose an action below to move, inspect the room, manage your inventory, dig, check your score, or ask for help.",
     "The action list changes to reflect the current room and your inventory."

@@ -28,6 +28,7 @@ export interface ItemDefinition {
   readonly glyph: string;
   readonly weight: number;
   readonly maximumCopies: number;
+  readonly points: number;
   readonly portable: boolean;
   readonly aliases: readonly string[];
   readonly examination: string;
@@ -40,6 +41,7 @@ export interface SymbolDefinition {
 }
 
 const roomIds = new Set<string>([
+  "treasure-room",
   "dead-end",
   "dirt-road",
   "fork",
@@ -56,6 +58,19 @@ const roomIds = new Set<string>([
   "sauna",
   "hallway-end",
   "weight-room",
+  "maze-button-room",
+  "maze-northwest",
+  "maze-thirsty",
+  "maze-twenty",
+  "maze-daze",
+  "maze-cabbage",
+  "reception-area",
+  "health-club-front",
+  "lakefront-north",
+  "lakefront-south",
+  "hidden-area",
+  "cave-entrance",
+  "misty-room",
 ]);
 const itemIds = new Set<string>([
   "shovel",
@@ -63,10 +78,14 @@ const itemIds = new Set<string>([
   "cpu",
   "food",
   "key",
+  "rms",
+  "diamond",
   "weight",
   "life-preserver",
   "silver",
   "license",
+  "emerald",
+  "floppy",
   "boulder",
   "trees",
   "coconuts",
@@ -76,6 +95,9 @@ const itemIds = new Set<string>([
   "computer",
   "dial",
   "ladder",
+  "button",
+  "lake",
+  "chute",
   "gate",
 ]);
 const directions = new Set<string>([
@@ -93,20 +115,6 @@ const directions = new Set<string>([
   "out",
 ]);
 const symbolIds = new Set<string>(["player", "location", "connection"]);
-const oppositeDirections: Readonly<Record<Direction, Direction>> = {
-  north: "south",
-  south: "north",
-  east: "west",
-  west: "east",
-  northeast: "southwest",
-  southeast: "northwest",
-  northwest: "southeast",
-  southwest: "northeast",
-  up: "down",
-  down: "up",
-  in: "out",
-  out: "in",
-};
 
 export const roomDefinitions = rooms.map((room, index) => parseRoom(room, index));
 export const itemDefinitions = items.map((item, index) => parseItem(item, index));
@@ -198,13 +206,9 @@ function validateResources(): void {
       if (!directions.has(direction) || !roomIds.has(destination)) {
         throw new Error(`Invalid exit from "${room.id}" to "${destination}".`);
       }
-      const reverseDirection = oppositeDirections[direction as Direction];
       const destinationRoom = roomDefinitions.find((candidate) => candidate.id === destination);
-      const reciprocalExit = destinationRoom?.exits[reverseDirection] === room.id;
-      const reciprocalConditional = destinationRoom?.conditionalExits.includes(reverseDirection) ?? false;
-      const conditionalDestination = destinationRoom?.conditionalExits.length !== 0;
-      if (!reciprocalExit && !reciprocalConditional && !conditionalDestination) {
-        throw new Error(`Exit from "${room.id}" to "${destination}" is not reciprocal.`);
+      if (destinationRoom === undefined) {
+        throw new Error(`Exit from "${room.id}" references missing room "${destination}".`);
       }
     }
 
@@ -235,6 +239,9 @@ function validateResources(): void {
     }
     if (!Number.isInteger(item.maximumCopies) || item.maximumCopies <= 0) {
       throw new Error(`Item "${item.id}" has an invalid copy limit.`);
+    }
+    if (!Number.isInteger(item.points) || item.points < 0) {
+      throw new Error(`Item "${item.id}" has invalid points.`);
     }
     if (!Number.isInteger(item.legacyId)) {
       throw new Error(`Item "${item.id}" has a non-integer legacy ID.`);
@@ -371,6 +378,7 @@ function parseItem(value: unknown, index: number): ItemDefinition {
     glyph: expectString(item["glyph"], `${path}.glyph`),
     weight: expectNumber(item["weight"], `${path}.weight`),
     maximumCopies: expectNumber(item["maximumCopies"], `${path}.maximumCopies`),
+    points: expectNumber(item["points"], `${path}.points`),
     portable: expectBoolean(item["portable"], `${path}.portable`),
     aliases: expectArray(item["aliases"], `${path}.aliases`).map((alias, aliasIndex) =>
       expectString(alias, `${path}.aliases[${String(aliasIndex)}]`),
@@ -412,51 +420,22 @@ function parseInitialState(value: unknown) {
 
 function parseInitialRoomItems(value: unknown, path: string): Readonly<Record<RoomId, readonly ItemId[]>> {
   const roomsWithItems = expectRecord(value, path);
-  return {
-    "dead-end": parseItemArray(roomsWithItems["dead-end"], `${path}.dead-end`),
-    "dirt-road": parseItemArray(roomsWithItems["dirt-road"], `${path}.dirt-road`),
-    fork: parseItemArray(roomsWithItems["fork"], `${path}.fork`),
-    "northeast-road": parseItemArray(roomsWithItems["northeast-road"], `${path}.northeast-road`),
-    "building-front": parseItemArray(roomsWithItems["building-front"], `${path}.building-front`),
-    "southeast-road": parseItemArray(roomsWithItems["southeast-road"], `${path}.southeast-road`),
-    "bear-hangout": parseItemArray(roomsWithItems["bear-hangout"], `${path}.bear-hangout`),
-    "old-building-hallway": parseItemArray(roomsWithItems["old-building-hallway"], `${path}.old-building-hallway`),
-    mailroom: parseItemArray(roomsWithItems["mailroom"], `${path}.mailroom`),
-    "computer-room": parseItemArray(roomsWithItems["computer-room"], `${path}.computer-room`),
-    meadow: parseItemArray(roomsWithItems["meadow"], `${path}.meadow`),
-    "receiving-room": parseItemArray(roomsWithItems["receiving-room"], `${path}.receiving-room`),
-    "northbound-hallway": parseItemArray(roomsWithItems["northbound-hallway"], `${path}.northbound-hallway`),
-    sauna: parseItemArray(roomsWithItems["sauna"], `${path}.sauna`),
-    "hallway-end": parseItemArray(roomsWithItems["hallway-end"], `${path}.hallway-end`),
-    "weight-room": parseItemArray(roomsWithItems["weight-room"], `${path}.weight-room`),
-  };
+  const parsed: Partial<Record<RoomId, readonly ItemId[]>> = {};
+  for (const roomId of roomIds) {
+    const typedRoomId = roomId as RoomId;
+    parsed[typedRoomId] = parseItemArray(roomsWithItems[roomId], `${path}.${roomId}`);
+  }
+  return parsed as Readonly<Record<RoomId, readonly ItemId[]>>;
 }
 
 function parseDiggables(value: unknown, path: string): Readonly<Record<RoomId, readonly ItemId[] | null>> {
   const diggables = expectRecord(value, path);
-  const parse = (roomId: RoomId): readonly ItemId[] | null => {
+  const parsed: Partial<Record<RoomId, readonly ItemId[] | null>> = {};
+  for (const roomId of roomIds) {
     const roomValue = diggables[roomId];
-    return roomValue === null ? null : parseItemArray(roomValue, `${path}.${roomId}`);
-  };
-
-  return {
-    "dead-end": parse("dead-end"),
-    "dirt-road": parse("dirt-road"),
-    fork: parse("fork"),
-    "northeast-road": parse("northeast-road"),
-    "building-front": parse("building-front"),
-    "southeast-road": parse("southeast-road"),
-    "bear-hangout": parse("bear-hangout"),
-    "old-building-hallway": parse("old-building-hallway"),
-    mailroom: parse("mailroom"),
-    "computer-room": parse("computer-room"),
-    meadow: parse("meadow"),
-    "receiving-room": parse("receiving-room"),
-    "northbound-hallway": parse("northbound-hallway"),
-    sauna: parse("sauna"),
-    "hallway-end": parse("hallway-end"),
-    "weight-room": parse("weight-room"),
-  };
+    parsed[roomId as RoomId] = roomValue === null ? null : parseItemArray(roomValue, `${path}.${roomId}`);
+  }
+  return parsed as Readonly<Record<RoomId, readonly ItemId[] | null>>;
 }
 
 function parseItemArray(value: unknown, path: string): readonly ItemId[] {

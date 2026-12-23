@@ -60,6 +60,18 @@
     unknownIndirectObject: "I don't know what that indirect object is.",
     indirectObjectMissing: "That indirect object is not here.",
     cannotCombine: "I don't know how to combine those objects. Perhaps you should just try dropping it.",
+    mazeLoop: "You pass through another twist in the maze and find yourself in the same place.",
+    mazeButtonPressed:
+      "As you press the button, you notice a passageway open, but when you release it, the passage closes.",
+    mazePassageOpened: "The weight holds the button down. A passageway remains open.",
+    cannotPress: "You cannot press that.",
+    noWater: "I see no water.",
+    deathByDrowning: "You dive into the cold water. You never learned how to swim, and you drown.",
+    caveCollapse: "As you enter the room, rocks crash down and block the entrance behind you.",
+    healthClubExplosion: "Flames burst from the windows as you leave. The building explodes and you are killed.",
+    rmsMelted: "The wax on the statuette melts away, leaving a beautiful diamond.",
+    floppyMelted: "The floppy disk bursts into flames and disintegrates.",
+    treasureDeposited: "You hear it slide down the chute and off into the distance.",
     help: [
       "Choose an action below to move, inspect the room, manage your inventory, dig, check your score, or ask for help.",
       "The action list changes to reflect the current room and your inventory.",
@@ -80,6 +92,7 @@
     currentRoom: "dead-end",
     inventory: ["lamp"],
     roomObjects: {
+      "treasure-room": [],
       "dead-end": ["shovel"],
       "dirt-road": ["boulder"],
       fork: [],
@@ -96,8 +109,22 @@
       sauna: [],
       "hallway-end": [],
       "weight-room": ["weight", "life-preserver"],
+      "maze-button-room": [],
+      "maze-northwest": [],
+      "maze-thirsty": ["rms", "floppy"],
+      "maze-twenty": [],
+      "maze-daze": [],
+      "maze-cabbage": [],
+      "reception-area": [],
+      "health-club-front": [],
+      "lakefront-north": [],
+      "lakefront-south": [],
+      "hidden-area": ["emerald"],
+      "cave-entrance": [],
+      "misty-room": [],
     },
     diggables: {
+      "treasure-room": null,
       "dead-end": null,
       "dirt-road": null,
       fork: ["cpu"],
@@ -114,6 +141,19 @@
       sauna: null,
       "hallway-end": null,
       "weight-room": null,
+      "maze-button-room": null,
+      "maze-northwest": null,
+      "maze-thirsty": null,
+      "maze-twenty": null,
+      "maze-daze": null,
+      "maze-cabbage": null,
+      "reception-area": null,
+      "health-club-front": null,
+      "lakefront-north": null,
+      "lakefront-south": null,
+      "hidden-area": null,
+      "cave-entrance": null,
+      "misty-room": null,
     },
     turn: 0,
     score: 0,
@@ -133,6 +173,7 @@
       glyph: "*",
       weight: 2,
       maximumCopies: 1,
+      points: 0,
       portable: true,
       aliases: ["shovel"],
       examination: "It is a normal shovel with a price tag attached that says $19.99.",
@@ -144,6 +185,7 @@
       glyph: "!",
       weight: 1,
       maximumCopies: 2,
+      points: 0,
       portable: true,
       aliases: ["lamp"],
       examination: "The lamp is hand-crafted by Geppetto.",
@@ -155,6 +197,7 @@
       glyph: "*",
       weight: 1,
       maximumCopies: 1,
+      points: 0,
       portable: true,
       aliases: ["cpu", "board", "card", "chip"],
       examination: "The CPU board has a VAX chip on it. It seems to have 2 megabytes of RAM onboard.",
@@ -166,6 +209,7 @@
       glyph: "*",
       weight: 1,
       maximumCopies: 1,
+      points: 0,
       portable: true,
       aliases: ["food"],
       examination: "It looks like some kind of meat and smells pretty bad.",
@@ -177,9 +221,34 @@
       glyph: "$",
       weight: 1,
       maximumCopies: 1,
+      points: 0,
       portable: true,
       aliases: ["key"],
       examination: "It is a shiny brass key.",
+    },
+    {
+      id: "rms",
+      legacyId: 6,
+      name: "RMS statuette",
+      glyph: "*",
+      weight: 2,
+      maximumCopies: 1,
+      points: 0,
+      portable: true,
+      aliases: ["rms", "statue", "statuette", "stallman"],
+      examination: "It is the likeness of Richard Stallman, author of EMACS. You notice that he is not wearing shoes.",
+    },
+    {
+      id: "diamond",
+      legacyId: 7,
+      name: "Diamond",
+      glyph: "$",
+      weight: 2,
+      maximumCopies: 1,
+      points: 10,
+      portable: true,
+      aliases: ["diamond"],
+      examination: "You see nothing special about the beautiful diamond.",
     },
     {
       id: "weight",
@@ -188,6 +257,7 @@
       glyph: "*",
       weight: 10,
       maximumCopies: 1,
+      points: 0,
       portable: true,
       aliases: ["weight"],
       examination: "You observe that the weight is heavy.",
@@ -199,6 +269,7 @@
       glyph: "o",
       weight: 3,
       maximumCopies: 1,
+      points: 0,
       portable: true,
       aliases: ["life", "preserver"],
       examination: "It says S. S. Minnow.",
@@ -210,6 +281,7 @@
       glyph: "$",
       weight: 1,
       maximumCopies: 1,
+      points: 10,
       portable: true,
       aliases: ["silver"],
       examination: "You see nothing special about the silver bar.",
@@ -221,9 +293,34 @@
       glyph: "*",
       weight: 0,
       maximumCopies: 1,
+      points: 0,
       portable: true,
       aliases: ["license"],
       examination: "It has your picture on it.",
+    },
+    {
+      id: "emerald",
+      legacyId: 10,
+      name: "Emerald bracelet",
+      glyph: "$",
+      weight: 1,
+      maximumCopies: 1,
+      points: 10,
+      portable: true,
+      aliases: ["bracelet", "emerald"],
+      examination: "You see nothing special about the emerald bracelet.",
+    },
+    {
+      id: "floppy",
+      legacyId: 27,
+      name: "Floppy disk",
+      glyph: "*",
+      weight: 0,
+      maximumCopies: 1,
+      points: 0,
+      portable: true,
+      aliases: ["floppy", "disk"],
+      examination: "It is an ordinary floppy disk.",
     },
     {
       id: "boulder",
@@ -232,6 +329,7 @@
       glyph: "#",
       weight: 0,
       maximumCopies: 1,
+      points: 0,
       portable: false,
       aliases: ["boulder"],
       examination: "It is a large boulder. It cannot be moved.",
@@ -243,6 +341,7 @@
       glyph: "^",
       weight: 0,
       maximumCopies: 1,
+      points: 0,
       portable: false,
       aliases: ["tree", "trees", "palm", "palms"],
       examination: "The royal palms are tall and evenly spaced.",
@@ -254,6 +353,7 @@
       glyph: "o",
       weight: 0,
       maximumCopies: 1,
+      points: 0,
       portable: false,
       aliases: ["coconut", "coconuts"],
       examination: "The coconuts are hanging high in the royal palms.",
@@ -265,6 +365,7 @@
       glyph: "B",
       weight: 0,
       maximumCopies: 1,
+      points: 0,
       portable: false,
       aliases: ["bear"],
       examination: "It looks like a grizzly to me.",
@@ -276,6 +377,7 @@
       glyph: "~",
       weight: 0,
       maximumCopies: 1,
+      points: 0,
       portable: false,
       aliases: ["ground", "dirt", "earth"],
       examination: "The ground is unusually soft, as if something is buried here.",
@@ -287,6 +389,7 @@
       glyph: "=",
       weight: 0,
       maximumCopies: 1,
+      points: 0,
       portable: false,
       aliases: ["bin", "bins"],
       examination:
@@ -299,6 +402,7 @@
       glyph: "[",
       weight: 0,
       maximumCopies: 1,
+      points: 0,
       portable: false,
       aliases: ["computer", "cabinet", "vax"],
       examination: "A cabinet is open where the VAX computer's CPU board should be.",
@@ -310,6 +414,7 @@
       glyph: "D",
       weight: 0,
       maximumCopies: 1,
+      points: 0,
       portable: false,
       aliases: ["dial"],
       examination: "The dial points to a temperature scale which has long since faded away.",
@@ -321,9 +426,46 @@
       glyph: "H",
       weight: 0,
       maximumCopies: 1,
+      points: 0,
       portable: false,
       aliases: ["ladder"],
       examination: "It is a normal ladder that is permanently attached to the hole.",
+    },
+    {
+      id: "button",
+      legacyId: -8,
+      name: "Maze button",
+      glyph: "o",
+      weight: 0,
+      maximumCopies: 1,
+      points: 0,
+      portable: false,
+      aliases: ["button"],
+      examination: "It is a button set into the ground.",
+    },
+    {
+      id: "lake",
+      legacyId: -32,
+      name: "Deep lake",
+      glyph: "~",
+      weight: 0,
+      maximumCopies: 1,
+      points: 0,
+      portable: false,
+      aliases: ["lake", "water"],
+      examination: "The water is deep, dark, and very cold.",
+    },
+    {
+      id: "chute",
+      legacyId: -9,
+      name: "Treasure chute",
+      glyph: "v",
+      weight: 0,
+      maximumCopies: 1,
+      points: 0,
+      portable: false,
+      aliases: ["chute"],
+      examination: "The sign says to put treasures here for points.",
     },
     {
       id: "gate",
@@ -332,6 +474,7 @@
       glyph: "=",
       weight: 0,
       maximumCopies: 1,
+      points: 0,
       portable: false,
       aliases: ["gate", "door"],
       examination: "It is a locked gate leading into the old building.",
@@ -340,6 +483,18 @@
 
   // src/data/world/rooms.json
   var rooms_default = [
+    {
+      id: "treasure-room",
+      legacyId: 0,
+      name: "Treasure room",
+      description: "You are in the treasure room. A door leads out to the north.",
+      region: "Scoring",
+      layout: { x: 0, y: 4 },
+      naturallyLit: true,
+      exits: {},
+      conditionalExits: ["north"],
+      scenery: [],
+    },
     {
       id: "dead-end",
       legacyId: 1,
@@ -428,7 +583,10 @@
       region: "Opening roads",
       layout: { x: 4, y: 3 },
       naturallyLit: true,
-      exits: { northwest: "southeast-road" },
+      exits: {
+        northwest: "southeast-road",
+        southwest: "hidden-area",
+      },
       conditionalExits: ["southeast"],
       scenery: [],
     },
@@ -558,10 +716,221 @@
       conditionalExits: ["down"],
       scenery: ["ladder"],
     },
+    {
+      id: "maze-button-room",
+      legacyId: 17,
+      name: "Maze button room",
+      description: "You are in a maze of twisty little passages, all alike. There is a button on the ground here.",
+      region: "Maze",
+      layout: { x: 10, y: -4 },
+      naturallyLit: false,
+      exits: {
+        east: "maze-button-room",
+        west: "maze-button-room",
+        northeast: "maze-button-room",
+        southeast: "maze-button-room",
+        southwest: "maze-button-room",
+        down: "maze-button-room",
+      },
+      conditionalExits: ["northwest", "up"],
+      scenery: ["button", "ladder"],
+    },
+    {
+      id: "maze-northwest",
+      legacyId: 18,
+      name: "Maze",
+      description: "You are in a maze of little twisty passages, all alike.",
+      region: "Maze",
+      layout: { x: 9, y: -4 },
+      naturallyLit: false,
+      exits: {
+        north: "maze-northwest",
+        south: "maze-northwest",
+        east: "maze-northwest",
+        west: "maze-northwest",
+        northeast: "maze-northwest",
+        northwest: "maze-northwest",
+        southwest: "maze-northwest",
+        up: "maze-thirsty",
+        down: "maze-northwest",
+      },
+      conditionalExits: [],
+      scenery: [],
+    },
+    {
+      id: "maze-thirsty",
+      legacyId: 19,
+      name: "Maze",
+      description: "You are in a maze of thirsty little passages, all alike.",
+      region: "Maze",
+      layout: { x: 9, y: -6 },
+      naturallyLit: false,
+      exits: {
+        south: "maze-northwest",
+        east: "maze-northwest",
+        west: "maze-thirsty",
+        northeast: "maze-thirsty",
+        southeast: "maze-twenty",
+        northwest: "maze-thirsty",
+        southwest: "maze-thirsty",
+        down: "maze-northwest",
+      },
+      conditionalExits: [],
+      scenery: [],
+    },
+    {
+      id: "maze-twenty",
+      legacyId: 20,
+      name: "Maze",
+      description: "You are in a maze of twenty little passages, all alike.",
+      region: "Maze",
+      layout: { x: 11, y: -6 },
+      naturallyLit: false,
+      exits: {
+        west: "maze-northwest",
+        down: "maze-daze",
+      },
+      conditionalExits: [],
+      scenery: [],
+    },
+    {
+      id: "maze-daze",
+      legacyId: 21,
+      name: "Maze",
+      description: "You are in a daze of twisty little passages, all alike.",
+      region: "Maze",
+      layout: { x: 12, y: -5 },
+      naturallyLit: false,
+      exits: {
+        southeast: "maze-twenty",
+        northwest: "maze-cabbage",
+      },
+      conditionalExits: [],
+      scenery: [],
+    },
+    {
+      id: "maze-cabbage",
+      legacyId: 22,
+      name: "Maze",
+      description: "You are in a maze of twisty little cabbages, all alike.",
+      region: "Maze",
+      layout: { x: 10, y: -5 },
+      naturallyLit: false,
+      exits: {
+        north: "maze-northwest",
+        south: "maze-northwest",
+        east: "maze-northwest",
+        west: "maze-northwest",
+        northeast: "weight-room",
+        southeast: "maze-northwest",
+        northwest: "reception-area",
+        southwest: "maze-northwest",
+        up: "maze-northwest",
+        down: "maze-northwest",
+        in: "maze-northwest",
+        out: "maze-northwest",
+      },
+      conditionalExits: [],
+      scenery: [],
+    },
+    {
+      id: "reception-area",
+      legacyId: 23,
+      name: "Reception area",
+      description:
+        "You are in a reception area for a health and fitness center. The place appears recently ransacked, and nothing is left. There is a door to the south and a crawlspace to the southeast.",
+      region: "Health Club and Lake",
+      layout: { x: 8, y: -3 },
+      naturallyLit: false,
+      exits: { southeast: "maze-thirsty" },
+      conditionalExits: ["south"],
+      scenery: [],
+    },
+    {
+      id: "health-club-front",
+      legacyId: 24,
+      name: "Health Club front",
+      description:
+        "You are outside a large building to the north which used to be a health and fitness center. A road leads to the south.",
+      region: "Health Club and Lake",
+      layout: { x: 8, y: -1 },
+      naturallyLit: true,
+      exits: {
+        north: "reception-area",
+        south: "lakefront-north",
+      },
+      conditionalExits: [],
+      scenery: [],
+    },
+    {
+      id: "lakefront-north",
+      legacyId: 25,
+      name: "Lakefront North",
+      description:
+        "You are at the north side of a lake. On the other side you can see a road which leads to a cave. The water appears very deep.",
+      region: "Health Club and Lake",
+      layout: { x: 8, y: 1 },
+      naturallyLit: true,
+      exits: { north: "health-club-front" },
+      conditionalExits: ["south", "in"],
+      scenery: ["lake"],
+    },
+    {
+      id: "lakefront-south",
+      legacyId: 26,
+      name: "Lakefront South",
+      description: "You are at the south side of a lake. A road goes to the south.",
+      region: "Health Club and Lake",
+      layout: { x: 8, y: 3 },
+      naturallyLit: true,
+      exits: { south: "cave-entrance" },
+      conditionalExits: ["north", "in"],
+      scenery: ["lake"],
+    },
+    {
+      id: "hidden-area",
+      legacyId: 27,
+      name: "Hidden area",
+      description:
+        "You are in a well-hidden area off to the side of a road. Back to the northeast through the brush you can see the bear hangout.",
+      region: "Opening roads",
+      layout: { x: 5, y: 4 },
+      naturallyLit: true,
+      exits: { northeast: "bear-hangout" },
+      conditionalExits: [],
+      scenery: [],
+    },
+    {
+      id: "cave-entrance",
+      legacyId: 28,
+      name: "Cave Entrance",
+      description:
+        "The entrance to a cave is to the south. To the north, a road leads towards a deep lake. A chute in the ground has a sign that says: put treasures here for points.",
+      region: "Cave Entrance",
+      layout: { x: 8, y: 5 },
+      naturallyLit: true,
+      exits: { north: "lakefront-south" },
+      conditionalExits: ["south", "in"],
+      scenery: ["chute"],
+    },
+    {
+      id: "misty-room",
+      legacyId: 29,
+      name: "Misty Room",
+      description:
+        "You are in a misty, humid room carved into a mountain. To the north is the remains of a rockslide. To the east, a small passage leads away into the darkness.",
+      region: "Upper Cave",
+      layout: { x: 8, y: 6 },
+      naturallyLit: false,
+      exits: {},
+      conditionalExits: ["east"],
+      scenery: [],
+    },
   ];
 
   // src/data.ts
   var roomIds = /* @__PURE__ */ new Set([
+    "treasure-room",
     "dead-end",
     "dirt-road",
     "fork",
@@ -578,6 +947,19 @@
     "sauna",
     "hallway-end",
     "weight-room",
+    "maze-button-room",
+    "maze-northwest",
+    "maze-thirsty",
+    "maze-twenty",
+    "maze-daze",
+    "maze-cabbage",
+    "reception-area",
+    "health-club-front",
+    "lakefront-north",
+    "lakefront-south",
+    "hidden-area",
+    "cave-entrance",
+    "misty-room",
   ]);
   var itemIds = /* @__PURE__ */ new Set([
     "shovel",
@@ -585,10 +967,14 @@
     "cpu",
     "food",
     "key",
+    "rms",
+    "diamond",
     "weight",
     "life-preserver",
     "silver",
     "license",
+    "emerald",
+    "floppy",
     "boulder",
     "trees",
     "coconuts",
@@ -598,6 +984,9 @@
     "computer",
     "dial",
     "ladder",
+    "button",
+    "lake",
+    "chute",
     "gate",
   ]);
   var directions = /* @__PURE__ */ new Set([
@@ -615,20 +1004,6 @@
     "out",
   ]);
   var symbolIds = /* @__PURE__ */ new Set(["player", "location", "connection"]);
-  var oppositeDirections = {
-    north: "south",
-    south: "north",
-    east: "west",
-    west: "east",
-    northeast: "southwest",
-    southeast: "northwest",
-    northwest: "southeast",
-    southwest: "northeast",
-    up: "down",
-    down: "up",
-    in: "out",
-    out: "in",
-  };
   var roomDefinitions = rooms_default.map((room, index) => parseRoom(room, index));
   var itemDefinitions = items_default.map((item, index) => parseItem(item, index));
   var symbolDefinitions = ui_symbols_default.map((symbol, index) => parseSymbol(symbol, index));
@@ -699,13 +1074,9 @@
         if (!directions.has(direction) || !roomIds.has(destination)) {
           throw new Error(`Invalid exit from "${room.id}" to "${destination}".`);
         }
-        const reverseDirection = oppositeDirections[direction];
         const destinationRoom = roomDefinitions.find((candidate) => candidate.id === destination);
-        const reciprocalExit = destinationRoom?.exits[reverseDirection] === room.id;
-        const reciprocalConditional = destinationRoom?.conditionalExits.includes(reverseDirection) ?? false;
-        const conditionalDestination = destinationRoom?.conditionalExits.length !== 0;
-        if (!reciprocalExit && !reciprocalConditional && !conditionalDestination) {
-          throw new Error(`Exit from "${room.id}" to "${destination}" is not reciprocal.`);
+        if (destinationRoom === void 0) {
+          throw new Error(`Exit from "${room.id}" references missing room "${destination}".`);
         }
       }
       assertUnique(room.conditionalExits, `conditional exit in "${room.id}"`);
@@ -733,6 +1104,9 @@
       }
       if (!Number.isInteger(item.maximumCopies) || item.maximumCopies <= 0) {
         throw new Error(`Item "${item.id}" has an invalid copy limit.`);
+      }
+      if (!Number.isInteger(item.points) || item.points < 0) {
+        throw new Error(`Item "${item.id}" has invalid points.`);
       }
       if (!Number.isInteger(item.legacyId)) {
         throw new Error(`Item "${item.id}" has a non-integer legacy ID.`);
@@ -861,6 +1235,7 @@
       glyph: expectString(item["glyph"], `${path}.glyph`),
       weight: expectNumber(item["weight"], `${path}.weight`),
       maximumCopies: expectNumber(item["maximumCopies"], `${path}.maximumCopies`),
+      points: expectNumber(item["points"], `${path}.points`),
       portable: expectBoolean(item["portable"], `${path}.portable`),
       aliases: expectArray(item["aliases"], `${path}.aliases`).map((alias, aliasIndex) =>
         expectString(alias, `${path}.aliases[${String(aliasIndex)}]`),
@@ -897,49 +1272,21 @@
   }
   function parseInitialRoomItems(value, path) {
     const roomsWithItems = expectRecord(value, path);
-    return {
-      "dead-end": parseItemArray(roomsWithItems["dead-end"], `${path}.dead-end`),
-      "dirt-road": parseItemArray(roomsWithItems["dirt-road"], `${path}.dirt-road`),
-      fork: parseItemArray(roomsWithItems["fork"], `${path}.fork`),
-      "northeast-road": parseItemArray(roomsWithItems["northeast-road"], `${path}.northeast-road`),
-      "building-front": parseItemArray(roomsWithItems["building-front"], `${path}.building-front`),
-      "southeast-road": parseItemArray(roomsWithItems["southeast-road"], `${path}.southeast-road`),
-      "bear-hangout": parseItemArray(roomsWithItems["bear-hangout"], `${path}.bear-hangout`),
-      "old-building-hallway": parseItemArray(roomsWithItems["old-building-hallway"], `${path}.old-building-hallway`),
-      mailroom: parseItemArray(roomsWithItems["mailroom"], `${path}.mailroom`),
-      "computer-room": parseItemArray(roomsWithItems["computer-room"], `${path}.computer-room`),
-      meadow: parseItemArray(roomsWithItems["meadow"], `${path}.meadow`),
-      "receiving-room": parseItemArray(roomsWithItems["receiving-room"], `${path}.receiving-room`),
-      "northbound-hallway": parseItemArray(roomsWithItems["northbound-hallway"], `${path}.northbound-hallway`),
-      sauna: parseItemArray(roomsWithItems["sauna"], `${path}.sauna`),
-      "hallway-end": parseItemArray(roomsWithItems["hallway-end"], `${path}.hallway-end`),
-      "weight-room": parseItemArray(roomsWithItems["weight-room"], `${path}.weight-room`),
-    };
+    const parsed = {};
+    for (const roomId of roomIds) {
+      const typedRoomId = roomId;
+      parsed[typedRoomId] = parseItemArray(roomsWithItems[roomId], `${path}.${roomId}`);
+    }
+    return parsed;
   }
   function parseDiggables(value, path) {
     const diggables = expectRecord(value, path);
-    const parse = (roomId) => {
+    const parsed = {};
+    for (const roomId of roomIds) {
       const roomValue = diggables[roomId];
-      return roomValue === null ? null : parseItemArray(roomValue, `${path}.${roomId}`);
-    };
-    return {
-      "dead-end": parse("dead-end"),
-      "dirt-road": parse("dirt-road"),
-      fork: parse("fork"),
-      "northeast-road": parse("northeast-road"),
-      "building-front": parse("building-front"),
-      "southeast-road": parse("southeast-road"),
-      "bear-hangout": parse("bear-hangout"),
-      "old-building-hallway": parse("old-building-hallway"),
-      mailroom: parse("mailroom"),
-      "computer-room": parse("computer-room"),
-      meadow: parse("meadow"),
-      "receiving-room": parse("receiving-room"),
-      "northbound-hallway": parse("northbound-hallway"),
-      sauna: parse("sauna"),
-      "hallway-end": parse("hallway-end"),
-      "weight-room": parse("weight-room"),
-    };
+      parsed[roomId] = roomValue === null ? null : parseItemArray(roomValue, `${path}.${roomId}`);
+    }
+    return parsed;
   }
   function parseItemArray(value, path) {
     return expectArray(value, path).map((itemId, index) => expectItemId(itemId, `${path}[${String(index)}]`));
@@ -1112,7 +1459,7 @@
       return result(nextState, [describeInventory(nextState)]);
     }
     if (command === "score") {
-      return result(nextState, [`Your score is ${String(nextState.score)} out of a possible 90 points.`]);
+      return result(nextState, [`Your score is ${String(regularScore(nextState))} out of a possible 90 points.`]);
     }
     if (command === "dig") {
       return dig(nextState);
@@ -1151,6 +1498,12 @@
     }
     if (verb === "feed") {
       return feed(nextState, target);
+    }
+    if (verb === "press" || verb === "push" || verb === "switch") {
+      return press(nextState, target);
+    }
+    if (verb === "swim") {
+      return swim(nextState);
     }
     if (verb === "eat") {
       return eat(nextState, target);
@@ -1241,6 +1594,9 @@
     const room = getRoom(state2.currentRoom);
     const nextRoom = room.exits[direction];
     if (nextRoom !== void 0) {
+      if (nextRoom === state2.currentRoom) {
+        return result(state2, [gameMessages.mazeLoop]);
+      }
       return enterRoom(state2, nextRoom, direction);
     }
     if (!room.conditionalExits.includes(direction)) {
@@ -1282,6 +1638,49 @@
       return result(state2, [gameMessages.scopeBoundary]);
     }
     if (room.id === "weight-room" && direction === "down") {
+      return enterRoom(state2, "maze-button-room", direction);
+    }
+    if (room.id === "maze-button-room") {
+      if (direction === "northwest") {
+        return roomHasObject(state2, "weight")
+          ? enterRoom(state2, "maze-northwest", direction)
+          : result(state2, [gameMessages.cannotGo]);
+      }
+      if (direction === "up") {
+        return roomHasObject(state2, "weight")
+          ? result(state2, [gameMessages.cannotGo])
+          : enterRoom(state2, "weight-room", direction);
+      }
+    }
+    if (room.id === "reception-area" && direction === "south") {
+      if (state2.saunaLevel === 3) {
+        return result(
+          {
+            ...state2,
+            lifecycle: "dead",
+          },
+          [gameMessages.healthClubExplosion],
+        );
+      }
+      return enterRoom(state2, "health-club-front", direction);
+    }
+    if (
+      (room.id === "lakefront-north" && (direction === "south" || direction === "in")) ||
+      (room.id === "lakefront-south" && (direction === "north" || direction === "in"))
+    ) {
+      return swim(state2);
+    }
+    if (room.id === "cave-entrance" && (direction === "south" || direction === "in")) {
+      return {
+        ...enterRoom(state2, "misty-room", direction),
+        messages: [
+          gameMessages.caveCollapse,
+          getRoom("misty-room").name,
+          describeRoom({ ...state2, currentRoom: "misty-room" }),
+        ],
+      };
+    }
+    if (room.id === "misty-room" && direction === "east") {
       return result(state2, [gameMessages.scopeBoundary]);
     }
     return result(state2, [gameMessages.cannotGo]);
@@ -1374,7 +1773,9 @@
         inventory: withoutItem,
         roomObjects: withRoomObjects(state2.roomObjects, state2.currentRoom, roomObjects),
       },
-      [gameMessages.dropped],
+      itemId === "weight" && state2.currentRoom === "maze-button-room"
+        ? [gameMessages.dropped, gameMessages.mazePassageOpened]
+        : [gameMessages.dropped],
     );
   }
   function shake(state2, target) {
@@ -1424,6 +1825,33 @@
     }
     return dropCarriedItem(state2, "food");
   }
+  function press(state2, target) {
+    const item = itemsByAlias.get(target);
+    if (item === void 0) {
+      return result(state2, [gameMessages.unknownObject]);
+    }
+    if (!visibleItems(state2).includes(item.id)) {
+      return result(state2, [gameMessages.nothingHere]);
+    }
+    return item.id === "button"
+      ? result(state2, [gameMessages.mazeButtonPressed])
+      : result(state2, [gameMessages.cannotPress]);
+  }
+  function swim(state2) {
+    if (state2.currentRoom !== "lakefront-north" && state2.currentRoom !== "lakefront-south") {
+      return result(state2, [gameMessages.noWater]);
+    }
+    if (!state2.inventory.includes("life-preserver")) {
+      return result(
+        {
+          ...state2,
+          lifecycle: "dead",
+        },
+        [gameMessages.deathByDrowning],
+      );
+    }
+    return enterRoom(state2, state2.currentRoom === "lakefront-north" ? "lakefront-south" : "lakefront-north", "in");
+  }
   function eat(state2, target) {
     const item = itemsByAlias.get(target);
     if (item === void 0) {
@@ -1472,7 +1900,48 @@
       saunaLevel,
       lifecycle: saunaLevel === 4 ? "dead" : state2.lifecycle,
     };
-    return result(nextState, [saunaHeatMessage(saunaLevel)]);
+    return applySaunaEffects(nextState, saunaLevel);
+  }
+  function applySaunaEffects(state2, saunaLevel) {
+    if (saunaLevel !== 3) {
+      return result(state2, [saunaHeatMessage(saunaLevel)]);
+    }
+    let nextState = state2;
+    const messages2 = [saunaHeatMessage(saunaLevel)];
+    if (state2.inventory.includes("rms")) {
+      nextState = {
+        ...nextState,
+        inventory: [...removeOne(nextState.inventory, "rms"), "diamond"],
+      };
+      messages2.push(gameMessages.rmsMelted);
+    } else if (state2.roomObjects[state2.currentRoom].includes("rms")) {
+      nextState = {
+        ...nextState,
+        roomObjects: withRoomObjects(nextState.roomObjects, state2.currentRoom, [
+          ...removeOne(nextState.roomObjects[state2.currentRoom], "rms"),
+          "diamond",
+        ]),
+      };
+      messages2.push(gameMessages.rmsMelted);
+    }
+    if (state2.inventory.includes("floppy")) {
+      nextState = {
+        ...nextState,
+        inventory: removeOne(nextState.inventory, "floppy"),
+      };
+      messages2.push(gameMessages.floppyMelted);
+    } else if (state2.roomObjects[state2.currentRoom].includes("floppy")) {
+      nextState = {
+        ...nextState,
+        roomObjects: withRoomObjects(
+          nextState.roomObjects,
+          state2.currentRoom,
+          removeOne(nextState.roomObjects[state2.currentRoom], "floppy"),
+        ),
+      };
+      messages2.push(gameMessages.floppyMelted);
+    }
+    return result(nextState, messages2);
   }
   function put(state2, argumentWords) {
     const connectorIndex = argumentWords.findIndex((word) => ["in", "into", "on", "onto"].includes(word));
@@ -1508,7 +1977,33 @@
         [gameMessages.computerRepaired],
       );
     }
+    if (object.id === "weight" && destination.id === "button" && state2.currentRoom === "maze-button-room") {
+      return dropCarriedItem(state2, "weight");
+    }
+    if (destination.id === "chute" && state2.currentRoom === "cave-entrance") {
+      return depositTreasure(state2, object.id);
+    }
     return result(state2, [gameMessages.cannotCombine]);
+  }
+  function depositTreasure(state2, itemId) {
+    const nextState = {
+      ...state2,
+      inventory: removeOne(state2.inventory, itemId),
+      roomObjects: withRoomObjects(state2.roomObjects, "treasure-room", [
+        ...state2.roomObjects["treasure-room"],
+        itemId,
+      ]),
+    };
+    const scoredState = {
+      ...nextState,
+      score: regularScore(nextState),
+    };
+    return result(
+      scoredState,
+      scoredState.score > state2.score
+        ? [`${gameMessages.treasureDeposited} Your score is now ${String(scoredState.score)} out of 90.`]
+        : [gameMessages.treasureDeposited],
+    );
   }
   function typeAtComputer(state2) {
     if (state2.currentRoom !== "computer-room") {
@@ -1633,6 +2128,27 @@
           ),
         );
       }
+      if (item.id === "button") {
+        actions2.push(roomObjectAction("Press maze button", "press button", item.id));
+        actions2.push(
+          roomObjectAction(
+            "Put weight on button",
+            "put weight on button",
+            item.id,
+            state2.inventory.includes("weight") ? null : "Requires 10-pound weight",
+          ),
+        );
+      }
+      if (item.id === "lake") {
+        actions2.push(
+          roomObjectAction(
+            "Swim across lake",
+            "swim",
+            item.id,
+            state2.inventory.includes("life-preserver") ? null : "Requires life preserver",
+          ),
+        );
+      }
       return actions2;
     });
     const inventoryActions = state2.inventory.flatMap((itemId) => {
@@ -1643,6 +2159,15 @@
       ];
       if (item.id === "food") {
         actions2.push(inventoryObjectAction("Eat food", "eat food", item.id));
+      }
+      if (room.scenery.includes("chute")) {
+        actions2.push(
+          inventoryObjectAction(
+            `Put ${item.name.toLowerCase()} in chute`,
+            `put ${primaryAlias(item.id)} in chute`,
+            item.id,
+          ),
+        );
       }
       return actions2;
     });
@@ -1666,6 +2191,9 @@
     };
   }
   function conditionalAction(state2, direction) {
+    if (state2.currentRoom === "treasure-room") {
+      return scopeBoundaryAction(state2, direction);
+    }
     if (state2.currentRoom === "building-front") {
       return {
         label: state2.buildingGateOpen
@@ -1713,6 +2241,71 @@
       return scopeBoundaryAction(state2, direction);
     }
     if (state2.currentRoom === "weight-room" && direction === "down") {
+      return movementAction(state2, direction, "maze-button-room");
+    }
+    if (state2.currentRoom === "maze-button-room") {
+      if (direction === "northwest") {
+        const hasWeight = roomHasObject(state2, "weight");
+        return {
+          label: "Northwest passage",
+          command: direction,
+          spokenAction: "You enter the northwest passage.",
+          category: "movement",
+          targetScope: "movement",
+          targetId: "maze-northwest",
+          disabledReason: hasWeight ? null : "Requires weight on button",
+        };
+      }
+      if (direction === "up") {
+        const hasWeight = roomHasObject(state2, "weight");
+        return {
+          label: "Up the ladder",
+          command: direction,
+          spokenAction: "You climb back up the ladder.",
+          category: "movement",
+          targetScope: "movement",
+          targetId: "weight-room",
+          disabledReason: hasWeight ? "Weight is holding the passage open" : null,
+        };
+      }
+    }
+    if (state2.currentRoom === "reception-area" && direction === "south") {
+      return {
+        label: directionLabels[direction],
+        command: direction,
+        spokenAction: "You leave the health and fitness center.",
+        category: "movement",
+        targetScope: "movement",
+        targetId: "health-club-front",
+        disabledReason: null,
+      };
+    }
+    if (
+      (state2.currentRoom === "lakefront-north" && (direction === "south" || direction === "in")) ||
+      (state2.currentRoom === "lakefront-south" && (direction === "north" || direction === "in"))
+    ) {
+      return {
+        label: direction === "in" ? "Swim to the opposite shore" : `${directionLabels[direction]} across the lake`,
+        command: direction,
+        spokenAction: "You swim toward the opposite shore.",
+        category: "movement",
+        targetScope: "movement",
+        targetId: state2.currentRoom === "lakefront-north" ? "lakefront-south" : "lakefront-north",
+        disabledReason: state2.inventory.includes("life-preserver") ? null : "Requires life preserver",
+      };
+    }
+    if (state2.currentRoom === "cave-entrance" && (direction === "south" || direction === "in")) {
+      return {
+        label: direction === "in" ? "Enter the cave" : "South into the cave",
+        command: direction,
+        spokenAction: "You enter the cave. The passage behind you will collapse.",
+        category: "movement",
+        targetScope: "movement",
+        targetId: "misty-room",
+        disabledReason: null,
+      };
+    }
+    if (state2.currentRoom === "misty-room" && direction === "east") {
       return scopeBoundaryAction(state2, direction);
     }
     return movementAction(state2, direction, state2.currentRoom);
@@ -1747,7 +2340,13 @@
             ? "You turn the sauna dial counterclockwise."
             : command === "type"
               ? "You type at the VAX console."
-              : `You ${verb} the ${itemName}.${dangerWarning}`;
+              : command === "swim"
+                ? "You swim across the lake."
+                : command === "put weight on button"
+                  ? "You put the weight on the maze button."
+                  : command.startsWith("put ") && command.endsWith(" in chute")
+                    ? `You put the ${itemName} in the treasure chute.`
+                    : `You ${verb} the ${itemName}.${dangerWarning}`;
     return {
       label,
       command,
@@ -2087,6 +2686,9 @@ ${fogPreviewArtRows.join("\n")}`,
   function carriedWeight(state2) {
     return state2.inventory.reduce((total, itemId) => total + getItem(itemId).weight, 0);
   }
+  function regularScore(state2) {
+    return state2.roomObjects["treasure-room"].reduce((total, itemId) => total + getItem(itemId).points, 0);
+  }
   function removeOne(values, value) {
     const index = values.indexOf(value);
     return index < 0 ? [...values] : [...values.slice(0, index), ...values.slice(index + 1)];
@@ -2175,65 +2777,27 @@ ${fogPreviewArtRows.join("\n")}`,
     };
   }
   function cloneRoomObjects(roomObjects) {
-    return {
-      "dead-end": [...roomObjects["dead-end"]],
-      "dirt-road": [...roomObjects["dirt-road"]],
-      fork: [...roomObjects.fork],
-      "northeast-road": [...roomObjects["northeast-road"]],
-      "building-front": [...roomObjects["building-front"]],
-      "southeast-road": [...roomObjects["southeast-road"]],
-      "bear-hangout": [...roomObjects["bear-hangout"]],
-      "old-building-hallway": [...roomObjects["old-building-hallway"]],
-      mailroom: [...roomObjects.mailroom],
-      "computer-room": [...roomObjects["computer-room"]],
-      meadow: [...roomObjects.meadow],
-      "receiving-room": [...roomObjects["receiving-room"]],
-      "northbound-hallway": [...roomObjects["northbound-hallway"]],
-      sauna: [...roomObjects.sauna],
-      "hallway-end": [...roomObjects["hallway-end"]],
-      "weight-room": [...roomObjects["weight-room"]],
-    };
+    return mapRoomRecord(roomObjects, (items) => [...items]);
   }
   function cloneDiggables(diggables) {
-    return {
-      "dead-end": diggables["dead-end"] === null ? null : [...diggables["dead-end"]],
-      "dirt-road": diggables["dirt-road"] === null ? null : [...diggables["dirt-road"]],
-      fork: diggables.fork === null ? null : [...diggables.fork],
-      "northeast-road": diggables["northeast-road"] === null ? null : [...diggables["northeast-road"]],
-      "building-front": diggables["building-front"] === null ? null : [...diggables["building-front"]],
-      "southeast-road": diggables["southeast-road"] === null ? null : [...diggables["southeast-road"]],
-      "bear-hangout": diggables["bear-hangout"] === null ? null : [...diggables["bear-hangout"]],
-      "old-building-hallway":
-        diggables["old-building-hallway"] === null ? null : [...diggables["old-building-hallway"]],
-      mailroom: diggables.mailroom === null ? null : [...diggables.mailroom],
-      "computer-room": diggables["computer-room"] === null ? null : [...diggables["computer-room"]],
-      meadow: diggables.meadow === null ? null : [...diggables.meadow],
-      "receiving-room": diggables["receiving-room"] === null ? null : [...diggables["receiving-room"]],
-      "northbound-hallway": diggables["northbound-hallway"] === null ? null : [...diggables["northbound-hallway"]],
-      sauna: diggables.sauna === null ? null : [...diggables.sauna],
-      "hallway-end": diggables["hallway-end"] === null ? null : [...diggables["hallway-end"]],
-      "weight-room": diggables["weight-room"] === null ? null : [...diggables["weight-room"]],
-    };
+    return mapRoomRecord(diggables, (items) => (items === null ? null : [...items]));
   }
   function createEmptyRoomSnapshots() {
-    return {
-      "dead-end": null,
-      "dirt-road": null,
-      fork: null,
-      "northeast-road": null,
-      "building-front": null,
-      "southeast-road": null,
-      "bear-hangout": null,
-      "old-building-hallway": null,
-      mailroom: null,
-      "computer-room": null,
-      meadow: null,
-      "receiving-room": null,
-      "northbound-hallway": null,
-      sauna: null,
-      "hallway-end": null,
-      "weight-room": null,
-    };
+    return createRoomRecord(() => null);
+  }
+  function createRoomRecord(createValue) {
+    const record = {};
+    for (const room of roomDefinitions) {
+      record[room.id] = createValue();
+    }
+    return record;
+  }
+  function mapRoomRecord(record, mapValue) {
+    const mapped = {};
+    for (const room of roomDefinitions) {
+      mapped[room.id] = mapValue(record[room.id]);
+    }
+    return mapped;
   }
   function result(state2, messages2 = []) {
     return {
@@ -2339,8 +2903,8 @@ ${fogPreviewArtRows.join("\n")}`,
   // src/persistence.ts
   var gameKey = "dunnet.game.v1";
   var speechKey = "dunnet.speech.v1";
-  var saveVersion = 3;
-  var previousSaveVersion = 2;
+  var saveVersion = 4;
+  var previousSaveVersion = 3;
   var roomIds2 = new Set(roomDefinitions.map((room) => room.id));
   var itemIds2 = new Set(itemDefinitions.map((item) => item.id));
   var portableItemIds = new Set(itemDefinitions.filter((item) => item.portable).map((item) => item.id));
@@ -2374,7 +2938,7 @@ ${fogPreviewArtRows.join("\n")}`,
     }
     const envelope = expectRecord2(parseJson(serialized, "saved game"), "saved game");
     const version = envelope["version"];
-    if (version === 1 || version === previousSaveVersion) {
+    if (version === 1 || version === 2 || version === previousSaveVersion) {
       return migratePreviousGameState(envelope["state"], version, "saved game state");
     }
     if (version !== saveVersion) {
@@ -2507,18 +3071,18 @@ ${fogPreviewArtRows.join("\n")}`,
   }
   function parseRoomObjects(value, path) {
     const roomObjects = expectRecord2(value, path);
-    return createRoomRecord((roomId) => parseItemArray2(roomObjects[roomId], `${path}.${roomId}`));
+    return createRoomRecord2((roomId) => parseItemArray2(roomObjects[roomId], `${path}.${roomId}`));
   }
   function parseDiggables2(value, path) {
     const diggables = expectRecord2(value, path);
-    return createRoomRecord((roomId) => {
+    return createRoomRecord2((roomId) => {
       const items = diggables[roomId];
       return items === null ? null : parseItemArray2(items, `${path}.${roomId}`);
     });
   }
   function parseRoomSnapshots(value, path) {
     const roomSnapshots = expectRecord2(value, path);
-    return createRoomRecord((roomId) => {
+    return createRoomRecord2((roomId) => {
       const snapshot = roomSnapshots[roomId];
       if (snapshot === null) {
         return null;
@@ -2531,7 +3095,7 @@ ${fogPreviewArtRows.join("\n")}`,
     });
   }
   function emptyRoomSnapshots() {
-    return createRoomRecord(() => null);
+    return createRoomRecord2(() => null);
   }
   function migratePreviousGameState(value, version, path) {
     const previousState = expectRecord2(value, path);
@@ -2560,25 +3124,12 @@ ${fogPreviewArtRows.join("\n")}`,
   function previousStateValue(state2, key, defaultValue) {
     return Object.hasOwn(state2, key) ? state2[key] : defaultValue;
   }
-  function createRoomRecord(parseRoom2) {
-    return {
-      "dead-end": parseRoom2("dead-end"),
-      "dirt-road": parseRoom2("dirt-road"),
-      fork: parseRoom2("fork"),
-      "northeast-road": parseRoom2("northeast-road"),
-      "building-front": parseRoom2("building-front"),
-      "southeast-road": parseRoom2("southeast-road"),
-      "bear-hangout": parseRoom2("bear-hangout"),
-      "old-building-hallway": parseRoom2("old-building-hallway"),
-      mailroom: parseRoom2("mailroom"),
-      "computer-room": parseRoom2("computer-room"),
-      meadow: parseRoom2("meadow"),
-      "receiving-room": parseRoom2("receiving-room"),
-      "northbound-hallway": parseRoom2("northbound-hallway"),
-      sauna: parseRoom2("sauna"),
-      "hallway-end": parseRoom2("hallway-end"),
-      "weight-room": parseRoom2("weight-room"),
-    };
+  function createRoomRecord2(parseRoom2) {
+    const record = {};
+    for (const room of roomDefinitions) {
+      record[room.id] = parseRoom2(room.id);
+    }
+    return record;
   }
   function parseItemArray2(value, path) {
     return expectArray2(value, path).map((itemId, index) => expectItemId2(itemId, `${path}[${String(index)}]`));

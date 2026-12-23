@@ -6,6 +6,7 @@
     "glyph": "*",
     "weight": 2,
     "maximumCopies": 1,
+    "points": 0,
     "portable": true,
     "aliases": ["shovel"],
     "examination": "It is a normal shovel with a price tag attached that says $19.99."
@@ -17,6 +18,7 @@
     "glyph": "!",
     "weight": 1,
     "maximumCopies": 2,
+    "points": 0,
     "portable": true,
     "aliases": ["lamp"],
     "examination": "The lamp is hand-crafted by Geppetto."
@@ -28,6 +30,7 @@
     "glyph": "*",
     "weight": 1,
     "maximumCopies": 1,
+    "points": 0,
     "portable": true,
     "aliases": ["cpu", "board", "card", "chip"],
     "examination": "The CPU board has a VAX chip on it. It seems to have 2 megabytes of RAM onboard."
@@ -39,6 +42,7 @@
     "glyph": "*",
     "weight": 1,
     "maximumCopies": 1,
+    "points": 0,
     "portable": true,
     "aliases": ["food"],
     "examination": "It looks like some kind of meat and smells pretty bad."
@@ -50,9 +54,34 @@
     "glyph": "$",
     "weight": 1,
     "maximumCopies": 1,
+    "points": 0,
     "portable": true,
     "aliases": ["key"],
     "examination": "It is a shiny brass key."
+  },
+  {
+    "id": "rms",
+    "legacyId": 6,
+    "name": "RMS statuette",
+    "glyph": "*",
+    "weight": 2,
+    "maximumCopies": 1,
+    "points": 0,
+    "portable": true,
+    "aliases": ["rms", "statue", "statuette", "stallman"],
+    "examination": "It is the likeness of Richard Stallman, author of EMACS. You notice that he is not wearing shoes."
+  },
+  {
+    "id": "diamond",
+    "legacyId": 7,
+    "name": "Diamond",
+    "glyph": "$",
+    "weight": 2,
+    "maximumCopies": 1,
+    "points": 10,
+    "portable": true,
+    "aliases": ["diamond"],
+    "examination": "You see nothing special about the beautiful diamond."
   },
   {
     "id": "weight",
@@ -61,6 +90,7 @@
     "glyph": "*",
     "weight": 10,
     "maximumCopies": 1,
+    "points": 0,
     "portable": true,
     "aliases": ["weight"],
     "examination": "You observe that the weight is heavy."
@@ -72,6 +102,7 @@
     "glyph": "o",
     "weight": 3,
     "maximumCopies": 1,
+    "points": 0,
     "portable": true,
     "aliases": ["life", "preserver"],
     "examination": "It says S. S. Minnow."
@@ -83,6 +114,7 @@
     "glyph": "$",
     "weight": 1,
     "maximumCopies": 1,
+    "points": 10,
     "portable": true,
     "aliases": ["silver"],
     "examination": "You see nothing special about the silver bar."
@@ -94,9 +126,34 @@
     "glyph": "*",
     "weight": 0,
     "maximumCopies": 1,
+    "points": 0,
     "portable": true,
     "aliases": ["license"],
     "examination": "It has your picture on it."
+  },
+  {
+    "id": "emerald",
+    "legacyId": 10,
+    "name": "Emerald bracelet",
+    "glyph": "$",
+    "weight": 1,
+    "maximumCopies": 1,
+    "points": 10,
+    "portable": true,
+    "aliases": ["bracelet", "emerald"],
+    "examination": "You see nothing special about the emerald bracelet."
+  },
+  {
+    "id": "floppy",
+    "legacyId": 27,
+    "name": "Floppy disk",
+    "glyph": "*",
+    "weight": 0,
+    "maximumCopies": 1,
+    "points": 0,
+    "portable": true,
+    "aliases": ["floppy", "disk"],
+    "examination": "It is an ordinary floppy disk."
   },
   {
     "id": "boulder",
@@ -105,6 +162,7 @@
     "glyph": "#",
     "weight": 0,
     "maximumCopies": 1,
+    "points": 0,
     "portable": false,
     "aliases": ["boulder"],
     "examination": "It is a large boulder. It cannot be moved."
@@ -116,6 +174,7 @@
     "glyph": "^",
     "weight": 0,
     "maximumCopies": 1,
+    "points": 0,
     "portable": false,
     "aliases": ["tree", "trees", "palm", "palms"],
     "examination": "The royal palms are tall and evenly spaced."
@@ -127,6 +186,7 @@
     "glyph": "o",
     "weight": 0,
     "maximumCopies": 1,
+    "points": 0,
     "portable": false,
     "aliases": ["coconut", "coconuts"],
     "examination": "The coconuts are hanging high in the royal palms."
@@ -138,6 +198,7 @@
     "glyph": "B",
     "weight": 0,
     "maximumCopies": 1,
+    "points": 0,
     "portable": false,
     "aliases": ["bear"],
     "examination": "It looks like a grizzly to me."
@@ -149,6 +210,7 @@
     "glyph": "~",
     "weight": 0,
     "maximumCopies": 1,
+    "points": 0,
     "portable": false,
     "aliases": ["ground", "dirt", "earth"],
     "examination": "The ground is unusually soft, as if something is buried here."
@@ -160,6 +222,7 @@
     "glyph": "=",
     "weight": 0,
     "maximumCopies": 1,
+    "points": 0,
     "portable": false,
     "aliases": ["bin", "bins"],
     "examination": "All of the bins are empty. Three names remain readable: Jeffrey Collier, Robert Toukmond, and Thomas Stock."
@@ -171,6 +234,7 @@
     "glyph": "[",
     "weight": 0,
     "maximumCopies": 1,
+    "points": 0,
     "portable": false,
     "aliases": ["computer", "cabinet", "vax"],
     "examination": "A cabinet is open where the VAX computer's CPU board should be."
@@ -182,6 +246,7 @@
     "glyph": "D",
     "weight": 0,
     "maximumCopies": 1,
+    "points": 0,
     "portable": false,
     "aliases": ["dial"],
     "examination": "The dial points to a temperature scale which has long since faded away."
@@ -193,9 +258,46 @@
     "glyph": "H",
     "weight": 0,
     "maximumCopies": 1,
+    "points": 0,
     "portable": false,
     "aliases": ["ladder"],
     "examination": "It is a normal ladder that is permanently attached to the hole."
+  },
+  {
+    "id": "button",
+    "legacyId": -8,
+    "name": "Maze button",
+    "glyph": "o",
+    "weight": 0,
+    "maximumCopies": 1,
+    "points": 0,
+    "portable": false,
+    "aliases": ["button"],
+    "examination": "It is a button set into the ground."
+  },
+  {
+    "id": "lake",
+    "legacyId": -32,
+    "name": "Deep lake",
+    "glyph": "~",
+    "weight": 0,
+    "maximumCopies": 1,
+    "points": 0,
+    "portable": false,
+    "aliases": ["lake", "water"],
+    "examination": "The water is deep, dark, and very cold."
+  },
+  {
+    "id": "chute",
+    "legacyId": -9,
+    "name": "Treasure chute",
+    "glyph": "v",
+    "weight": 0,
+    "maximumCopies": 1,
+    "points": 0,
+    "portable": false,
+    "aliases": ["chute"],
+    "examination": "The sign says to put treasures here for points."
   },
   {
     "id": "gate",
@@ -204,6 +306,7 @@
     "glyph": "=",
     "weight": 0,
     "maximumCopies": 1,
+    "points": 0,
     "portable": false,
     "aliases": ["gate", "door"],
     "examination": "It is a locked gate leading into the old building."

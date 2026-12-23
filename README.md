@@ -44,6 +44,10 @@ checks, and conditional or explicitly disabled boundaries to the next slices. Th
 disabled next-slice action after the VAX is repaired. Progress and the read-aloud preference are restored automatically
 from local storage.
 
+Rooms 17 through 29 add the weight/button maze, health-club exit, lake swimming, hidden emerald, treasure chute,
+irreversible cave entrance, and misty room. Treasure chute deposits update the regular score, while the original
+sauna also melts the wax statuette into a diamond and destroys an overheated floppy disk.
+
 The current-location drawing is interactive: road glyphs dispatch the same movement commands as the action buttons, and
 clicking a room item opens an accessible action menu populated from the current `GameView.actions` list. Carried items
 in the inventory open the same action menu, while the Available Actions panel keeps only utilities that are not already
@@ -60,8 +64,8 @@ Use this prompt for a review pass before starting the next content slice:
 ```text
 Audit, refactor, and bug-fix the current Dunnet implementation without adding
 new gameplay content. Treat ref/dunnet.el and AGENTS.md as the frozen behavior
-and design references. The current implemented scope ends with rooms 1–16 and
-Steps 0–3; do not extract rooms 17+ or add new puzzles, commands, items, modes,
+and design references. The current implemented scope ends with rooms 1–29 and
+Steps 0–4; do not extract rooms 30+ or add new puzzles, commands, items, modes,
 or simulated systems.
 
 Preserve the approved UX: button-only actions, compact header, detailed
