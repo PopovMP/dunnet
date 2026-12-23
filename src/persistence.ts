@@ -161,7 +161,18 @@ function validateGameState(state: GameState, path: string): void {
   }
   if (state.previousRoom !== null && state.lastMovement !== null) {
     const previousRoom = roomDefinitions.find((room) => room.id === state.previousRoom);
-    if (previousRoom?.exits[state.lastMovement] !== state.currentRoom) {
+    const directExit = previousRoom?.exits[state.lastMovement] === state.currentRoom;
+    const conditionalExit = previousRoom?.conditionalExits.includes(state.lastMovement) === true;
+    const scriptedTransitions: Readonly<Record<string, string>> = {
+      "computer-room:receiving-room:in": "rlogin-gamma",
+      "computer-room:treasure-room:in": "rlogin-endgame",
+      "gamma-computing-center:computer-room:east": "break-cable",
+      "fourth-vermont:vermont-station:down": "jar-explosion",
+    };
+    const isQuestionAnswer =
+      isQuestionRoom(state.previousRoom) && (state.lastMovement === "north" || state.lastMovement === "south");
+    const transitionKey = `${state.previousRoom}:${state.currentRoom}:${state.lastMovement}`;
+    if (!directExit && !conditionalExit && !isQuestionAnswer && scriptedTransitions[transitionKey] === undefined) {
       throw new Error(`${path} has an inconsistent previous movement.`);
     }
   }
@@ -219,6 +230,9 @@ function validateGameState(state: GameState, path: string): void {
   ) {
     throw new Error(`${path}.questionOrder is invalid.`);
   }
+  if (regularScore(state) !== state.score) {
+    throw new Error(`${path}.score does not match the treasure room.`);
+  }
 
   const placements = [
     ...state.inventory,
@@ -230,6 +244,7 @@ function validateGameState(state: GameState, path: string): void {
   for (const itemId of placements) {
     placementCounts.set(itemId, (placementCounts.get(itemId) ?? 0) + 1);
   }
+
   for (const [itemId, count] of placementCounts) {
     const maximumCopies = itemDefinitions.find((item) => item.id === itemId)?.maximumCopies;
     if (maximumCopies === undefined || count > maximumCopies) {
@@ -238,16 +253,25 @@ function validateGameState(state: GameState, path: string): void {
   }
 
   const weights = new Map(itemDefinitions.map((item) => [item.id, item.weight]));
-  const carriedWeight = state.inventory.reduce((total, itemId) => {
-    const weight = weights.get(itemId);
-    if (weight === undefined) {
-      throw new Error(`${path}.inventory references unknown item "${itemId}".`);
-    }
-    return total + weight;
-  }, 0);
+  const carriedWeight =
+    state.inventory.reduce((total, itemId) => {
+      const weight = weights.get(itemId);
+      if (weight === undefined) {
+        throw new Error(`${path}.inventory references unknown item "${itemId}".`);
+      }
+      return total + weight;
+    }, 0) + state.jarContents.reduce((total, itemId) => total + (weights.get(itemId) ?? 0), 0);
   if (carriedWeight > state.capacity) {
     throw new Error(`${path}.inventory exceeds its carrying capacity.`);
   }
+}
+
+function regularScore(state: GameState): number {
+  if (state.roomObjects["treasure-room"].includes("urine")) {
+    return 0;
+  }
+  const weights = new Map(itemDefinitions.map((item) => [item.id, item.points]));
+  return state.roomObjects["treasure-room"].reduce((total, itemId) => total + (weights.get(itemId) ?? 0), 0);
 }
 
 function parseRoomObjects(value: unknown, path: string): GameState["roomObjects"] {
@@ -519,4 +543,8 @@ function expectLifecycle(value: unknown, path: string): GameState["lifecycle"] {
     throw new Error(`${path} must be "playing", "dead", or "won".`);
   }
   return value;
+}
+
+function isQuestionRoom(roomId: RoomId): roomId is "question-room-one" | "question-room-two" | "question-room-three" {
+  return roomId === "question-room-one" || roomId === "question-room-two" || roomId === "question-room-three";
 }

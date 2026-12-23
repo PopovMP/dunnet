@@ -155,6 +155,42 @@ void test("rejects saves with inconsistent movement and overloaded inventory", (
   assert.throws(() => loadGameState(overloaded), /exceeds its carrying capacity/);
 });
 
+void test("round-trips conditional, scripted, and mode transitions", () => {
+  const enteredCave = dispatchCommand(
+    {
+      ...createGameState(),
+      currentRoom: "cave-entrance",
+      visitedRooms: ["dead-end", "cave-entrance"],
+      turn: 20,
+    },
+    "in",
+  ).state;
+  assertRoundTrip(enteredCave);
+
+  const unixState: ReturnType<typeof createGameState> = {
+    ...createGameState(),
+    currentRoom: "computer-room",
+    visitedRooms: ["dead-end", "computer-room"],
+    turn: 20,
+    mode: "unix",
+    loggedIn: true,
+  };
+  assertRoundTrip(dispatchCommand(unixState, "rlogin gamma").state);
+  assertRoundTrip(dispatchCommand(dispatchCommand(unixState, "rlogin gamma").state, "rlogin password worms").state);
+
+  const questionState: ReturnType<typeof createGameState> = {
+    ...createGameState(),
+    currentRoom: "question-room-one",
+    visitedRooms: ["dead-end", "question-room-one"],
+    turn: 20,
+    endgame: true,
+    questionOrder: ["pokey-password", "ftp-password"],
+    pendingPrompt: { kind: "question", questionId: "pokey-password" },
+    currentQuestionId: "pokey-password",
+  };
+  assertRoundTrip(dispatchCommand(questionState, "answer 0").state);
+});
+
 function saveWithState(
   state: ReturnType<typeof createGameState>,
   mutate: (state: MutableGameState) => void,
@@ -214,4 +250,10 @@ interface MutableGameState {
   endgame: boolean;
   questionOrder: string[];
   currentQuestionId: string | null;
+}
+
+function assertRoundTrip(state: ReturnType<typeof createGameState>): void {
+  const storage = new MemoryStorage();
+  saveGameState(storage, state);
+  assert.deepEqual(loadGameState(storage), state);
 }

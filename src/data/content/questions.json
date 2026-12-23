@@ -100,5 +100,11 @@
     "question": "What network protocol is used between Pokey and Gamma?",
     "answers": ["tcp/ip", "ip", "tcp"],
     "choices": ["tcp/ip", "udp", "ftp", "http"]
+  },
+  {
+    "id": "fallback-question",
+    "question": "No more questions. Choose foo to continue.",
+    "answers": ["foo"],
+    "choices": ["foo", "bar", "baz", "moby"]
   }
 ]

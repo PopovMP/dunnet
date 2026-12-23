@@ -8,6 +8,7 @@
     nothingHere: "You don't see that here.",
     emptyInventory: "You are carrying nothing.",
     mustSupplyObject: "You must supply an object.",
+    nothingToTake: "Nothing to take.",
     unknownObject: "I don't know what that is.",
     cannotTake: "You cannot take that.",
     taken: "Taken.",
@@ -31,7 +32,6 @@
     gateLocked: "You don't have a key that can open this gate.",
     gateOpened: "The brass key opens the gate. Choose the same direction again to enter.",
     gateOpenDescription: "The brass key has unlocked the building gate.",
-    scopeBoundary: "That route leads beyond the implemented rooms.",
     meadowDoorLocked: "The north door needs the upgraded brass key.",
     computerStopped: "The panel lights are steady and motionless.",
     computerRunning: "The panel lights are flashing in a seemingly organized pattern.",
@@ -40,7 +40,6 @@
       "As you put the CPU board in the computer, it immediately springs to life. The lights start flashing, and the fans start up.",
     computerHasNoCpu: "You type on the keyboard, but your characters do not echo.",
     nothingToTypeOn: "There is nothing here on which you could type.",
-    unixModeDeferred: "The console is ready, but Unix command mode is part of a later slice.",
     cannotTurn: "You can't turn that.",
     turnDirectionRequired: "You must indicate clockwise or counterclockwise.",
     dialAtMinimum: "The dial will not turn farther in that direction.",
@@ -169,6 +168,11 @@
     correctAnswer: "Correct.",
     incorrectAnswer: "That answer is incorrect.",
     won: "You have reached the winner's room. Choose Restart to begin again.",
+    climbTree: "You get about two feet up the palm, then fall back. The tree is very unsteady.",
+    nothingToClimb: "There is nothing here to climb.",
+    cannotClimb: "You cannot climb that.",
+    drivingInstruction: "To drive while on the bus, choose a direction.",
+    notOnVehicle: "You cannot drive unless you are in a vehicle.",
     help: [
       "Choose an action below to move, inspect the room, manage your inventory, dig, check your score, or ask for help.",
       "The action list changes to reflect the current room and your inventory.",
@@ -280,6 +284,12 @@
       question: "What network protocol is used between Pokey and Gamma?",
       answers: ["tcp/ip", "ip", "tcp"],
       choices: ["tcp/ip", "udp", "ftp", "http"],
+    },
+    {
+      id: "fallback-question",
+      question: "No more questions. Choose foo to continue.",
+      answers: ["foo"],
+      choices: ["foo", "bar", "baz", "moby"],
     },
   ];
 
@@ -3733,7 +3743,9 @@
       blackLight: false,
       jarContents: [],
       endgame: false,
-      questionOrder: questionDefinitions.map((question) => question.id),
+      questionOrder: questionDefinitions
+        .filter((question) => question.id !== "fallback-question")
+        .map((question) => question.id),
       currentQuestionId: null,
     };
   }
@@ -3872,8 +3884,12 @@
     down: "down",
     in: "in",
     enter: "in",
+    board: "in",
+    on: "in",
     out: "out",
     exit: "out",
+    leave: "out",
+    off: "out",
   };
   var fogPreviewArtRows = [
     "       +----------------------------------------+",
@@ -3916,7 +3932,9 @@
       }
     }
     roomObjects = withRoomObjects(roomObjects, eggRoom, [...roomObjects[eggRoom], "egg"]);
-    const questionOrder = questionDefinitions.map((question) => question.id);
+    const questionOrder = questionDefinitions
+      .filter((question) => question.id !== "fallback-question")
+      .map((question) => question.id);
     for (let index = questionOrder.length - 1; index > 0; index -= 1) {
       const shuffleValue = random();
       if (!Number.isFinite(shuffleValue) || shuffleValue < 0 || shuffleValue >= 1) {
@@ -4048,7 +4066,7 @@
       return examine(nextState, resolveTarget(argumentWords.slice(1)));
     }
     if (verb === "take" || verb === "get") {
-      return take(nextState, target);
+      return target === "all" ? takeAll(nextState) : take(nextState, target);
     }
     if (verb === "drop" || verb === "throw") {
       return drop(nextState, target);
@@ -4059,8 +4077,14 @@
     if (verb === "feed") {
       return feed(nextState, target);
     }
-    if (verb === "press" || verb === "push" || verb === "switch") {
+    if (verb === "press" || verb === "push" || verb === "switch" || verb === "flick") {
       return press(nextState, target);
+    }
+    if (verb === "climb") {
+      return climb(nextState, target);
+    }
+    if (verb === "drive") {
+      return result(nextState, [state2.inBus ? gameMessages.drivingInstruction : gameMessages.notOnVehicle]);
     }
     if (verb === "swim") {
       return swim(nextState);
@@ -4080,7 +4104,7 @@
     if (verb === "turn") {
       return turn(nextState, target, argumentWords.at(-1) ?? "");
     }
-    if (verb === "break" || verb === "chop") {
+    if (verb === "break" || verb === "chop" || verb === "cut") {
       return breakObject(nextState, target);
     }
     if (verb === "put" || verb === "insert") {
@@ -4596,13 +4620,11 @@
       lifecycle: roomId === "winners-room" && endgameScore(state2) === 110 ? "won" : state2.lifecycle,
     };
     if (isQuestionRoom(roomId)) {
-      const questionId = state2.questionOrder[0];
-      if (questionId === void 0) {
-        throw new Error("No endgame questions remain.");
-      }
+      const questionId = state2.questionOrder[0] ?? "fallback-question";
+      const questionOrder = state2.questionOrder.length === 0 ? state2.questionOrder : state2.questionOrder.slice(1);
       nextState = {
         ...nextState,
-        questionOrder: state2.questionOrder.slice(1),
+        questionOrder,
         currentQuestionId: questionId,
         pendingPrompt: { kind: "question", questionId },
       };
@@ -4651,18 +4673,36 @@
       item.id === "towel" && state2.currentRoom === "red-room"
         ? [gameMessages.taken, gameMessages.towelRevealsHole]
         : [gameMessages.taken];
+    const nextState = {
+      ...state2,
+      inventory: [...state2.inventory, item.id],
+      roomObjects: withRoomObjects(
+        state2.roomObjects,
+        state2.currentRoom,
+        removeOne(state2.roomObjects[state2.currentRoom], item.id),
+      ),
+    };
     return result(
       {
-        ...state2,
-        inventory: [...state2.inventory, item.id],
-        roomObjects: withRoomObjects(
-          state2.roomObjects,
-          state2.currentRoom,
-          removeOne(state2.roomObjects[state2.currentRoom], item.id),
-        ),
+        ...nextState,
+        score: regularScore(nextState),
       },
       messages2,
     );
+  }
+  function takeAll(state2) {
+    let current = state2;
+    const messages2 = [];
+    for (const itemId of state2.roomObjects[state2.currentRoom]) {
+      const item = getItem(itemId);
+      if (!item.portable) {
+        continue;
+      }
+      const taken = take(current, primaryAlias(itemId));
+      current = taken.state;
+      messages2.push(...taken.messages);
+    }
+    return result(current, messages2.length > 0 ? messages2 : [gameMessages.nothingToTake]);
   }
   function drop(state2, target) {
     if (state2.inBus) {
@@ -4714,11 +4754,15 @@
         [gameMessages.bearTakesFood],
       );
     }
+    const droppedState = {
+      ...state2,
+      inventory: withoutItem,
+      roomObjects: withRoomObjects(state2.roomObjects, state2.currentRoom, roomObjects),
+    };
     return result(
       {
-        ...state2,
-        inventory: withoutItem,
-        roomObjects: withRoomObjects(state2.roomObjects, state2.currentRoom, roomObjects),
+        ...droppedState,
+        score: regularScore(droppedState),
       },
       itemId === "weight" && state2.currentRoom === "maze-button-room"
         ? [gameMessages.dropped, gameMessages.mazePassageOpened]
@@ -4809,6 +4853,16 @@
       );
     }
     return enterRoom(state2, state2.currentRoom === "lakefront-north" ? "lakefront-south" : "lakefront-north", "in");
+  }
+  function climb(state2, target) {
+    const item = target.length === 0 ? itemsByAlias.get("tree") : itemsByAlias.get(target);
+    if (item === void 0) {
+      return result(state2, [gameMessages.unknownObject]);
+    }
+    if (!visibleItems(state2).includes(item.id)) {
+      return result(state2, [item.id === "trees" ? gameMessages.nothingToClimb : gameMessages.nothingHere]);
+    }
+    return item.id === "trees" ? result(state2, [gameMessages.climbTree]) : result(state2, [gameMessages.cannotClimb]);
   }
   function sleep(state2) {
     if (state2.currentRoom !== "bedroom") {
@@ -5546,6 +5600,9 @@
           roomObjectAction(`Shake ${item.name.toLowerCase()} (dangerous)`, `shake ${primaryAlias(item.id)}`, item.id),
         );
       }
+      if (item.id === "trees") {
+        actions2.push(roomObjectAction("Climb royal palms", "climb tree", item.id));
+      }
       if (item.id === "computer" && state2.currentRoom === "computer-room") {
         if (!state2.computerRepaired) {
           actions2.push(
@@ -5724,6 +5781,11 @@
     const utilityActions = [];
     if (state2.diggables[state2.currentRoom] !== null) {
       utilityActions.push(utilityAction("Dig", "dig", state2.inventory.includes("shovel") ? null : "Requires shovel"));
+    }
+    if (state2.roomObjects[state2.currentRoom].filter((itemId) => getItem(itemId).portable).length > 1) {
+      utilityActions.push(
+        utilityAction("Take all portable items", "take all", state2.inBus ? "Cannot take items while driving" : null),
+      );
     }
     utilityActions.push(utilityAction("Score", "score"), utilityAction("Help", "help"));
     return [...movementActions, ...roomActions, ...inventoryActions, ...utilityActions];
@@ -6895,7 +6957,18 @@ ${fogPreviewArtRows.join("\n")}`,
     }
     if (state2.previousRoom !== null && state2.lastMovement !== null) {
       const previousRoom = roomDefinitions.find((room) => room.id === state2.previousRoom);
-      if (previousRoom?.exits[state2.lastMovement] !== state2.currentRoom) {
+      const directExit = previousRoom?.exits[state2.lastMovement] === state2.currentRoom;
+      const conditionalExit = previousRoom?.conditionalExits.includes(state2.lastMovement) === true;
+      const scriptedTransitions = {
+        "computer-room:receiving-room:in": "rlogin-gamma",
+        "computer-room:treasure-room:in": "rlogin-endgame",
+        "gamma-computing-center:computer-room:east": "break-cable",
+        "fourth-vermont:vermont-station:down": "jar-explosion",
+      };
+      const isQuestionAnswer =
+        isQuestionRoom2(state2.previousRoom) && (state2.lastMovement === "north" || state2.lastMovement === "south");
+      const transitionKey = `${state2.previousRoom}:${state2.currentRoom}:${state2.lastMovement}`;
+      if (!directExit && !conditionalExit && !isQuestionAnswer && scriptedTransitions[transitionKey] === void 0) {
         throw new Error(`${path} has an inconsistent previous movement.`);
       }
     }
@@ -6951,6 +7024,9 @@ ${fogPreviewArtRows.join("\n")}`,
     ) {
       throw new Error(`${path}.questionOrder is invalid.`);
     }
+    if (regularScore2(state2) !== state2.score) {
+      throw new Error(`${path}.score does not match the treasure room.`);
+    }
     const placements = [
       ...state2.inventory,
       ...state2.jarContents,
@@ -6968,16 +7044,24 @@ ${fogPreviewArtRows.join("\n")}`,
       }
     }
     const weights = new Map(itemDefinitions.map((item) => [item.id, item.weight]));
-    const carriedWeight2 = state2.inventory.reduce((total, itemId) => {
-      const weight = weights.get(itemId);
-      if (weight === void 0) {
-        throw new Error(`${path}.inventory references unknown item "${itemId}".`);
-      }
-      return total + weight;
-    }, 0);
+    const carriedWeight2 =
+      state2.inventory.reduce((total, itemId) => {
+        const weight = weights.get(itemId);
+        if (weight === void 0) {
+          throw new Error(`${path}.inventory references unknown item "${itemId}".`);
+        }
+        return total + weight;
+      }, 0) + state2.jarContents.reduce((total, itemId) => total + (weights.get(itemId) ?? 0), 0);
     if (carriedWeight2 > state2.capacity) {
       throw new Error(`${path}.inventory exceeds its carrying capacity.`);
     }
+  }
+  function regularScore2(state2) {
+    if (state2.roomObjects["treasure-room"].includes("urine")) {
+      return 0;
+    }
+    const weights = new Map(itemDefinitions.map((item) => [item.id, item.points]));
+    return state2.roomObjects["treasure-room"].reduce((total, itemId) => total + (weights.get(itemId) ?? 0), 0);
   }
   function parseRoomObjects(value, path) {
     const roomObjects = expectRecord2(value, path);
@@ -7217,6 +7301,9 @@ ${fogPreviewArtRows.join("\n")}`,
       throw new Error(`${path} must be "playing", "dead", or "won".`);
     }
     return value;
+  }
+  function isQuestionRoom2(roomId) {
+    return roomId === "question-room-one" || roomId === "question-room-two" || roomId === "question-room-three";
   }
 
   // src/main.ts

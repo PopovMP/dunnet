@@ -647,7 +647,9 @@ function parseInitialState(value: unknown) {
     blackLight: false,
     jarContents: [],
     endgame: false,
-    questionOrder: questionDefinitions.map((question) => question.id),
+    questionOrder: questionDefinitions
+      .filter((question) => question.id !== "fallback-question")
+      .map((question) => question.id),
     currentQuestionId: null,
   };
 }

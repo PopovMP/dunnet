@@ -101,8 +101,12 @@ const directionAliases: Readonly<Record<string, Direction>> = {
   down: "down",
   in: "in",
   enter: "in",
+  board: "in",
+  on: "in",
   out: "out",
   exit: "out",
+  leave: "out",
+  off: "out",
 };
 
 const fogPreviewArtRows = [
@@ -148,7 +152,9 @@ export function createGameState(random: () => number = () => 0.501): GameState {
     }
   }
   roomObjects = withRoomObjects(roomObjects, eggRoom, [...roomObjects[eggRoom], "egg"]);
-  const questionOrder = questionDefinitions.map((question) => question.id);
+  const questionOrder = questionDefinitions
+    .filter((question) => question.id !== "fallback-question")
+    .map((question) => question.id);
   for (let index = questionOrder.length - 1; index > 0; index -= 1) {
     const shuffleValue = random();
     if (!Number.isFinite(shuffleValue) || shuffleValue < 0 || shuffleValue >= 1) {
@@ -288,7 +294,7 @@ export function dispatchCommand(state: GameState, input: string): CommandResult 
     return examine(nextState, resolveTarget(argumentWords.slice(1)));
   }
   if (verb === "take" || verb === "get") {
-    return take(nextState, target);
+    return target === "all" ? takeAll(nextState) : take(nextState, target);
   }
   if (verb === "drop" || verb === "throw") {
     return drop(nextState, target);
@@ -299,8 +305,14 @@ export function dispatchCommand(state: GameState, input: string): CommandResult 
   if (verb === "feed") {
     return feed(nextState, target);
   }
-  if (verb === "press" || verb === "push" || verb === "switch") {
+  if (verb === "press" || verb === "push" || verb === "switch" || verb === "flick") {
     return press(nextState, target);
+  }
+  if (verb === "climb") {
+    return climb(nextState, target);
+  }
+  if (verb === "drive") {
+    return result(nextState, [state.inBus ? gameMessages.drivingInstruction : gameMessages.notOnVehicle]);
   }
   if (verb === "swim") {
     return swim(nextState);
@@ -320,7 +332,7 @@ export function dispatchCommand(state: GameState, input: string): CommandResult 
   if (verb === "turn") {
     return turn(nextState, target, argumentWords.at(-1) ?? "");
   }
-  if (verb === "break" || verb === "chop") {
+  if (verb === "break" || verb === "chop" || verb === "cut") {
     return breakObject(nextState, target);
   }
   if (verb === "put" || verb === "insert") {
@@ -853,13 +865,11 @@ function enterRoom(state: GameState, roomId: RoomId, direction: Direction): Comm
     lifecycle: roomId === "winners-room" && endgameScore(state) === 110 ? "won" : state.lifecycle,
   };
   if (isQuestionRoom(roomId)) {
-    const questionId = state.questionOrder[0];
-    if (questionId === undefined) {
-      throw new Error("No endgame questions remain.");
-    }
+    const questionId = state.questionOrder[0] ?? "fallback-question";
+    const questionOrder = state.questionOrder.length === 0 ? state.questionOrder : state.questionOrder.slice(1);
     nextState = {
       ...nextState,
-      questionOrder: state.questionOrder.slice(1),
+      questionOrder,
       currentQuestionId: questionId,
       pendingPrompt: { kind: "question", questionId },
     };
@@ -911,18 +921,37 @@ function take(state: GameState, target: string): CommandResult {
     item.id === "towel" && state.currentRoom === "red-room"
       ? [gameMessages.taken, gameMessages.towelRevealsHole]
       : [gameMessages.taken];
+  const nextState: GameState = {
+    ...state,
+    inventory: [...state.inventory, item.id],
+    roomObjects: withRoomObjects(
+      state.roomObjects,
+      state.currentRoom,
+      removeOne(state.roomObjects[state.currentRoom], item.id),
+    ),
+  };
   return result(
     {
-      ...state,
-      inventory: [...state.inventory, item.id],
-      roomObjects: withRoomObjects(
-        state.roomObjects,
-        state.currentRoom,
-        removeOne(state.roomObjects[state.currentRoom], item.id),
-      ),
+      ...nextState,
+      score: regularScore(nextState),
     },
     messages,
   );
+}
+
+function takeAll(state: GameState): CommandResult {
+  let current = state;
+  const messages: string[] = [];
+  for (const itemId of state.roomObjects[state.currentRoom]) {
+    const item = getItem(itemId);
+    if (!item.portable) {
+      continue;
+    }
+    const taken = take(current, primaryAlias(itemId));
+    current = taken.state;
+    messages.push(...taken.messages);
+  }
+  return result(current, messages.length > 0 ? messages : [gameMessages.nothingToTake]);
 }
 
 function drop(state: GameState, target: string): CommandResult {
@@ -979,11 +1008,15 @@ function dropCarriedItem(state: GameState, itemId: ItemId): CommandResult {
     );
   }
 
+  const droppedState: GameState = {
+    ...state,
+    inventory: withoutItem,
+    roomObjects: withRoomObjects(state.roomObjects, state.currentRoom, roomObjects),
+  };
   return result(
     {
-      ...state,
-      inventory: withoutItem,
-      roomObjects: withRoomObjects(state.roomObjects, state.currentRoom, roomObjects),
+      ...droppedState,
+      score: regularScore(droppedState),
     },
     itemId === "weight" && state.currentRoom === "maze-button-room"
       ? [gameMessages.dropped, gameMessages.mazePassageOpened]
@@ -1079,6 +1112,17 @@ function swim(state: GameState): CommandResult {
     );
   }
   return enterRoom(state, state.currentRoom === "lakefront-north" ? "lakefront-south" : "lakefront-north", "in");
+}
+
+function climb(state: GameState, target: string): CommandResult {
+  const item = target.length === 0 ? itemsByAlias.get("tree") : itemsByAlias.get(target);
+  if (item === undefined) {
+    return result(state, [gameMessages.unknownObject]);
+  }
+  if (!visibleItems(state).includes(item.id)) {
+    return result(state, [item.id === "trees" ? gameMessages.nothingToClimb : gameMessages.nothingHere]);
+  }
+  return item.id === "trees" ? result(state, [gameMessages.climbTree]) : result(state, [gameMessages.cannotClimb]);
 }
 
 function sleep(state: GameState): CommandResult {
@@ -1824,6 +1868,9 @@ function createActions(state: GameState): readonly ViewAction[] {
         roomObjectAction(`Shake ${item.name.toLowerCase()} (dangerous)`, `shake ${primaryAlias(item.id)}`, item.id),
       );
     }
+    if (item.id === "trees") {
+      actions.push(roomObjectAction("Climb royal palms", "climb tree", item.id));
+    }
     if (item.id === "computer" && state.currentRoom === "computer-room") {
       if (!state.computerRepaired) {
         actions.push(
@@ -1998,6 +2045,11 @@ function createActions(state: GameState): readonly ViewAction[] {
   const utilityActions: ViewAction[] = [];
   if (state.diggables[state.currentRoom] !== null) {
     utilityActions.push(utilityAction("Dig", "dig", state.inventory.includes("shovel") ? null : "Requires shovel"));
+  }
+  if (state.roomObjects[state.currentRoom].filter((itemId) => getItem(itemId).portable).length > 1) {
+    utilityActions.push(
+      utilityAction("Take all portable items", "take all", state.inBus ? "Cannot take items while driving" : null),
+    );
   }
   utilityActions.push(utilityAction("Score", "score"), utilityAction("Help", "help"));
 
