@@ -139,6 +139,20 @@
     dosFileRequired: "Must supply file name.",
     dosCommandNotFound: "Bad command or file name.",
     dosExit: "A> exit\nYou return to the cave.",
+    cannotTakeOnBus: "You cannot take anything while on the bus.",
+    cannotDropOnBus: "You cannot drop anything while on the bus.",
+    busCannotGo: "The bus cannot go this way.",
+    noBusHere: "There is no bus here.",
+    alreadyInBus: "You are already in the bus.",
+    alreadyOffBus: "You are already off the bus.",
+    noBusLicense: "You are not licensed for this type of vehicle.",
+    boardedBus: "You board the bus and take the driver's seat.",
+    leftBus: "You hop off the bus.",
+    gateWontOpen: "The gate will not open.",
+    deathByCliff: "You fall down the cliff and land on your head. You are dead.",
+    deathByBusCliff: "The bus flies off the cliff and explodes at the bottom. You are dead.",
+    mailLocked: "The mail chute is locked.",
+    onBusDescription: "You are driving the bus.",
     help: [
       "Choose an action below to move, inspect the room, manage your inventory, dig, check your score, or ask for help.",
       "The action list changes to reflect the current room and your inventory.",
@@ -247,6 +261,32 @@
       "small-crawlspace": ["axe"],
       "gamma-computing-center": [],
       "pc-area": [],
+      "post-office": [],
+      "main-maple": [],
+      "main-oaktree": [],
+      "main-vermont": [],
+      "main-sycamore": [],
+      "first-maple": [],
+      "first-oaktree": [],
+      "first-vermont": [],
+      "first-sycamore": [],
+      "second-maple": [],
+      "second-oaktree": [],
+      "second-vermont": [],
+      "second-sycamore": [],
+      "third-maple": [],
+      "third-oaktree": [],
+      "third-vermont": [],
+      "third-sycamore": [],
+      "fourth-maple": [],
+      "fourth-oaktree": [],
+      "fourth-vermont": ["egg"],
+      "fourth-sycamore": [],
+      "fifth-maple": [],
+      "fifth-oaktree": ["coins"],
+      "fifth-vermont": [],
+      "fifth-sycamore": ["bus"],
+      "museum-entrance": [],
     },
     diggables: {
       "treasure-room": null,
@@ -308,6 +348,32 @@
       "small-crawlspace": null,
       "gamma-computing-center": null,
       "pc-area": null,
+      "post-office": null,
+      "main-maple": null,
+      "main-oaktree": null,
+      "main-vermont": null,
+      "main-sycamore": null,
+      "first-maple": null,
+      "first-oaktree": null,
+      "first-vermont": null,
+      "first-sycamore": null,
+      "second-maple": null,
+      "second-oaktree": null,
+      "second-vermont": null,
+      "second-sycamore": null,
+      "third-maple": null,
+      "third-oaktree": null,
+      "third-vermont": null,
+      "third-sycamore": null,
+      "fourth-maple": null,
+      "fourth-oaktree": null,
+      "fourth-vermont": null,
+      "fourth-sycamore": null,
+      "fifth-maple": null,
+      "fifth-oaktree": null,
+      "fifth-vermont": null,
+      "fifth-sycamore": null,
+      "museum-entrance": null,
     },
     turn: 0,
     score: 0,
@@ -538,6 +604,30 @@
       portable: true,
       aliases: ["floppy", "disk"],
       examination: "It is an ordinary floppy disk.",
+    },
+    {
+      id: "coins",
+      legacyId: 17,
+      name: "Valuable coins",
+      glyph: "$",
+      weight: 1,
+      maximumCopies: 1,
+      points: 10,
+      portable: true,
+      aliases: ["coins"],
+      examination: "They are old coins from the nineteenth century.",
+    },
+    {
+      id: "egg",
+      legacyId: 18,
+      name: "Jewel-encrusted egg",
+      glyph: "$",
+      weight: 1,
+      maximumCopies: 1,
+      points: 10,
+      portable: true,
+      aliases: ["egg"],
+      examination: "It is a valuable Faberge egg.",
     },
     {
       id: "boulder",
@@ -793,6 +883,42 @@
       examination: "It is a personal computer with one floppy disk drive.",
     },
     {
+      id: "mail",
+      legacyId: -17,
+      name: "Express mail drop",
+      glyph: "M",
+      weight: 0,
+      maximumCopies: 1,
+      points: 0,
+      portable: false,
+      aliases: ["mail", "drop"],
+      examination: "It says express mail on it.",
+    },
+    {
+      id: "bus",
+      legacyId: -18,
+      name: "Tour bus",
+      glyph: "B",
+      weight: 0,
+      maximumCopies: 1,
+      points: 0,
+      portable: false,
+      aliases: ["bus"],
+      examination: "It is a thirty-five passenger bus marked MobyTours.",
+    },
+    {
+      id: "cliff",
+      legacyId: -20,
+      name: "Cliff",
+      glyph: "|",
+      weight: 0,
+      maximumCopies: 1,
+      points: 0,
+      portable: false,
+      aliases: ["cliff"],
+      examination: "It is a very high cliff.",
+    },
+    {
       id: "gate",
       legacyId: -19,
       name: "Building gate",
@@ -814,7 +940,10 @@
       name: "Treasure room",
       description: "You are in the treasure room. A door leads out to the north.",
       region: "Scoring",
-      layout: { x: 0, y: 4 },
+      layout: {
+        x: 0,
+        y: 4,
+      },
       naturallyLit: true,
       exits: {},
       conditionalExits: ["north"],
@@ -827,9 +956,14 @@
       description:
         "You are at a dead end of a dirt road. The road goes to the east. In the distance, it appears to fork. Tall royal palms are spaced evenly along it.",
       region: "Opening roads",
-      layout: { x: 0, y: 1 },
+      layout: {
+        x: 0,
+        y: 1,
+      },
       naturallyLit: true,
-      exits: { east: "dirt-road" },
+      exits: {
+        east: "dirt-road",
+      },
       conditionalExits: [],
       scenery: ["trees", "coconuts"],
     },
@@ -840,9 +974,15 @@
       description:
         "You are on the continuation of a dirt road. There are more trees on both sides of you. The road continues to the east and west.",
       region: "Opening roads",
-      layout: { x: 1, y: 1 },
+      layout: {
+        x: 1,
+        y: 1,
+      },
       naturallyLit: true,
-      exits: { east: "fork", west: "dead-end" },
+      exits: {
+        east: "fork",
+        west: "dead-end",
+      },
       conditionalExits: [],
       scenery: ["trees", "coconuts"],
     },
@@ -853,7 +993,10 @@
       description:
         "You are at a fork of two passages, one to the northeast and one to the southeast. The ground here seems very soft. You can also go back west.",
       region: "Opening roads",
-      layout: { x: 2, y: 1 },
+      layout: {
+        x: 2,
+        y: 1,
+      },
       naturallyLit: true,
       exits: {
         west: "dirt-road",
@@ -869,9 +1012,15 @@
       name: "NE/SW road",
       description: "You are on a northeast/southwest road.",
       region: "Opening roads",
-      layout: { x: 3, y: 0 },
+      layout: {
+        x: 3,
+        y: 0,
+      },
       naturallyLit: true,
-      exits: { northeast: "building-front", southwest: "fork" },
+      exits: {
+        northeast: "building-front",
+        southwest: "fork",
+      },
       conditionalExits: [],
       scenery: [],
     },
@@ -882,9 +1031,14 @@
       description:
         "You are at the end of the road. There is a building in front of you to the northeast, and the road leads back to the southwest.",
       region: "Opening roads",
-      layout: { x: 4, y: -1 },
+      layout: {
+        x: 4,
+        y: -1,
+      },
       naturallyLit: true,
-      exits: { southwest: "northeast-road" },
+      exits: {
+        southwest: "northeast-road",
+      },
       conditionalExits: ["northeast", "in"],
       scenery: ["gate"],
     },
@@ -894,9 +1048,15 @@
       name: "SE/NW road",
       description: "You are on a southeast/northwest road.",
       region: "Opening roads",
-      layout: { x: 3, y: 2 },
+      layout: {
+        x: 3,
+        y: 2,
+      },
       naturallyLit: true,
-      exits: { southeast: "bear-hangout", northwest: "fork" },
+      exits: {
+        southeast: "bear-hangout",
+        northwest: "fork",
+      },
       conditionalExits: [],
       scenery: [],
     },
@@ -906,7 +1066,10 @@
       name: "Bear hangout",
       description: "You are standing at the end of a road. A passage leads back to the northwest.",
       region: "Opening roads",
-      layout: { x: 4, y: 3 },
+      layout: {
+        x: 4,
+        y: 3,
+      },
       naturallyLit: true,
       exits: {
         northwest: "southeast-road",
@@ -922,7 +1085,10 @@
       description:
         "You are in the hallway of an old building. There are rooms to the east and west, and doors leading out to the north and south.",
       region: "Old Building",
-      layout: { x: 5, y: -2 },
+      layout: {
+        x: 5,
+        y: -2,
+      },
       naturallyLit: true,
       exits: {
         south: "building-front",
@@ -941,9 +1107,14 @@
       description:
         "You are in a mailroom. There are many bins where the mail is usually kept. The exit is to the west.",
       region: "Old Building",
-      layout: { x: 6, y: -2 },
+      layout: {
+        x: 6,
+        y: -2,
+      },
       naturallyLit: true,
-      exits: { west: "old-building-hallway" },
+      exits: {
+        west: "old-building-hallway",
+      },
       conditionalExits: [],
       scenery: ["bins"],
     },
@@ -954,9 +1125,14 @@
       description:
         "You are in a computer room. Most of the equipment has been removed. A VAX 11/780 stands in front of you with one cabinet wide open. The exit is to the east.",
       region: "Old Building",
-      layout: { x: 4, y: -2 },
+      layout: {
+        x: 4,
+        y: -2,
+      },
       naturallyLit: true,
-      exits: { east: "old-building-hallway" },
+      exits: {
+        east: "old-building-hallway",
+      },
       conditionalExits: [],
       scenery: ["computer"],
     },
@@ -967,10 +1143,16 @@
       description:
         "You are in a meadow in the back of an old building. A small path leads to the west, and a door leads to the south.",
       region: "Old Building",
-      layout: { x: 5, y: -3 },
+      layout: {
+        x: 5,
+        y: -3,
+      },
       naturallyLit: true,
-      exits: { south: "old-building-hallway" },
-      conditionalExits: ["west"],
+      exits: {
+        south: "old-building-hallway",
+        west: "post-office",
+      },
+      conditionalExits: [],
       scenery: [],
     },
     {
@@ -979,9 +1161,14 @@
       name: "Receiving room",
       description: "You are in a round, stone room with a door to the east. A sign on the wall reads: receiving room.",
       region: "Old Building",
-      layout: { x: 8, y: -2 },
+      layout: {
+        x: 8,
+        y: -2,
+      },
       naturallyLit: true,
-      exits: { east: "northbound-hallway" },
+      exits: {
+        east: "northbound-hallway",
+      },
       conditionalExits: [],
       scenery: [],
     },
@@ -992,7 +1179,10 @@
       description:
         "You are at the south end of a hallway that leads to the north. There are rooms to the east and west.",
       region: "Old Building",
-      layout: { x: 9, y: -2 },
+      layout: {
+        x: 9,
+        y: -2,
+      },
       naturallyLit: true,
       exits: {
         north: "hallway-end",
@@ -1009,9 +1199,14 @@
       description:
         "You are in a sauna. There is nothing in the room except for a dial on the wall. A door leads out to the west.",
       region: "Old Building",
-      layout: { x: 10, y: -2 },
+      layout: {
+        x: 10,
+        y: -2,
+      },
       naturallyLit: false,
-      exits: { west: "northbound-hallway" },
+      exits: {
+        west: "northbound-hallway",
+      },
       conditionalExits: [],
       scenery: ["dial"],
     },
@@ -1022,9 +1217,15 @@
       description:
         "You are at the end of a north/south hallway. You can go back to the south, or off to a room to the east.",
       region: "Old Building",
-      layout: { x: 9, y: -3 },
+      layout: {
+        x: 9,
+        y: -3,
+      },
       naturallyLit: false,
-      exits: { south: "northbound-hallway", east: "weight-room" },
+      exits: {
+        south: "northbound-hallway",
+        east: "weight-room",
+      },
       conditionalExits: [],
       scenery: [],
     },
@@ -1035,9 +1236,14 @@
       description:
         "You are in an old weight room. All of the equipment is either destroyed or completely broken. There is a door to the west and a ladder leading down a hole in the floor.",
       region: "Old Building",
-      layout: { x: 10, y: -3 },
+      layout: {
+        x: 10,
+        y: -3,
+      },
       naturallyLit: false,
-      exits: { west: "hallway-end" },
+      exits: {
+        west: "hallway-end",
+      },
       conditionalExits: ["down"],
       scenery: ["ladder"],
     },
@@ -1047,7 +1253,10 @@
       name: "Maze button room",
       description: "You are in a maze of twisty little passages, all alike. There is a button on the ground here.",
       region: "Maze",
-      layout: { x: 10, y: -4 },
+      layout: {
+        x: 10,
+        y: -4,
+      },
       naturallyLit: false,
       exits: {
         east: "maze-button-room",
@@ -1066,7 +1275,10 @@
       name: "Maze",
       description: "You are in a maze of little twisty passages, all alike.",
       region: "Maze",
-      layout: { x: 9, y: -4 },
+      layout: {
+        x: 9,
+        y: -4,
+      },
       naturallyLit: false,
       exits: {
         north: "maze-northwest",
@@ -1088,7 +1300,10 @@
       name: "Maze",
       description: "You are in a maze of thirsty little passages, all alike.",
       region: "Maze",
-      layout: { x: 9, y: -6 },
+      layout: {
+        x: 9,
+        y: -6,
+      },
       naturallyLit: false,
       exits: {
         south: "maze-northwest",
@@ -1109,7 +1324,10 @@
       name: "Maze",
       description: "You are in a maze of twenty little passages, all alike.",
       region: "Maze",
-      layout: { x: 11, y: -6 },
+      layout: {
+        x: 11,
+        y: -6,
+      },
       naturallyLit: false,
       exits: {
         west: "maze-northwest",
@@ -1124,7 +1342,10 @@
       name: "Maze",
       description: "You are in a daze of twisty little passages, all alike.",
       region: "Maze",
-      layout: { x: 12, y: -5 },
+      layout: {
+        x: 12,
+        y: -5,
+      },
       naturallyLit: false,
       exits: {
         southeast: "maze-twenty",
@@ -1139,7 +1360,10 @@
       name: "Maze",
       description: "You are in a maze of twisty little cabbages, all alike.",
       region: "Maze",
-      layout: { x: 10, y: -5 },
+      layout: {
+        x: 10,
+        y: -5,
+      },
       naturallyLit: false,
       exits: {
         north: "maze-northwest",
@@ -1165,9 +1389,14 @@
       description:
         "You are in a reception area for a health and fitness center. The place appears recently ransacked, and nothing is left. There is a door to the south and a crawlspace to the southeast.",
       region: "Health Club and Lake",
-      layout: { x: 8, y: -3 },
+      layout: {
+        x: 8,
+        y: -3,
+      },
       naturallyLit: false,
-      exits: { southeast: "maze-thirsty" },
+      exits: {
+        southeast: "maze-thirsty",
+      },
       conditionalExits: ["south"],
       scenery: [],
     },
@@ -1178,7 +1407,10 @@
       description:
         "You are outside a large building to the north which used to be a health and fitness center. A road leads to the south.",
       region: "Health Club and Lake",
-      layout: { x: 8, y: -1 },
+      layout: {
+        x: 8,
+        y: -1,
+      },
       naturallyLit: true,
       exits: {
         north: "reception-area",
@@ -1194,9 +1426,14 @@
       description:
         "You are at the north side of a lake. On the other side you can see a road which leads to a cave. The water appears very deep.",
       region: "Health Club and Lake",
-      layout: { x: 8, y: 1 },
+      layout: {
+        x: 8,
+        y: 1,
+      },
       naturallyLit: true,
-      exits: { north: "health-club-front" },
+      exits: {
+        north: "health-club-front",
+      },
       conditionalExits: ["south", "in"],
       scenery: ["lake"],
     },
@@ -1206,9 +1443,14 @@
       name: "Lakefront South",
       description: "You are at the south side of a lake. A road goes to the south.",
       region: "Health Club and Lake",
-      layout: { x: 8, y: 3 },
+      layout: {
+        x: 8,
+        y: 3,
+      },
       naturallyLit: true,
-      exits: { south: "cave-entrance" },
+      exits: {
+        south: "cave-entrance",
+      },
       conditionalExits: ["north", "in"],
       scenery: ["lake"],
     },
@@ -1219,9 +1461,14 @@
       description:
         "You are in a well-hidden area off to the side of a road. Back to the northeast through the brush you can see the bear hangout.",
       region: "Opening roads",
-      layout: { x: 5, y: 4 },
+      layout: {
+        x: 5,
+        y: 4,
+      },
       naturallyLit: true,
-      exits: { northeast: "bear-hangout" },
+      exits: {
+        northeast: "bear-hangout",
+      },
       conditionalExits: [],
       scenery: [],
     },
@@ -1232,9 +1479,14 @@
       description:
         "The entrance to a cave is to the south. To the north, a road leads towards a deep lake. A chute in the ground has a sign that says: put treasures here for points.",
       region: "Cave Entrance",
-      layout: { x: 8, y: 5 },
+      layout: {
+        x: 8,
+        y: 5,
+      },
       naturallyLit: true,
-      exits: { north: "lakefront-south" },
+      exits: {
+        north: "lakefront-south",
+      },
       conditionalExits: ["south", "in"],
       scenery: ["chute"],
     },
@@ -1245,9 +1497,14 @@
       description:
         "You are in a misty, humid room carved into a mountain. To the north is the remains of a rockslide. To the east, a small passage leads away into the darkness.",
       region: "Upper Cave",
-      layout: { x: 8, y: 6 },
+      layout: {
+        x: 8,
+        y: 6,
+      },
       naturallyLit: false,
-      exits: { east: "cave-east-west-passage" },
+      exits: {
+        east: "cave-east-west-passage",
+      },
       conditionalExits: [],
       scenery: [],
     },
@@ -1258,7 +1515,10 @@
       description:
         "You are in an east/west passageway. The walls are made of multicolored rock and are quite beautiful.",
       region: "Upper Cave",
-      layout: { x: 9, y: 6 },
+      layout: {
+        x: 9,
+        y: 6,
+      },
       naturallyLit: false,
       exits: {
         east: "cave-north-south-west-junction",
@@ -1273,7 +1533,10 @@
       name: "N/S/W Junction",
       description: "You are at the junction of two passages. One goes north/south, and the other goes west.",
       region: "Upper Cave",
-      layout: { x: 10, y: 6 },
+      layout: {
+        x: 10,
+        y: 6,
+      },
       naturallyLit: false,
       exits: {
         north: "north-end-cave-passage",
@@ -1290,7 +1553,10 @@
       description:
         "You are at the north end of a north/south passageway. Stairs lead down from here. There is also a door leading west.",
       region: "Upper Cave",
-      layout: { x: 10, y: 4 },
+      layout: {
+        x: 10,
+        y: 4,
+      },
       naturallyLit: false,
       exits: {
         south: "cave-north-south-west-junction",
@@ -1306,7 +1572,10 @@
       description:
         "You are at the south end of a north/south passageway. There is a hole in the floor here, into which you could probably fit.",
       region: "Upper Cave",
-      layout: { x: 10, y: 8 },
+      layout: {
+        x: 10,
+        y: 8,
+      },
       naturallyLit: false,
       exits: {
         north: "cave-north-south-west-junction",
@@ -1322,7 +1591,10 @@
       description:
         "You are in a worker's bedroom. A queen-sized bed is in the middle, and a painting hangs on the wall. A door leads south; stairways lead up and down.",
       region: "Upper Cave",
-      layout: { x: 11, y: 4 },
+      layout: {
+        x: 11,
+        y: 4,
+      },
       naturallyLit: false,
       exits: {
         south: "bathroom",
@@ -1339,9 +1611,14 @@
       description:
         "You are in a workers' bathroom. A urinal hangs on one wall, with exposed pipes opposite it. The bedroom is to the north.",
       region: "Upper Cave",
-      layout: { x: 11, y: 8 },
+      layout: {
+        x: 11,
+        y: 8,
+      },
       naturallyLit: false,
-      exits: { north: "bedroom" },
+      exits: {
+        north: "bedroom",
+      },
       conditionalExits: [],
       scenery: ["urinal", "pipes"],
     },
@@ -1351,7 +1628,10 @@
       name: "Urinal",
       description: "This hidden container tracks objects put through the urinal.",
       region: "Containers",
-      layout: { x: 0, y: 10 },
+      layout: {
+        x: 0,
+        y: 10,
+      },
       naturallyLit: false,
       exits: {},
       conditionalExits: [],
@@ -1363,7 +1643,10 @@
       name: "NE end of NE/SW cave passage",
       description: "You are at the northeast end of a northeast/southwest passageway. Stairs lead up out of sight.",
       region: "Lower Cave",
-      layout: { x: 12, y: 4 },
+      layout: {
+        x: 12,
+        y: 4,
+      },
       naturallyLit: false,
       exits: {
         northwest: "cave-junction",
@@ -1378,7 +1661,10 @@
       name: "NE/SW-E/W junction",
       description: "You are at the junction of northeast/southwest and east/west passages.",
       region: "Lower Cave",
-      layout: { x: 13, y: 5 },
+      layout: {
+        x: 13,
+        y: 5,
+      },
       naturallyLit: false,
       exits: {
         east: "east-end-cave-passage",
@@ -1395,9 +1681,14 @@
       name: "SW end of NE/SW cave passage",
       description: "You are at the southwest end of a northeast/southwest passageway.",
       region: "Lower Cave",
-      layout: { x: 14, y: 4 },
+      layout: {
+        x: 14,
+        y: 4,
+      },
       naturallyLit: false,
-      exits: { northeast: "cave-junction" },
+      exits: {
+        northeast: "cave-junction",
+      },
       conditionalExits: [],
       scenery: [],
     },
@@ -1407,7 +1698,10 @@
       name: "East end of E/W cave passage",
       description: "You are at the east end of an east/west passage. Stairs lead up to a room above.",
       region: "Lower Cave",
-      layout: { x: 15, y: 5 },
+      layout: {
+        x: 15,
+        y: 5,
+      },
       naturallyLit: false,
       exits: {
         west: "cave-junction",
@@ -1422,7 +1716,10 @@
       name: "West end of E/W cave passage",
       description: "You are at the west end of an east/west passage. A hole leads down out of sight.",
       region: "Lower Cave",
-      layout: { x: 12, y: 5 },
+      layout: {
+        x: 12,
+        y: 5,
+      },
       naturallyLit: false,
       exits: {
         east: "cave-junction",
@@ -1437,9 +1734,14 @@
       name: "Horseshoe boulder room",
       description: "You are in a bare room with a horseshoe-shaped boulder in the center. Stairs lead down from here.",
       region: "Lower Cave",
-      layout: { x: 16, y: 5 },
+      layout: {
+        x: 16,
+        y: 5,
+      },
       naturallyLit: false,
-      exits: { down: "east-end-cave-passage" },
+      exits: {
+        down: "east-end-cave-passage",
+      },
       conditionalExits: [],
       scenery: ["boulder"],
     },
@@ -1449,7 +1751,10 @@
       name: "Empty room",
       description: "You are in a completely empty room. Doors lead out to the north and east.",
       region: "Colored Cave",
-      layout: { x: 11, y: 6 },
+      layout: {
+        x: 11,
+        y: 6,
+      },
       naturallyLit: false,
       exits: {
         north: "blue-room",
@@ -1464,7 +1769,10 @@
       name: "Blue room",
       description: "You are in an empty room. The stones are painted blue. Doors lead east and south.",
       region: "Colored Cave",
-      layout: { x: 11, y: 7 },
+      layout: {
+        x: 11,
+        y: 7,
+      },
       naturallyLit: false,
       exits: {
         south: "empty-cave-room",
@@ -1479,7 +1787,10 @@
       name: "Yellow room",
       description: "You are in an empty room. The stones are painted yellow. Doors lead south and west.",
       region: "Colored Cave",
-      layout: { x: 12, y: 7 },
+      layout: {
+        x: 12,
+        y: 7,
+      },
       naturallyLit: false,
       exits: {
         south: "red-room",
@@ -1494,7 +1805,10 @@
       name: "Red room",
       description: "You are in an empty room. The stones are painted red. Doors lead west and north.",
       region: "Colored Cave",
-      layout: { x: 12, y: 8 },
+      layout: {
+        x: 12,
+        y: 8,
+      },
       naturallyLit: false,
       exits: {
         north: "yellow-room",
@@ -1509,7 +1823,10 @@
       name: "Long N/S hallway",
       description: "You are in the middle of a long north/south hallway.",
       region: "Deep Cave",
-      layout: { x: 17, y: 9 },
+      layout: {
+        x: 17,
+        y: 9,
+      },
       naturallyLit: false,
       exits: {
         north: "long-hallway-three-quarter-north",
@@ -1524,7 +1841,10 @@
       name: "3/4 north",
       description: "You are three quarters of the way towards the north end of a long north/south hallway.",
       region: "Deep Cave",
-      layout: { x: 17, y: 8 },
+      layout: {
+        x: 17,
+        y: 8,
+      },
       naturallyLit: false,
       exits: {
         north: "north-end-long-hallway",
@@ -1539,7 +1859,10 @@
       name: "North end of long hallway",
       description: "You are at the north end of a long north/south hallway. Stairs lead upwards.",
       region: "Deep Cave",
-      layout: { x: 17, y: 7 },
+      layout: {
+        x: 17,
+        y: 7,
+      },
       naturallyLit: false,
       exits: {
         south: "long-hallway-three-quarter-north",
@@ -1554,7 +1877,10 @@
       name: "3/4 south",
       description: "You are three quarters of the way towards the south end of a long north/south hallway.",
       region: "Deep Cave",
-      layout: { x: 17, y: 10 },
+      layout: {
+        x: 17,
+        y: 10,
+      },
       naturallyLit: false,
       exits: {
         north: "long-hallway-middle",
@@ -1569,7 +1895,10 @@
       name: "South end of long hallway",
       description: "You are at the south end of a long north/south hallway. There is a hole to the south.",
       region: "Deep Cave",
-      layout: { x: 17, y: 11 },
+      layout: {
+        x: 17,
+        y: 11,
+      },
       naturallyLit: false,
       exits: {
         north: "long-hallway-three-quarter-south",
@@ -1584,7 +1913,10 @@
       name: "Stair landing",
       description: "You are at a landing in a stairwell which continues up and down.",
       region: "Deep Cave",
-      layout: { x: 16, y: 7 },
+      layout: {
+        x: 16,
+        y: 7,
+      },
       naturallyLit: false,
       exits: {
         up: "staircase",
@@ -1599,7 +1931,10 @@
       name: "Up/down staircase",
       description: "You are at the continuation of an up/down staircase.",
       region: "Deep Cave",
-      layout: { x: 15, y: 7 },
+      layout: {
+        x: 15,
+        y: 7,
+      },
       naturallyLit: false,
       exits: {
         up: "top-of-staircase",
@@ -1614,7 +1949,10 @@
       name: "Top of staircase",
       description: "You are at the top of a staircase leading down. A crawlway leads to the northeast.",
       region: "Deep Cave",
-      layout: { x: 14, y: 7 },
+      layout: {
+        x: 14,
+        y: 7,
+      },
       naturallyLit: false,
       exits: {
         northeast: "northeast-crawlway",
@@ -1629,7 +1967,10 @@
       name: "NE crawlway",
       description: "You are in a crawlway that leads northeast or southwest.",
       region: "Deep Cave",
-      layout: { x: 15, y: 6 },
+      layout: {
+        x: 15,
+        y: 6,
+      },
       naturallyLit: false,
       exits: {
         northeast: "small-crawlspace",
@@ -1645,7 +1986,10 @@
       name: "Small crawlspace",
       description: "You are in a small crawlspace. There is a hole in the ground and a passage back to the southwest.",
       region: "Deep Cave",
-      layout: { x: 16, y: 6 },
+      layout: {
+        x: 16,
+        y: 6,
+      },
       naturallyLit: false,
       exits: {
         southwest: "northeast-crawlway",
@@ -1661,9 +2005,14 @@
       description:
         "You are in the Gamma Computing Center. An IBM 3090/600s whirrs away. An ethernet cable runs from one unit through the ceiling.",
       region: "Remote Computer",
-      layout: { x: 8, y: 4 },
+      layout: {
+        x: 8,
+        y: 4,
+      },
       naturallyLit: false,
-      exits: { east: "north-end-cave-passage" },
+      exits: {
+        east: "north-end-cave-passage",
+      },
       conditionalExits: [],
       scenery: ["computer", "cable"],
     },
@@ -1674,11 +2023,513 @@
       description:
         "You have reached a dead end. There is a PC on the floor, and a sign reads: type the reset command to type on the PC. A hole leads north.",
       region: "PC Preparation",
-      layout: { x: 17, y: 12 },
+      layout: {
+        x: 17,
+        y: 12,
+      },
       naturallyLit: false,
-      exits: { north: "south-end-long-hallway" },
+      exits: {
+        north: "south-end-long-hallway",
+      },
       conditionalExits: [],
       scenery: ["pc"],
+    },
+    {
+      id: "post-office",
+      legacyId: 58,
+      name: "Post office",
+      description:
+        "You are near the remains of a post office. A mail drop is in the building face. A path leads east and a road leads north.",
+      region: "Town",
+      layout: {
+        x: 30,
+        y: -3,
+      },
+      naturallyLit: true,
+      exits: {
+        north: "main-maple",
+        east: "meadow",
+      },
+      conditionalExits: ["in", "out"],
+      scenery: ["mail"],
+    },
+    {
+      id: "main-maple",
+      legacyId: 59,
+      name: "Main-Maple intersection",
+      description: "You are at Main Street and Maple Avenue. A gated building lies to the northwest.",
+      region: "Town",
+      layout: {
+        x: 30,
+        y: -4,
+      },
+      naturallyLit: true,
+      exits: {
+        north: "main-oaktree",
+        south: "post-office",
+        east: "first-maple",
+      },
+      conditionalExits: ["northwest", "in", "out"],
+      scenery: ["gate"],
+    },
+    {
+      id: "main-oaktree",
+      legacyId: 60,
+      name: "Main-Oaktree intersection",
+      description: "You are at Main Street and the west end of Oaktree Avenue.",
+      region: "Town",
+      layout: {
+        x: 30,
+        y: -5,
+      },
+      naturallyLit: true,
+      exits: {
+        north: "main-vermont",
+        south: "main-maple",
+        east: "first-oaktree",
+      },
+      conditionalExits: ["in", "out"],
+      scenery: [],
+    },
+    {
+      id: "main-vermont",
+      legacyId: 61,
+      name: "Main-Vermont intersection",
+      description: "You are at Main Street and the west end of Vermont Avenue.",
+      region: "Town",
+      layout: {
+        x: 30,
+        y: -6,
+      },
+      naturallyLit: true,
+      exits: {
+        north: "main-sycamore",
+        south: "main-oaktree",
+        east: "first-vermont",
+      },
+      conditionalExits: ["in", "out"],
+      scenery: [],
+    },
+    {
+      id: "main-sycamore",
+      legacyId: 62,
+      name: "Main-Sycamore intersection",
+      description: "You are at the north end of Main Street and the west end of Sycamore Avenue.",
+      region: "Town",
+      layout: {
+        x: 30,
+        y: -7,
+      },
+      naturallyLit: true,
+      exits: {
+        south: "main-vermont",
+        east: "first-sycamore",
+      },
+      conditionalExits: ["in", "out"],
+      scenery: [],
+    },
+    {
+      id: "first-maple",
+      legacyId: 63,
+      name: "First-Maple intersection",
+      description: "You are at the south end of First Street at Maple Avenue.",
+      region: "Town",
+      layout: {
+        x: 34,
+        y: -4,
+      },
+      naturallyLit: true,
+      exits: {
+        north: "first-oaktree",
+        east: "second-maple",
+        west: "main-maple",
+      },
+      conditionalExits: ["in", "out"],
+      scenery: [],
+    },
+    {
+      id: "first-oaktree",
+      legacyId: 64,
+      name: "First-Oaktree intersection",
+      description: "You are at First Street and Oaktree Avenue.",
+      region: "Town",
+      layout: {
+        x: 34,
+        y: -5,
+      },
+      naturallyLit: true,
+      exits: {
+        north: "first-vermont",
+        south: "first-maple",
+        east: "second-oaktree",
+        west: "main-oaktree",
+      },
+      conditionalExits: ["in", "out"],
+      scenery: [],
+    },
+    {
+      id: "first-vermont",
+      legacyId: 65,
+      name: "First-Vermont intersection",
+      description: "You are at First Street and Vermont Avenue.",
+      region: "Town",
+      layout: {
+        x: 34,
+        y: -6,
+      },
+      naturallyLit: true,
+      exits: {
+        north: "first-sycamore",
+        south: "first-oaktree",
+        east: "second-vermont",
+        west: "main-vermont",
+      },
+      conditionalExits: ["in", "out"],
+      scenery: [],
+    },
+    {
+      id: "first-sycamore",
+      legacyId: 66,
+      name: "First-Sycamore intersection",
+      description: "You are at the north end of First Street at Sycamore Avenue.",
+      region: "Town",
+      layout: {
+        x: 34,
+        y: -7,
+      },
+      naturallyLit: true,
+      exits: {
+        south: "first-vermont",
+        east: "second-sycamore",
+        west: "main-sycamore",
+      },
+      conditionalExits: ["in", "out"],
+      scenery: [],
+    },
+    {
+      id: "second-maple",
+      legacyId: 67,
+      name: "Second-Maple intersection",
+      description: "You are at the south end of Second Street at Maple Avenue.",
+      region: "Town",
+      layout: {
+        x: 38,
+        y: -4,
+      },
+      naturallyLit: true,
+      exits: {
+        north: "second-oaktree",
+        east: "third-maple",
+        west: "first-maple",
+      },
+      conditionalExits: ["in", "out"],
+      scenery: [],
+    },
+    {
+      id: "second-oaktree",
+      legacyId: 68,
+      name: "Second-Oaktree intersection",
+      description: "You are at Second Street and Oaktree Avenue.",
+      region: "Town",
+      layout: {
+        x: 38,
+        y: -5,
+      },
+      naturallyLit: true,
+      exits: {
+        north: "second-vermont",
+        south: "second-maple",
+        east: "third-oaktree",
+        west: "first-oaktree",
+      },
+      conditionalExits: ["in", "out"],
+      scenery: [],
+    },
+    {
+      id: "second-vermont",
+      legacyId: 69,
+      name: "Second-Vermont intersection",
+      description: "You are at Second Street and Vermont Avenue.",
+      region: "Town",
+      layout: {
+        x: 38,
+        y: -6,
+      },
+      naturallyLit: true,
+      exits: {
+        north: "second-sycamore",
+        south: "second-oaktree",
+        east: "third-vermont",
+        west: "first-vermont",
+      },
+      conditionalExits: ["in", "out"],
+      scenery: [],
+    },
+    {
+      id: "second-sycamore",
+      legacyId: 70,
+      name: "Second-Sycamore intersection",
+      description: "You are at the north end of Second Street at Sycamore Avenue.",
+      region: "Town",
+      layout: {
+        x: 38,
+        y: -7,
+      },
+      naturallyLit: true,
+      exits: {
+        south: "second-vermont",
+        east: "third-sycamore",
+        west: "first-sycamore",
+      },
+      conditionalExits: ["in", "out"],
+      scenery: [],
+    },
+    {
+      id: "third-maple",
+      legacyId: 71,
+      name: "Third-Maple intersection",
+      description: "You are at the south end of Third Street at Maple Avenue.",
+      region: "Town",
+      layout: {
+        x: 42,
+        y: -4,
+      },
+      naturallyLit: true,
+      exits: {
+        north: "third-oaktree",
+        east: "fourth-maple",
+        west: "second-maple",
+      },
+      conditionalExits: ["in", "out"],
+      scenery: [],
+    },
+    {
+      id: "third-oaktree",
+      legacyId: 72,
+      name: "Third-Oaktree intersection",
+      description: "You are at Third Street and Oaktree Avenue.",
+      region: "Town",
+      layout: {
+        x: 42,
+        y: -5,
+      },
+      naturallyLit: true,
+      exits: {
+        north: "third-vermont",
+        south: "third-maple",
+        east: "fourth-oaktree",
+        west: "second-oaktree",
+      },
+      conditionalExits: ["in", "out"],
+      scenery: [],
+    },
+    {
+      id: "third-vermont",
+      legacyId: 73,
+      name: "Third-Vermont intersection",
+      description: "You are at Third Street and Vermont Avenue.",
+      region: "Town",
+      layout: {
+        x: 42,
+        y: -6,
+      },
+      naturallyLit: true,
+      exits: {
+        north: "third-sycamore",
+        south: "third-oaktree",
+        east: "fourth-vermont",
+        west: "second-vermont",
+      },
+      conditionalExits: ["in", "out"],
+      scenery: [],
+    },
+    {
+      id: "third-sycamore",
+      legacyId: 74,
+      name: "Third-Sycamore intersection",
+      description: "You are at the north end of Third Street at Sycamore Avenue.",
+      region: "Town",
+      layout: {
+        x: 42,
+        y: -7,
+      },
+      naturallyLit: true,
+      exits: {
+        south: "third-vermont",
+        east: "fourth-sycamore",
+        west: "second-sycamore",
+      },
+      conditionalExits: ["in", "out"],
+      scenery: [],
+    },
+    {
+      id: "fourth-maple",
+      legacyId: 75,
+      name: "Fourth-Maple intersection",
+      description: "You are at the south end of Fourth Street at Maple Avenue.",
+      region: "Town",
+      layout: {
+        x: 46,
+        y: -4,
+      },
+      naturallyLit: true,
+      exits: {
+        north: "fourth-oaktree",
+        east: "fifth-maple",
+        west: "third-maple",
+      },
+      conditionalExits: ["in", "out"],
+      scenery: [],
+    },
+    {
+      id: "fourth-oaktree",
+      legacyId: 76,
+      name: "Fourth-Oaktree intersection",
+      description: "You are at Fourth Street and Oaktree Avenue.",
+      region: "Town",
+      layout: {
+        x: 46,
+        y: -5,
+      },
+      naturallyLit: true,
+      exits: {
+        north: "fourth-vermont",
+        south: "fourth-maple",
+        east: "fifth-oaktree",
+        west: "third-oaktree",
+      },
+      conditionalExits: ["in", "out"],
+      scenery: [],
+    },
+    {
+      id: "fourth-vermont",
+      legacyId: 77,
+      name: "Fourth-Vermont intersection",
+      description: "You are at Fourth Street and Vermont Avenue.",
+      region: "Town",
+      layout: {
+        x: 46,
+        y: -6,
+      },
+      naturallyLit: true,
+      exits: {
+        north: "fourth-sycamore",
+        south: "fourth-oaktree",
+        east: "fifth-vermont",
+        west: "third-vermont",
+      },
+      conditionalExits: ["in", "out"],
+      scenery: [],
+    },
+    {
+      id: "fourth-sycamore",
+      legacyId: 78,
+      name: "Fourth-Sycamore intersection",
+      description: "You are at the north end of Fourth Street at Sycamore Avenue.",
+      region: "Town",
+      layout: {
+        x: 46,
+        y: -7,
+      },
+      naturallyLit: true,
+      exits: {
+        south: "fourth-vermont",
+        east: "fifth-sycamore",
+        west: "third-sycamore",
+      },
+      conditionalExits: ["in", "out"],
+      scenery: [],
+    },
+    {
+      id: "fifth-maple",
+      legacyId: 79,
+      name: "Fifth-Maple intersection",
+      description: "You are at Fifth Street and the east end of Maple Avenue.",
+      region: "Town",
+      layout: {
+        x: 50,
+        y: -4,
+      },
+      naturallyLit: true,
+      exits: {
+        north: "fifth-oaktree",
+        west: "fourth-maple",
+      },
+      conditionalExits: ["in", "out"],
+      scenery: [],
+    },
+    {
+      id: "fifth-oaktree",
+      legacyId: 80,
+      name: "Fifth-Oaktree intersection",
+      description: "You are at Fifth Street and the east end of Oaktree Avenue. A cliff lies to the east.",
+      region: "Town",
+      layout: {
+        x: 50,
+        y: -5,
+      },
+      naturallyLit: true,
+      exits: {
+        north: "fifth-vermont",
+        south: "fifth-maple",
+        west: "fourth-oaktree",
+      },
+      conditionalExits: ["east", "in", "out"],
+      scenery: ["cliff"],
+    },
+    {
+      id: "fifth-vermont",
+      legacyId: 81,
+      name: "Fifth-Vermont intersection",
+      description: "You are at Fifth Street and the east end of Vermont Avenue.",
+      region: "Town",
+      layout: {
+        x: 50,
+        y: -6,
+      },
+      naturallyLit: true,
+      exits: {
+        north: "fifth-sycamore",
+        south: "fifth-oaktree",
+        west: "fourth-vermont",
+      },
+      conditionalExits: ["in", "out"],
+      scenery: [],
+    },
+    {
+      id: "fifth-sycamore",
+      legacyId: 82,
+      name: "Fifth-Sycamore intersection",
+      description: "You are at Fifth Street and the east end of Sycamore Avenue.",
+      region: "Town",
+      layout: {
+        x: 50,
+        y: -7,
+      },
+      naturallyLit: true,
+      exits: {
+        south: "fifth-vermont",
+        west: "fourth-sycamore",
+      },
+      conditionalExits: ["in", "out"],
+      scenery: [],
+    },
+    {
+      id: "museum-entrance",
+      legacyId: 83,
+      name: "Museum entrance",
+      description: "You are in front of the Museum of Natural History. A door leads north and a road goes southeast.",
+      region: "Town",
+      layout: {
+        x: 29,
+        y: -5,
+      },
+      naturallyLit: true,
+      exits: {
+        southeast: "main-maple",
+      },
+      conditionalExits: ["north", "in", "out"],
+      scenery: [],
     },
   ];
 
@@ -1743,6 +2594,32 @@
     "small-crawlspace",
     "gamma-computing-center",
     "pc-area",
+    "post-office",
+    "main-maple",
+    "main-oaktree",
+    "main-vermont",
+    "main-sycamore",
+    "first-maple",
+    "first-oaktree",
+    "first-vermont",
+    "first-sycamore",
+    "second-maple",
+    "second-oaktree",
+    "second-vermont",
+    "second-sycamore",
+    "third-maple",
+    "third-oaktree",
+    "third-vermont",
+    "third-sycamore",
+    "fourth-maple",
+    "fourth-oaktree",
+    "fourth-vermont",
+    "fourth-sycamore",
+    "fifth-maple",
+    "fifth-oaktree",
+    "fifth-vermont",
+    "fifth-sycamore",
+    "museum-entrance",
   ]);
   var itemIds = /* @__PURE__ */ new Set([
     "shovel",
@@ -1763,6 +2640,8 @@
     "axe",
     "emerald",
     "floppy",
+    "coins",
+    "egg",
     "boulder",
     "trees",
     "coconuts",
@@ -1784,6 +2663,9 @@
     "box",
     "cable",
     "pc",
+    "mail",
+    "bus",
+    "cliff",
     "gate",
   ]);
   var directions = /* @__PURE__ */ new Set([
@@ -2117,6 +2999,9 @@
       ftpIdentity: null,
       floppyInserted: false,
       combinationKnown: false,
+      inBus: false,
+      mailRestricted: false,
+      holeOpen: false,
     };
   }
   function parseInitialRoomItems(value, path) {
@@ -2210,6 +3095,26 @@
     "out",
   ];
   var unixCommandIds = unixCommandDefinitions.map((command) => command.id);
+  var eggTownRooms = [
+    "main-oaktree",
+    "main-vermont",
+    "main-sycamore",
+    "first-maple",
+    "first-oaktree",
+    "first-vermont",
+    "first-sycamore",
+    "second-maple",
+    "second-oaktree",
+    "second-vermont",
+    "second-sycamore",
+    "third-maple",
+    "third-oaktree",
+    "third-vermont",
+    "third-sycamore",
+    "fourth-maple",
+    "fourth-oaktree",
+    "fourth-vermont",
+  ];
   var directionAliases = {
     n: "north",
     north: "north",
@@ -2259,16 +3164,31 @@
   };
   function createGameState(random = () => 0.501) {
     const randomValue = random();
+    const eggRandomValue = random();
     if (!Number.isFinite(randomValue) || randomValue < 0 || randomValue >= 1) {
       throw new Error("The random source must return a finite number from 0 (inclusive) to 1 (exclusive).");
     }
+    if (!Number.isFinite(eggRandomValue) || eggRandomValue < 0 || eggRandomValue >= 1) {
+      throw new Error("The random source must return a finite number from 0 (inclusive) to 1 (exclusive).");
+    }
+    const eggRoom = eggTownRooms[Math.floor(eggRandomValue * eggTownRooms.length)];
+    if (eggRoom === void 0) {
+      throw new Error("Could not choose an egg room.");
+    }
+    let roomObjects = cloneRoomObjects(initialGameState.roomObjects);
+    for (const room of roomDefinitions) {
+      if (roomObjects[room.id].includes("egg")) {
+        roomObjects = withRoomObjects(roomObjects, room.id, removeOne(roomObjects[room.id], "egg"));
+      }
+    }
+    roomObjects = withRoomObjects(roomObjects, eggRoom, [...roomObjects[eggRoom], "egg"]);
     return {
       currentRoom: initialGameState.currentRoom,
       previousRoom: null,
       lastMovement: null,
       visitedRooms: [initialGameState.currentRoom],
       inventory: [...initialGameState.inventory],
-      roomObjects: cloneRoomObjects(initialGameState.roomObjects),
+      roomObjects,
       diggables: cloneDiggables(initialGameState.diggables),
       roomSnapshots: createEmptyRoomSnapshots(),
       turn: initialGameState.turn,
@@ -2291,6 +3211,9 @@
       ftpIdentity: initialGameState.ftpIdentity,
       floppyInserted: initialGameState.floppyInserted,
       combinationKnown: initialGameState.combinationKnown,
+      inBus: initialGameState.inBus,
+      mailRestricted: initialGameState.mailRestricted,
+      holeOpen: initialGameState.holeOpen,
       lifecycle: "playing",
     };
   }
@@ -2591,7 +3514,7 @@
     if (state2.currentRoom === "bathroom" && state2.roomObjects["urinal-room"].length > 0) {
       return `${roomDescription2} ${gameMessages.urinalContentsPrefix}${state2.roomObjects["urinal-room"].map((itemId) => getItem(itemId).name).join(", ")}.`;
     }
-    return roomDescription2;
+    return state2.inBus ? `${roomDescription2} ${gameMessages.onBusDescription}` : roomDescription2;
   }
   function createGameView(stateOrResult, messages2 = []) {
     const isResult = "state" in stateOrResult;
@@ -2680,6 +3603,12 @@
     if (nextRoom !== void 0) {
       if (nextRoom === state2.currentRoom) {
         return result(state2, [gameMessages.mazeLoop]);
+      }
+      if (state2.inBus && !isTownRoom(nextRoom)) {
+        return result(state2, [gameMessages.busCannotGo]);
+      }
+      if (state2.inBus) {
+        state2 = moveBus(state2, nextRoom);
       }
       return enterRoom(state2, nextRoom, direction);
     }
@@ -2782,6 +3711,49 @@
       }
       return enterRoom(state2, "long-hallway-middle", direction);
     }
+    if (room.id === "main-maple" && direction === "northwest") {
+      if (!state2.inBus) {
+        return result(state2, [gameMessages.gateWontOpen]);
+      }
+      return enterRoom(moveBus(state2, "museum-entrance"), "museum-entrance", direction);
+    }
+    if (room.id === "fifth-oaktree" && direction === "east") {
+      return result(
+        {
+          ...state2,
+          lifecycle: "dead",
+        },
+        state2.inBus ? [gameMessages.deathByBusCliff] : [gameMessages.deathByCliff],
+      );
+    }
+    if (isTownRoom(room.id) && direction === "in") {
+      if (!roomHasObject(state2, "bus")) {
+        return result(state2, [gameMessages.noBusHere]);
+      }
+      if (state2.inBus) {
+        return result(state2, [gameMessages.alreadyInBus]);
+      }
+      if (!state2.inventory.includes("license")) {
+        return result(state2, [gameMessages.noBusLicense]);
+      }
+      return result(
+        {
+          ...state2,
+          inBus: true,
+          mailRestricted: true,
+        },
+        [gameMessages.boardedBus],
+      );
+    }
+    if (isTownRoom(room.id) && direction === "out") {
+      if (!state2.inBus) {
+        return result(state2, [gameMessages.alreadyOffBus]);
+      }
+      return result({ ...state2, inBus: false }, [gameMessages.leftBus]);
+    }
+    if (room.id === "museum-entrance" && direction === "north") {
+      return result(state2, [gameMessages.scopeBoundary]);
+    }
     return result(state2, [gameMessages.cannotGo]);
   }
   function enterRoom(state2, roomId, direction) {
@@ -2805,6 +3777,9 @@
     );
   }
   function take(state2, target) {
+    if (state2.inBus) {
+      return result(state2, [gameMessages.cannotTakeOnBus]);
+    }
     if (target.length === 0) {
       return result(state2, [gameMessages.mustSupplyObject]);
     }
@@ -2841,6 +3816,9 @@
     );
   }
   function drop(state2, target) {
+    if (state2.inBus) {
+      return result(state2, [gameMessages.cannotDropOnBus]);
+    }
     if (target.length === 0) {
       return result(state2, [gameMessages.mustSupplyObject]);
     }
@@ -3113,12 +4091,19 @@
     if (!state2.inventory.includes(object.id)) {
       return result(state2, [gameMessages.notCarrying]);
     }
-    const destination = itemsByAlias.get(resolveTarget(argumentWords.slice(connectorIndex + 1)));
+    const destinationName = resolveTarget(argumentWords.slice(connectorIndex + 1));
+    const destination = itemsByAlias.get(destinationName);
     if (destination === void 0) {
       return result(state2, [gameMessages.unknownIndirectObject]);
     }
     if (!visibleItems(state2).includes(destination.id)) {
       return result(state2, [gameMessages.indirectObjectMissing]);
+    }
+    if (destination.id === "mail" && state2.currentRoom === "post-office") {
+      if (destinationName === "drop" && !state2.mailRestricted) {
+        return depositTreasure(state2, object.id);
+      }
+      return result(state2, [gameMessages.mailLocked]);
     }
     if (
       object.id === "cpu" &&
@@ -3619,8 +4604,11 @@
       const item = getItem(itemId);
       const actions2 = [];
       if (item.portable) {
-        const disabledReason =
-          carriedWeight(state2) + item.weight > state2.capacity ? "Your load would be too heavy" : null;
+        const disabledReason = state2.inBus
+          ? "Cannot take items while driving"
+          : carriedWeight(state2) + item.weight > state2.capacity
+            ? "Your load would be too heavy"
+            : null;
         actions2.push(
           roomObjectAction(`Take ${item.name.toLowerCase()}`, `take ${primaryAlias(item.id)}`, item.id, disabledReason),
         );
@@ -3745,7 +4733,12 @@
       const item = getItem(itemId);
       const actions2 = [
         inventoryObjectAction(`Examine ${item.name.toLowerCase()}`, `examine ${primaryAlias(item.id)}`, item.id),
-        inventoryObjectAction(`Drop ${item.name.toLowerCase()}`, `drop ${primaryAlias(item.id)}`, item.id),
+        inventoryObjectAction(
+          `Drop ${item.name.toLowerCase()}`,
+          `drop ${primaryAlias(item.id)}`,
+          item.id,
+          state2.inBus ? "Cannot drop items while driving" : null,
+        ),
       ];
       if (item.id === "food") {
         actions2.push(inventoryObjectAction("Eat food", "eat food", item.id));
@@ -3765,6 +4758,16 @@
             `Put ${item.name.toLowerCase()} in urinal`,
             `put ${primaryAlias(item.id)} in urinal`,
             item.id,
+          ),
+        );
+      }
+      if (room.scenery.includes("mail")) {
+        actions2.push(
+          inventoryObjectAction(
+            `Mail ${item.name.toLowerCase()}`,
+            `put ${primaryAlias(item.id)} in drop`,
+            item.id,
+            state2.mailRestricted ? "Mail service is unavailable after boarding the bus" : null,
           ),
         );
       }
@@ -3886,10 +4889,15 @@
   }
   function movementAction(state2, direction, destination) {
     const dangerous = !isRoomIlluminated(state2);
+    const driving = state2.inBus;
     return {
-      label: dangerous ? `${directionLabels[direction]} (dangerous)` : directionLabels[direction],
+      label: dangerous
+        ? `${directionLabels[direction]} (dangerous)`
+        : driving
+          ? `Drive ${directionLabels[direction].toLowerCase()}`
+          : directionLabels[direction],
       command: direction,
-      spokenAction: `You head ${direction}.${dangerous ? " This is dangerous." : ""}`,
+      spokenAction: `${driving ? "You drive" : "You head"} ${direction}.${dangerous ? " This is dangerous." : ""}`,
       category: "movement",
       targetScope: "movement",
       targetId: destination,
@@ -3917,6 +4925,60 @@
         targetScope: "movement",
         targetId: state2.buildingGateOpen ? "old-building-hallway" : state2.currentRoom,
         disabledReason: state2.inventory.includes("key") ? null : "Requires brass key",
+      };
+    }
+    if (state2.currentRoom === "main-maple" && direction === "northwest") {
+      return {
+        label: "Northwest through the museum gate",
+        command: direction,
+        spokenAction: "You approach the gate to the museum.",
+        category: "movement",
+        targetScope: "movement",
+        targetId: "museum-entrance",
+        disabledReason: state2.inBus ? null : "The gate opens only for the bus",
+      };
+    }
+    if (state2.currentRoom === "fifth-oaktree" && direction === "east") {
+      return {
+        label: "East over the cliff (dangerous)",
+        command: direction,
+        spokenAction: "You drive or walk toward the cliff. This is dangerous.",
+        category: "movement",
+        targetScope: "movement",
+        targetId: null,
+        disabledReason: null,
+      };
+    }
+    if (state2.currentRoom === "museum-entrance" && direction === "north") {
+      return scopeBoundaryAction(state2, direction);
+    }
+    if (isTownRoom(state2.currentRoom) && direction === "in") {
+      const busHere = roomHasObject(state2, "bus");
+      return {
+        label: state2.inBus ? "Board bus (already aboard)" : "Board bus",
+        command: direction,
+        spokenAction: "You board the bus and take the driver's seat.",
+        category: "movement",
+        targetScope: "movement",
+        targetId: state2.currentRoom,
+        disabledReason: state2.inBus
+          ? "Already aboard"
+          : !busHere
+            ? "No bus here"
+            : state2.inventory.includes("license")
+              ? null
+              : "Requires bus license",
+      };
+    }
+    if (isTownRoom(state2.currentRoom) && direction === "out") {
+      return {
+        label: "Leave bus",
+        command: direction,
+        spokenAction: "You step off the bus.",
+        category: "movement",
+        targetScope: "movement",
+        targetId: state2.currentRoom,
+        disabledReason: state2.inBus ? null : "Already off the bus",
       };
     }
     if (state2.currentRoom === "bear-hangout") {
@@ -4439,6 +5501,20 @@ ${fogPreviewArtRows.join("\n")}`,
   function roomHasObject(state2, itemId) {
     return state2.roomObjects[state2.currentRoom].includes(itemId);
   }
+  function isTownRoom(roomId) {
+    const legacyId = getRoom(roomId).legacyId;
+    return legacyId >= 58 && legacyId <= 83;
+  }
+  function moveBus(state2, destination) {
+    const withoutBus = removeOne(state2.roomObjects[state2.currentRoom], "bus");
+    return {
+      ...state2,
+      roomObjects: {
+        ...withRoomObjects(state2.roomObjects, state2.currentRoom, withoutBus),
+        [destination]: [...state2.roomObjects[destination], "bus"],
+      },
+    };
+  }
   function carriedWeight(state2) {
     return state2.inventory.reduce((total, itemId) => total + getItem(itemId).weight, 0);
   }
@@ -4662,8 +5738,8 @@ ${fogPreviewArtRows.join("\n")}`,
   // src/persistence.ts
   var gameKey = "dunnet.game.v1";
   var speechKey = "dunnet.speech.v1";
-  var saveVersion = 8;
-  var previousSaveVersion = 7;
+  var saveVersion = 9;
+  var previousSaveVersion = 8;
   var roomIds2 = new Set(roomDefinitions.map((room) => room.id));
   var itemIds2 = new Set(itemDefinitions.map((item) => item.id));
   var portableItemIds = new Set(itemDefinitions.filter((item) => item.portable).map((item) => item.id));
@@ -4704,6 +5780,7 @@ ${fogPreviewArtRows.join("\n")}`,
       version === 4 ||
       version === 5 ||
       version === 6 ||
+      version === 7 ||
       version === previousSaveVersion
     ) {
       return migratePreviousGameState(envelope["state"], version, "saved game state");
@@ -4769,6 +5846,9 @@ ${fogPreviewArtRows.join("\n")}`,
       ftpIdentity: record["ftpIdentity"] === null ? null : expectString2(record["ftpIdentity"], `${path}.ftpIdentity`),
       floppyInserted: expectBoolean2(record["floppyInserted"], `${path}.floppyInserted`),
       combinationKnown: expectBoolean2(record["combinationKnown"], `${path}.combinationKnown`),
+      inBus: expectBoolean2(record["inBus"], `${path}.inBus`),
+      mailRestricted: expectBoolean2(record["mailRestricted"], `${path}.mailRestricted`),
+      holeOpen: expectBoolean2(record["holeOpen"], `${path}.holeOpen`),
       lifecycle: expectLifecycle(record["lifecycle"], `${path}.lifecycle`),
     };
     validateGameState(state2, path);
@@ -4924,6 +6004,9 @@ ${fogPreviewArtRows.join("\n")}`,
         ftpIdentity: previousStateValue(previousState, "ftpIdentity", initialGameState.ftpIdentity),
         floppyInserted: previousStateValue(previousState, "floppyInserted", initialGameState.floppyInserted),
         combinationKnown: previousStateValue(previousState, "combinationKnown", initialGameState.combinationKnown),
+        inBus: previousStateValue(previousState, "inBus", initialGameState.inBus),
+        mailRestricted: previousStateValue(previousState, "mailRestricted", initialGameState.mailRestricted),
+        holeOpen: previousStateValue(previousState, "holeOpen", initialGameState.holeOpen),
       },
       path,
     );

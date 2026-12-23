@@ -70,7 +70,33 @@ export type RoomId =
   | "northeast-crawlway"
   | "small-crawlspace"
   | "gamma-computing-center"
-  | "pc-area";
+  | "pc-area"
+  | "post-office"
+  | "main-maple"
+  | "main-oaktree"
+  | "main-vermont"
+  | "main-sycamore"
+  | "first-maple"
+  | "first-oaktree"
+  | "first-vermont"
+  | "first-sycamore"
+  | "second-maple"
+  | "second-oaktree"
+  | "second-vermont"
+  | "second-sycamore"
+  | "third-maple"
+  | "third-oaktree"
+  | "third-vermont"
+  | "third-sycamore"
+  | "fourth-maple"
+  | "fourth-oaktree"
+  | "fourth-vermont"
+  | "fourth-sycamore"
+  | "fifth-maple"
+  | "fifth-oaktree"
+  | "fifth-vermont"
+  | "fifth-sycamore"
+  | "museum-entrance";
 export type ItemId =
   | "shovel"
   | "lamp"
@@ -90,6 +116,8 @@ export type ItemId =
   | "axe"
   | "emerald"
   | "floppy"
+  | "coins"
+  | "egg"
   | "boulder"
   | "trees"
   | "coconuts"
@@ -111,6 +139,9 @@ export type ItemId =
   | "box"
   | "cable"
   | "pc"
+  | "mail"
+  | "bus"
+  | "cliff"
   | "gate";
 export type ActionCategory = "movement" | "object" | "utility" | "prompt";
 export type ActionTargetScope = "movement" | "room" | "inventory" | "utility";
@@ -173,6 +204,9 @@ export interface GameState {
   readonly ftpIdentity: string | null;
   readonly floppyInserted: boolean;
   readonly combinationKnown: boolean;
+  readonly inBus: boolean;
+  readonly mailRestricted: boolean;
+  readonly holeOpen: boolean;
   readonly lifecycle: "playing" | "dead";
 }
 

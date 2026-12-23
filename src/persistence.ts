@@ -3,8 +3,8 @@ import type { Direction, GameState, ItemId, RoomId } from "./types.ts";
 
 const gameKey = "dunnet.game.v1";
 const speechKey = "dunnet.speech.v1";
-const saveVersion = 8;
-const previousSaveVersion = 7;
+const saveVersion = 9;
+const previousSaveVersion = 8;
 const roomIds = new Set<string>(roomDefinitions.map((room) => room.id));
 const itemIds = new Set<string>(itemDefinitions.map((item) => item.id));
 const portableItemIds = new Set<string>(itemDefinitions.filter((item) => item.portable).map((item) => item.id));
@@ -53,6 +53,7 @@ export function loadGameState(storage: PersistenceStorage): GameState | null {
     version === 4 ||
     version === 5 ||
     version === 6 ||
+    version === 7 ||
     version === previousSaveVersion
   ) {
     return migratePreviousGameState(envelope["state"], version, "saved game state");
@@ -123,6 +124,9 @@ function parseGameState(value: unknown, path: string): GameState {
     ftpIdentity: record["ftpIdentity"] === null ? null : expectString(record["ftpIdentity"], `${path}.ftpIdentity`),
     floppyInserted: expectBoolean(record["floppyInserted"], `${path}.floppyInserted`),
     combinationKnown: expectBoolean(record["combinationKnown"], `${path}.combinationKnown`),
+    inBus: expectBoolean(record["inBus"], `${path}.inBus`),
+    mailRestricted: expectBoolean(record["mailRestricted"], `${path}.mailRestricted`),
+    holeOpen: expectBoolean(record["holeOpen"], `${path}.holeOpen`),
     lifecycle: expectLifecycle(record["lifecycle"], `${path}.lifecycle`),
   };
   validateGameState(state, path);
@@ -252,7 +256,7 @@ function emptyRoomSnapshots(): GameState["roomSnapshots"] {
   return createRoomRecord(() => null);
 }
 
-function migratePreviousGameState(value: unknown, version: 1 | 2 | 3 | 4 | 5 | 6 | 7, path: string): GameState {
+function migratePreviousGameState(value: unknown, version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8, path: string): GameState {
   const previousState = expectRecord(value, path);
   const roomObjects = expectRecord(previousState["roomObjects"], `${path}.roomObjects`);
   const diggables = expectRecord(previousState["diggables"], `${path}.diggables`);
@@ -286,6 +290,9 @@ function migratePreviousGameState(value: unknown, version: 1 | 2 | 3 | 4 | 5 | 6
       ftpIdentity: previousStateValue(previousState, "ftpIdentity", initialGameState.ftpIdentity),
       floppyInserted: previousStateValue(previousState, "floppyInserted", initialGameState.floppyInserted),
       combinationKnown: previousStateValue(previousState, "combinationKnown", initialGameState.combinationKnown),
+      inBus: previousStateValue(previousState, "inBus", initialGameState.inBus),
+      mailRestricted: previousStateValue(previousState, "mailRestricted", initialGameState.mailRestricted),
+      holeOpen: previousStateValue(previousState, "holeOpen", initialGameState.holeOpen),
     },
     path,
   );

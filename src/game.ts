@@ -55,6 +55,26 @@ const directions = [
   "out",
 ] as const;
 const unixCommandIds = unixCommandDefinitions.map((command) => command.id);
+const eggTownRooms: readonly RoomId[] = [
+  "main-oaktree",
+  "main-vermont",
+  "main-sycamore",
+  "first-maple",
+  "first-oaktree",
+  "first-vermont",
+  "first-sycamore",
+  "second-maple",
+  "second-oaktree",
+  "second-vermont",
+  "second-sycamore",
+  "third-maple",
+  "third-oaktree",
+  "third-vermont",
+  "third-sycamore",
+  "fourth-maple",
+  "fourth-oaktree",
+  "fourth-vermont",
+];
 
 const directionAliases: Readonly<Record<string, Direction>> = {
   n: "north",
@@ -108,16 +128,31 @@ const directionLabels: Readonly<Record<Direction, string>> = {
 
 export function createGameState(random: () => number = () => 0.501): GameState {
   const randomValue = random();
+  const eggRandomValue = random();
   if (!Number.isFinite(randomValue) || randomValue < 0 || randomValue >= 1) {
     throw new Error("The random source must return a finite number from 0 (inclusive) to 1 (exclusive).");
   }
+  if (!Number.isFinite(eggRandomValue) || eggRandomValue < 0 || eggRandomValue >= 1) {
+    throw new Error("The random source must return a finite number from 0 (inclusive) to 1 (exclusive).");
+  }
+  const eggRoom = eggTownRooms[Math.floor(eggRandomValue * eggTownRooms.length)];
+  if (eggRoom === undefined) {
+    throw new Error("Could not choose an egg room.");
+  }
+  let roomObjects = cloneRoomObjects(initialGameState.roomObjects);
+  for (const room of roomDefinitions) {
+    if (roomObjects[room.id].includes("egg")) {
+      roomObjects = withRoomObjects(roomObjects, room.id, removeOne(roomObjects[room.id], "egg"));
+    }
+  }
+  roomObjects = withRoomObjects(roomObjects, eggRoom, [...roomObjects[eggRoom], "egg"]);
   return {
     currentRoom: initialGameState.currentRoom,
     previousRoom: null,
     lastMovement: null,
     visitedRooms: [initialGameState.currentRoom],
     inventory: [...initialGameState.inventory],
-    roomObjects: cloneRoomObjects(initialGameState.roomObjects),
+    roomObjects,
     diggables: cloneDiggables(initialGameState.diggables),
     roomSnapshots: createEmptyRoomSnapshots(),
     turn: initialGameState.turn,
@@ -140,6 +175,9 @@ export function createGameState(random: () => number = () => 0.501): GameState {
     ftpIdentity: initialGameState.ftpIdentity,
     floppyInserted: initialGameState.floppyInserted,
     combinationKnown: initialGameState.combinationKnown,
+    inBus: initialGameState.inBus,
+    mailRestricted: initialGameState.mailRestricted,
+    holeOpen: initialGameState.holeOpen,
     lifecycle: "playing",
   };
 }
@@ -458,7 +496,7 @@ export function describeRoom(state: GameState): string {
       .map((itemId) => getItem(itemId).name)
       .join(", ")}.`;
   }
-  return roomDescription;
+  return state.inBus ? `${roomDescription} ${gameMessages.onBusDescription}` : roomDescription;
 }
 
 export function createGameView(result: CommandResult): GameView;
@@ -551,6 +589,12 @@ function move(state: GameState, direction: Direction): CommandResult {
   if (nextRoom !== undefined) {
     if (nextRoom === state.currentRoom) {
       return result(state, [gameMessages.mazeLoop]);
+    }
+    if (state.inBus && !isTownRoom(nextRoom)) {
+      return result(state, [gameMessages.busCannotGo]);
+    }
+    if (state.inBus) {
+      state = moveBus(state, nextRoom);
     }
     return enterRoom(state, nextRoom, direction);
   }
@@ -654,6 +698,49 @@ function move(state: GameState, direction: Direction): CommandResult {
     }
     return enterRoom(state, "long-hallway-middle", direction);
   }
+  if (room.id === "main-maple" && direction === "northwest") {
+    if (!state.inBus) {
+      return result(state, [gameMessages.gateWontOpen]);
+    }
+    return enterRoom(moveBus(state, "museum-entrance"), "museum-entrance", direction);
+  }
+  if (room.id === "fifth-oaktree" && direction === "east") {
+    return result(
+      {
+        ...state,
+        lifecycle: "dead",
+      },
+      state.inBus ? [gameMessages.deathByBusCliff] : [gameMessages.deathByCliff],
+    );
+  }
+  if (isTownRoom(room.id) && direction === "in") {
+    if (!roomHasObject(state, "bus")) {
+      return result(state, [gameMessages.noBusHere]);
+    }
+    if (state.inBus) {
+      return result(state, [gameMessages.alreadyInBus]);
+    }
+    if (!state.inventory.includes("license")) {
+      return result(state, [gameMessages.noBusLicense]);
+    }
+    return result(
+      {
+        ...state,
+        inBus: true,
+        mailRestricted: true,
+      },
+      [gameMessages.boardedBus],
+    );
+  }
+  if (isTownRoom(room.id) && direction === "out") {
+    if (!state.inBus) {
+      return result(state, [gameMessages.alreadyOffBus]);
+    }
+    return result({ ...state, inBus: false }, [gameMessages.leftBus]);
+  }
+  if (room.id === "museum-entrance" && direction === "north") {
+    return result(state, [gameMessages.scopeBoundary]);
+  }
 
   return result(state, [gameMessages.cannotGo]);
 }
@@ -679,6 +766,9 @@ function createLocationLines(state: GameState): readonly string[] {
 }
 
 function take(state: GameState, target: string): CommandResult {
+  if (state.inBus) {
+    return result(state, [gameMessages.cannotTakeOnBus]);
+  }
   if (target.length === 0) {
     return result(state, [gameMessages.mustSupplyObject]);
   }
@@ -719,6 +809,9 @@ function take(state: GameState, target: string): CommandResult {
 }
 
 function drop(state: GameState, target: string): CommandResult {
+  if (state.inBus) {
+    return result(state, [gameMessages.cannotDropOnBus]);
+  }
   if (target.length === 0) {
     return result(state, [gameMessages.mustSupplyObject]);
   }
@@ -1006,12 +1099,19 @@ function put(state: GameState, argumentWords: readonly string[]): CommandResult 
   if (!state.inventory.includes(object.id)) {
     return result(state, [gameMessages.notCarrying]);
   }
-  const destination = itemsByAlias.get(resolveTarget(argumentWords.slice(connectorIndex + 1)));
+  const destinationName = resolveTarget(argumentWords.slice(connectorIndex + 1));
+  const destination = itemsByAlias.get(destinationName);
   if (destination === undefined) {
     return result(state, [gameMessages.unknownIndirectObject]);
   }
   if (!visibleItems(state).includes(destination.id)) {
     return result(state, [gameMessages.indirectObjectMissing]);
+  }
+  if (destination.id === "mail" && state.currentRoom === "post-office") {
+    if (destinationName === "drop" && !state.mailRestricted) {
+      return depositTreasure(state, object.id);
+    }
+    return result(state, [gameMessages.mailLocked]);
   }
   if (
     object.id === "cpu" &&
@@ -1521,8 +1621,11 @@ function createActions(state: GameState): readonly ViewAction[] {
     const item = getItem(itemId);
     const actions: ViewAction[] = [];
     if (item.portable) {
-      const disabledReason =
-        carriedWeight(state) + item.weight > state.capacity ? "Your load would be too heavy" : null;
+      const disabledReason = state.inBus
+        ? "Cannot take items while driving"
+        : carriedWeight(state) + item.weight > state.capacity
+          ? "Your load would be too heavy"
+          : null;
       actions.push(
         roomObjectAction(`Take ${item.name.toLowerCase()}`, `take ${primaryAlias(item.id)}`, item.id, disabledReason),
       );
@@ -1640,7 +1743,12 @@ function createActions(state: GameState): readonly ViewAction[] {
     const item = getItem(itemId);
     const actions = [
       inventoryObjectAction(`Examine ${item.name.toLowerCase()}`, `examine ${primaryAlias(item.id)}`, item.id),
-      inventoryObjectAction(`Drop ${item.name.toLowerCase()}`, `drop ${primaryAlias(item.id)}`, item.id),
+      inventoryObjectAction(
+        `Drop ${item.name.toLowerCase()}`,
+        `drop ${primaryAlias(item.id)}`,
+        item.id,
+        state.inBus ? "Cannot drop items while driving" : null,
+      ),
     ];
     if (item.id === "food") {
       actions.push(inventoryObjectAction("Eat food", "eat food", item.id));
@@ -1660,6 +1768,16 @@ function createActions(state: GameState): readonly ViewAction[] {
           `Put ${item.name.toLowerCase()} in urinal`,
           `put ${primaryAlias(item.id)} in urinal`,
           item.id,
+        ),
+      );
+    }
+    if (room.scenery.includes("mail")) {
+      actions.push(
+        inventoryObjectAction(
+          `Mail ${item.name.toLowerCase()}`,
+          `put ${primaryAlias(item.id)} in drop`,
+          item.id,
+          state.mailRestricted ? "Mail service is unavailable after boarding the bus" : null,
         ),
       );
     }
@@ -1787,10 +1905,15 @@ function createDosActions(): readonly ViewAction[] {
 
 function movementAction(state: GameState, direction: Direction, destination: RoomId): ViewAction {
   const dangerous = !isRoomIlluminated(state);
+  const driving = state.inBus;
   return {
-    label: dangerous ? `${directionLabels[direction]} (dangerous)` : directionLabels[direction],
+    label: dangerous
+      ? `${directionLabels[direction]} (dangerous)`
+      : driving
+        ? `Drive ${directionLabels[direction].toLowerCase()}`
+        : directionLabels[direction],
     command: direction,
-    spokenAction: `You head ${direction}.${dangerous ? " This is dangerous." : ""}`,
+    spokenAction: `${driving ? "You drive" : "You head"} ${direction}.${dangerous ? " This is dangerous." : ""}`,
     category: "movement",
     targetScope: "movement",
     targetId: destination,
@@ -1819,6 +1942,60 @@ function conditionalAction(state: GameState, direction: Direction): ViewAction {
       targetScope: "movement",
       targetId: state.buildingGateOpen ? "old-building-hallway" : state.currentRoom,
       disabledReason: state.inventory.includes("key") ? null : "Requires brass key",
+    };
+  }
+  if (state.currentRoom === "main-maple" && direction === "northwest") {
+    return {
+      label: "Northwest through the museum gate",
+      command: direction,
+      spokenAction: "You approach the gate to the museum.",
+      category: "movement",
+      targetScope: "movement",
+      targetId: "museum-entrance",
+      disabledReason: state.inBus ? null : "The gate opens only for the bus",
+    };
+  }
+  if (state.currentRoom === "fifth-oaktree" && direction === "east") {
+    return {
+      label: "East over the cliff (dangerous)",
+      command: direction,
+      spokenAction: "You drive or walk toward the cliff. This is dangerous.",
+      category: "movement",
+      targetScope: "movement",
+      targetId: null,
+      disabledReason: null,
+    };
+  }
+  if (state.currentRoom === "museum-entrance" && direction === "north") {
+    return scopeBoundaryAction(state, direction);
+  }
+  if (isTownRoom(state.currentRoom) && direction === "in") {
+    const busHere = roomHasObject(state, "bus");
+    return {
+      label: state.inBus ? "Board bus (already aboard)" : "Board bus",
+      command: direction,
+      spokenAction: "You board the bus and take the driver's seat.",
+      category: "movement",
+      targetScope: "movement",
+      targetId: state.currentRoom,
+      disabledReason: state.inBus
+        ? "Already aboard"
+        : !busHere
+          ? "No bus here"
+          : state.inventory.includes("license")
+            ? null
+            : "Requires bus license",
+    };
+  }
+  if (isTownRoom(state.currentRoom) && direction === "out") {
+    return {
+      label: "Leave bus",
+      command: direction,
+      spokenAction: "You step off the bus.",
+      category: "movement",
+      targetScope: "movement",
+      targetId: state.currentRoom,
+      disabledReason: state.inBus ? null : "Already off the bus",
     };
   }
 
@@ -2413,6 +2590,22 @@ function isRoomIlluminated(state: GameState): boolean {
 
 function roomHasObject(state: GameState, itemId: ItemId): boolean {
   return state.roomObjects[state.currentRoom].includes(itemId);
+}
+
+function isTownRoom(roomId: RoomId): boolean {
+  const legacyId = getRoom(roomId).legacyId;
+  return legacyId >= 58 && legacyId <= 83;
+}
+
+function moveBus(state: GameState, destination: RoomId): GameState {
+  const withoutBus = removeOne(state.roomObjects[state.currentRoom], "bus");
+  return {
+    ...state,
+    roomObjects: {
+      ...withRoomObjects(state.roomObjects, state.currentRoom, withoutBus),
+      [destination]: [...state.roomObjects[destination], "bus"],
+    },
+  };
 }
 
 function carriedWeight(state: GameState): number {

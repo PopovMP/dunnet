@@ -63,6 +63,9 @@ The PC area supports floppy insertion, reset/no-disk behavior, DOS directory out
 binary-file rejection, and return to the cave. Real-time delays and text-entry boot prompts are deliberately cosmetic and
 do not gate the puzzle.
 
+Rooms 58 through 83 implement the full town street graph, post-office mail restrictions, randomized egg placement,
+coins, bus licensing/boarding/driving, visible moving bus state, museum gate, and the deadly Oaktree cliff.
+
 The current-location drawing is interactive: road glyphs dispatch the same movement commands as the action buttons, and
 clicking a room item opens an accessible action menu populated from the current `GameView.actions` list. Carried items
 in the inventory open the same action menu, while the Available Actions panel keeps only utilities that are not already
@@ -80,7 +83,7 @@ Use this prompt for a review pass before starting the next content slice:
 Audit, refactor, and bug-fix the current Dunnet implementation without adding
 new gameplay content. Treat ref/dunnet.el and AGENTS.md as the frozen behavior
 and design references. The current implemented scope ends with rooms 1–57 and 104
-and Steps 0–8; do not extract remaining town, museum, or endgame content.
+and Steps 0–9; do not extract remaining museum or endgame content.
 or simulated systems.
 
 Preserve the approved UX: button-only actions, compact header, detailed

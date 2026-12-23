@@ -110,6 +110,32 @@ const roomIds = new Set<string>([
   "small-crawlspace",
   "gamma-computing-center",
   "pc-area",
+  "post-office",
+  "main-maple",
+  "main-oaktree",
+  "main-vermont",
+  "main-sycamore",
+  "first-maple",
+  "first-oaktree",
+  "first-vermont",
+  "first-sycamore",
+  "second-maple",
+  "second-oaktree",
+  "second-vermont",
+  "second-sycamore",
+  "third-maple",
+  "third-oaktree",
+  "third-vermont",
+  "third-sycamore",
+  "fourth-maple",
+  "fourth-oaktree",
+  "fourth-vermont",
+  "fourth-sycamore",
+  "fifth-maple",
+  "fifth-oaktree",
+  "fifth-vermont",
+  "fifth-sycamore",
+  "museum-entrance",
 ]);
 const itemIds = new Set<string>([
   "shovel",
@@ -130,6 +156,8 @@ const itemIds = new Set<string>([
   "axe",
   "emerald",
   "floppy",
+  "coins",
+  "egg",
   "boulder",
   "trees",
   "coconuts",
@@ -151,6 +179,9 @@ const itemIds = new Set<string>([
   "box",
   "cable",
   "pc",
+  "mail",
+  "bus",
+  "cliff",
   "gate",
 ]);
 const directions = new Set<string>([
@@ -207,6 +238,9 @@ export const initialGameState: {
   readonly ftpIdentity: null;
   readonly floppyInserted: boolean;
   readonly combinationKnown: boolean;
+  readonly inBus: boolean;
+  readonly mailRestricted: boolean;
+  readonly holeOpen: boolean;
 } = parseInitialState(initialState);
 
 validateResources();
@@ -534,6 +568,9 @@ function parseInitialState(value: unknown) {
     ftpIdentity: null,
     floppyInserted: false,
     combinationKnown: false,
+    inBus: false,
+    mailRestricted: false,
+    holeOpen: false,
   };
 }
 

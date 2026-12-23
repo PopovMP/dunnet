@@ -216,6 +216,30 @@
     "examination": "It is an ordinary floppy disk."
   },
   {
+    "id": "coins",
+    "legacyId": 17,
+    "name": "Valuable coins",
+    "glyph": "$",
+    "weight": 1,
+    "maximumCopies": 1,
+    "points": 10,
+    "portable": true,
+    "aliases": ["coins"],
+    "examination": "They are old coins from the nineteenth century."
+  },
+  {
+    "id": "egg",
+    "legacyId": 18,
+    "name": "Jewel-encrusted egg",
+    "glyph": "$",
+    "weight": 1,
+    "maximumCopies": 1,
+    "points": 10,
+    "portable": true,
+    "aliases": ["egg"],
+    "examination": "It is a valuable Faberge egg."
+  },
+  {
     "id": "boulder",
     "legacyId": -1,
     "name": "Boulder",
@@ -466,6 +490,42 @@
     "portable": false,
     "aliases": ["pc", "drive"],
     "examination": "It is a personal computer with one floppy disk drive."
+  },
+  {
+    "id": "mail",
+    "legacyId": -17,
+    "name": "Express mail drop",
+    "glyph": "M",
+    "weight": 0,
+    "maximumCopies": 1,
+    "points": 0,
+    "portable": false,
+    "aliases": ["mail", "drop"],
+    "examination": "It says express mail on it."
+  },
+  {
+    "id": "bus",
+    "legacyId": -18,
+    "name": "Tour bus",
+    "glyph": "B",
+    "weight": 0,
+    "maximumCopies": 1,
+    "points": 0,
+    "portable": false,
+    "aliases": ["bus"],
+    "examination": "It is a thirty-five passenger bus marked MobyTours."
+  },
+  {
+    "id": "cliff",
+    "legacyId": -20,
+    "name": "Cliff",
+    "glyph": "|",
+    "weight": 0,
+    "maximumCopies": 1,
+    "points": 0,
+    "portable": false,
+    "aliases": ["cliff"],
+    "examination": "It is a very high cliff."
   },
   {
     "id": "gate",
