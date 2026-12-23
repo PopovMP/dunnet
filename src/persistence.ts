@@ -1,10 +1,10 @@
-import { initialGameState, itemDefinitions, roomDefinitions } from "./data.ts";
+import { initialGameState, itemDefinitions, questionDefinitions, roomDefinitions } from "./data.ts";
 import type { Direction, GameState, ItemId, RoomId } from "./types.ts";
 
 const gameKey = "dunnet.game.v1";
 const speechKey = "dunnet.speech.v1";
-const saveVersion = 10;
-const previousSaveVersion = 9;
+const saveVersion = 11;
+const previousSaveVersion = 10;
 const roomIds = new Set<string>(roomDefinitions.map((room) => room.id));
 const itemIds = new Set<string>(itemDefinitions.map((item) => item.id));
 const portableItemIds = new Set<string>(itemDefinitions.filter((item) => item.portable).map((item) => item.id));
@@ -22,6 +22,7 @@ const directions = new Set<string>([
   "in",
   "out",
 ]);
+const questionIds = new Set<string>(questionDefinitions.map((question) => question.id));
 
 export interface PersistenceStorage {
   getItem(key: string): string | null;
@@ -55,6 +56,7 @@ export function loadGameState(storage: PersistenceStorage): GameState | null {
     version === 6 ||
     version === 7 ||
     version === 8 ||
+    version === 9 ||
     version === previousSaveVersion
   ) {
     return migratePreviousGameState(envelope["state"], version, "saved game state");
@@ -131,6 +133,13 @@ function parseGameState(value: unknown, path: string): GameState {
     blackLight: expectBoolean(record["blackLight"], `${path}.blackLight`),
     jarContents: parseItemArray(record["jarContents"], `${path}.jarContents`),
     endgame: expectBoolean(record["endgame"], `${path}.endgame`),
+    questionOrder: expectArray(record["questionOrder"], `${path}.questionOrder`).map((questionId, index) =>
+      expectString(questionId, `${path}.questionOrder[${String(index)}]`),
+    ),
+    currentQuestionId:
+      record["currentQuestionId"] === null
+        ? null
+        : expectString(record["currentQuestionId"], `${path}.currentQuestionId`),
     lifecycle: expectLifecycle(record["lifecycle"], `${path}.lifecycle`),
   };
   validateGameState(state, path);
@@ -167,9 +176,9 @@ function validateGameState(state: GameState, path: string): void {
     if (!portableItemIds.has(itemId)) {
       throw new Error(`${path}.inventory contains non-portable item "${itemId}".`);
     }
-    if (state.jarContents.length > 0 && !state.inventory.includes("jar")) {
-      throw new Error(`${path}.jarContents requires a carried jar.`);
-    }
+  }
+  if (state.jarContents.length > 0 && !state.inventory.includes("jar")) {
+    throw new Error(`${path}.jarContents requires a carried jar.`);
   }
 
   for (const items of Object.values(state.diggables)) {
@@ -200,6 +209,15 @@ function validateGameState(state: GameState, path: string): void {
   }
   if (state.pendingPrompt?.kind === "ftp-login" && state.mode !== "ftp") {
     throw new Error(`${path}.pendingPrompt is invalid in the current mode.`);
+  }
+  if (state.pendingPrompt?.kind === "question" && state.currentQuestionId !== state.pendingPrompt.questionId) {
+    throw new Error(`${path}.pendingPrompt does not match the current question.`);
+  }
+  if (
+    state.questionOrder.some((questionId) => !questionIds.has(questionId)) ||
+    new Set(state.questionOrder).size !== state.questionOrder.length
+  ) {
+    throw new Error(`${path}.questionOrder is invalid.`);
   }
 
   const placements = [
@@ -264,7 +282,11 @@ function emptyRoomSnapshots(): GameState["roomSnapshots"] {
   return createRoomRecord(() => null);
 }
 
-function migratePreviousGameState(value: unknown, version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9, path: string): GameState {
+function migratePreviousGameState(
+  value: unknown,
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10,
+  path: string,
+): GameState {
   const previousState = expectRecord(value, path);
   const roomObjects = expectRecord(previousState["roomObjects"], `${path}.roomObjects`);
   const diggables = expectRecord(previousState["diggables"], `${path}.diggables`);
@@ -304,6 +326,8 @@ function migratePreviousGameState(value: unknown, version: 1 | 2 | 3 | 4 | 5 | 6
       blackLight: previousStateValue(previousState, "blackLight", initialGameState.blackLight),
       jarContents: previousStateValue(previousState, "jarContents", initialGameState.jarContents),
       endgame: previousStateValue(previousState, "endgame", initialGameState.endgame),
+      questionOrder: previousStateValue(previousState, "questionOrder", initialGameState.questionOrder),
+      currentQuestionId: previousStateValue(previousState, "currentQuestionId", initialGameState.currentQuestionId),
     },
     path,
   );
@@ -436,6 +460,12 @@ function expectPendingPrompt(value: unknown, path: string): GameState["pendingPr
   if (prompt["kind"] === "rlogin") {
     return { kind: "rlogin" };
   }
+  if (prompt["kind"] === "question") {
+    return {
+      kind: "question",
+      questionId: expectString(prompt["questionId"], `${path}.questionId`),
+    };
+  }
   if (prompt["kind"] === "unix-login" || prompt["kind"] === "ftp-login") {
     const field = prompt["field"];
     if (field !== "username" && field !== "password") {
@@ -485,8 +515,8 @@ function expectBoolean(value: unknown, path: string): boolean {
 }
 
 function expectLifecycle(value: unknown, path: string): GameState["lifecycle"] {
-  if (value !== "playing" && value !== "dead") {
-    throw new Error(`${path} must be "playing" or "dead".`);
+  if (value !== "playing" && value !== "dead" && value !== "won") {
+    throw new Error(`${path} must be "playing", "dead", or "won".`);
   }
   return value;
 }

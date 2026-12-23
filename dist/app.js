@@ -165,6 +165,10 @@
     classroomLocked: "The classroom door is locked.",
     notEnoughPoints: "You have not achieved enough points to connect to endgame.",
     endgameWelcome: "Welcome to the endgame. You are a truly noble adventurer.",
+    endgameLocked: "You need ninety regular points and an endgame login to open this door.",
+    correctAnswer: "Correct.",
+    incorrectAnswer: "That answer is incorrect.",
+    won: "You have reached the winner's room. Choose Restart to begin again.",
     help: [
       "Choose an action below to move, inspect the room, manage your inventory, dig, check your score, or ask for help.",
       "The action list changes to reflect the current room and your inventory.",
@@ -172,6 +176,112 @@
     saveUnavailable: "Progress is saved automatically in this browser.",
     restoreUnavailable: "Progress is restored automatically when the game is opened.",
   };
+
+  // src/data/content/questions.json
+  var questions_default = [
+    {
+      id: "pokey-password",
+      question: "What is your password on the machine called pokey?",
+      answers: ["robert"],
+      choices: ["robert", "worms", "foo", "moby"],
+    },
+    {
+      id: "ftp-password",
+      question: "What password did you use during anonymous FTP to Gamma?",
+      answers: ["foo"],
+      choices: ["foo", "robert", "guest", "reader"],
+    },
+    {
+      id: "treasure-places",
+      question: "Excluding the endgame, how many places are there where you can put treasures for points?",
+      answers: ["4", "four"],
+      choices: ["4", "2", "5", "7"],
+    },
+    {
+      id: "endgame-login",
+      question: "What is your login name on the endgame machine?",
+      answers: ["toukmond"],
+      choices: ["toukmond", "anonymous", "guest", "robert"],
+    },
+    {
+      id: "shovel-price",
+      question: "What is the nearest whole dollar to the price of the shovel?",
+      answers: ["20", "twenty"],
+      choices: ["20", "19", "25", "10"],
+    },
+    {
+      id: "bus-company",
+      question: "What is the name of the bus company serving the town?",
+      answers: ["mobytours"],
+      choices: ["mobytours", "grayline", "ramada", "continental"],
+    },
+    {
+      id: "mailroom-name",
+      question: "Name either of the two last names in the mailroom, other than your own.",
+      answers: ["collier", "stock"],
+      choices: ["collier", "stock", "schnell", "stallman"],
+    },
+    {
+      id: "towel-character",
+      question: "What cartoon character is on the towel?",
+      answers: ["snoopy"],
+      choices: ["snoopy", "garfield", "mickey", "charlie"],
+    },
+    {
+      id: "emacs-author",
+      question: "What is the last name of the author of Emacs?",
+      answers: ["stallman"],
+      choices: ["stallman", "torvalds", "ritchie", "knuth"],
+    },
+    {
+      id: "cpu-memory",
+      question: "How many megabytes of memory are on the CPU board for the VAX?",
+      answers: ["2", "two"],
+      choices: ["2", "1", "4", "8"],
+    },
+    {
+      id: "state-street",
+      question: "Which street in town is named after a U.S. state?",
+      answers: ["vermont"],
+      choices: ["vermont", "maple", "main", "sycamore"],
+    },
+    {
+      id: "weight-pounds",
+      question: "How many pounds did the weight weigh?",
+      answers: ["10", "ten"],
+      choices: ["10", "5", "15", "20"],
+    },
+    {
+      id: "subway-street",
+      question: "Name the street which runs right over the subway stop.",
+      answers: ["fourth", "4", "4th"],
+      choices: ["fourth", "first", "third", "fifth"],
+    },
+    {
+      id: "town-corners",
+      question: "How many corners are there in town, excluding the post office corner?",
+      answers: ["24", "twentyfour", "twenty-four"],
+      choices: ["24", "20", "28", "32"],
+    },
+    {
+      id: "bear-type",
+      question: "What type of bear was hiding your key?",
+      answers: ["grizzly"],
+      choices: ["grizzly", "black", "polar", "brown"],
+    },
+    {
+      id: "dug-object",
+      question: "Name either of the two objects you found by digging.",
+      answers: ["cpu", "card", "vax", "board", "platinum"],
+      choices: ["cpu", "axe", "diamond", "floppy"],
+    },
+    {
+      id: "network-protocol",
+      question: "What network protocol is used between Pokey and Gamma?",
+      answers: ["tcp/ip", "ip", "tcp"],
+      choices: ["tcp/ip", "udp", "ftp", "http"],
+    },
+  ];
 
   // src/data/commands/ftp.json
   var ftp_default = [
@@ -311,6 +421,14 @@
       "top-subway-stairs": [],
       "bottom-subway-stairs": ["amethyst"],
       "endgame-computer-room": [],
+      "endgame-hallway-one": [],
+      "question-room-one": [],
+      "endgame-hallway-two": [],
+      "question-room-two": [],
+      "endgame-hallway-three": [],
+      "question-room-three": [],
+      "endgame-treasure-room": ["bill"],
+      "winners-room": ["mona"],
     },
     diggables: {
       "treasure-room": null,
@@ -410,6 +528,14 @@
       "top-subway-stairs": null,
       "bottom-subway-stairs": null,
       "endgame-computer-room": null,
+      "endgame-hallway-one": null,
+      "question-room-one": null,
+      "endgame-hallway-two": null,
+      "question-room-two": null,
+      "endgame-hallway-three": null,
+      "question-room-three": null,
+      "endgame-treasure-room": null,
+      "winners-room": null,
     },
     turn: 0,
     score: 0,
@@ -736,6 +862,30 @@
       portable: true,
       aliases: ["amethyst"],
       examination: "You see nothing special about the amethyst.",
+    },
+    {
+      id: "mona",
+      legacyId: 25,
+      name: "Mona Lisa",
+      glyph: "$",
+      weight: 1,
+      maximumCopies: 1,
+      points: 10,
+      portable: true,
+      aliases: ["mona"],
+      examination: "It is the Mona Lisa.",
+    },
+    {
+      id: "bill",
+      legacyId: 26,
+      name: "$100 bill",
+      glyph: "$",
+      weight: 0,
+      maximumCopies: 1,
+      points: 10,
+      portable: true,
+      aliases: ["bill"],
+      examination: "It is a genuine one-hundred-dollar bill.",
     },
     {
       id: "boulder",
@@ -2942,6 +3092,114 @@
       conditionalExits: [],
       scenery: ["computer"],
     },
+    {
+      id: "endgame-hallway-one",
+      legacyId: 96,
+      name: "Endgame N/S hallway",
+      description: "You are in a north/south hallway.",
+      region: "Endgame",
+      layout: { x: 80, y: 0 },
+      naturallyLit: false,
+      exits: {
+        north: "question-room-one",
+        south: "treasure-room",
+      },
+      conditionalExits: [],
+      scenery: [],
+    },
+    {
+      id: "question-room-one",
+      legacyId: 97,
+      name: "Question room 1",
+      description: "You have reached a question room. Answer correctly to continue.",
+      region: "Endgame",
+      layout: { x: 80, y: -1 },
+      naturallyLit: false,
+      exits: {},
+      conditionalExits: [],
+      scenery: [],
+    },
+    {
+      id: "endgame-hallway-two",
+      legacyId: 98,
+      name: "Endgame N/S hallway",
+      description: "You are in a north/south hallway.",
+      region: "Endgame",
+      layout: { x: 80, y: -2 },
+      naturallyLit: false,
+      exits: {
+        north: "question-room-two",
+        south: "question-room-one",
+      },
+      conditionalExits: [],
+      scenery: [],
+    },
+    {
+      id: "question-room-two",
+      legacyId: 99,
+      name: "Question room 2",
+      description: "You are in a second question room.",
+      region: "Endgame",
+      layout: { x: 80, y: -3 },
+      naturallyLit: false,
+      exits: {},
+      conditionalExits: [],
+      scenery: [],
+    },
+    {
+      id: "endgame-hallway-three",
+      legacyId: 100,
+      name: "Endgame N/S hallway",
+      description: "You are in another north/south hallway.",
+      region: "Endgame",
+      layout: { x: 80, y: -4 },
+      naturallyLit: false,
+      exits: {
+        north: "question-room-three",
+        south: "question-room-two",
+      },
+      conditionalExits: [],
+      scenery: [],
+    },
+    {
+      id: "question-room-three",
+      legacyId: 101,
+      name: "Question room 3",
+      description: "You are in a third question room.",
+      region: "Endgame",
+      layout: { x: 80, y: -5 },
+      naturallyLit: false,
+      exits: {},
+      conditionalExits: [],
+      scenery: [],
+    },
+    {
+      id: "endgame-treasure-room",
+      legacyId: 102,
+      name: "Endgame treasure room",
+      description: "A hallway leads south, and the winner's door leads north.",
+      region: "Endgame",
+      layout: { x: 80, y: -6 },
+      naturallyLit: false,
+      exits: {
+        north: "winners-room",
+        south: "question-room-three",
+      },
+      conditionalExits: [],
+      scenery: [],
+    },
+    {
+      id: "winners-room",
+      legacyId: 103,
+      name: "Winner's room",
+      description: "You are in the winner's room. A door leads back south.",
+      region: "Endgame",
+      layout: { x: 80, y: -7 },
+      naturallyLit: false,
+      exits: { south: "endgame-treasure-room" },
+      conditionalExits: [],
+      scenery: [],
+    },
   ];
 
   // src/data.ts
@@ -3043,6 +3301,14 @@
     "top-subway-stairs",
     "bottom-subway-stairs",
     "endgame-computer-room",
+    "endgame-hallway-one",
+    "question-room-one",
+    "endgame-hallway-two",
+    "question-room-two",
+    "endgame-hallway-three",
+    "question-room-three",
+    "endgame-treasure-room",
+    "winners-room",
   ]);
   var itemIds = /* @__PURE__ */ new Set([
     "shovel",
@@ -3071,6 +3337,8 @@
     "glycerine",
     "ruby",
     "amethyst",
+    "mona",
+    "bill",
     "boulder",
     "trees",
     "coconuts",
@@ -3123,6 +3391,7 @@
   var itemDefinitions = items_default.map((item, index) => parseItem(item, index));
   var symbolDefinitions = ui_symbols_default.map((symbol, index) => parseSymbol(symbol, index));
   var gameMessages = messages_default;
+  var questionDefinitions = questions_default.map((question, index) => parseQuestion(question, index));
   var unixCommandDefinitions = unix_default.map((command, index) =>
     parseModeCommand(command, `unix-commands[${String(index)}]`),
   );
@@ -3161,6 +3430,10 @@
     assertUnique(
       dosCommandDefinitions.map((command) => command.id),
       "DOS command",
+    );
+    assertUnique(
+      questionDefinitions.map((question) => question.id),
+      "endgame question",
     );
     assertUnique(
       roomDefinitions.map((room) => room.legacyId.toString()),
@@ -3406,6 +3679,25 @@
       handlerId: expectString(command["handlerId"], `${path}.handlerId`),
     };
   }
+  function parseQuestion(value, index) {
+    const path = `questions[${String(index)}]`;
+    const question = expectRecord(value, path);
+    const answers = expectArray(question["answers"], `${path}.answers`).map((answer, answerIndex) =>
+      expectString(answer, `${path}.answers[${String(answerIndex)}]`),
+    );
+    const choices = expectArray(question["choices"], `${path}.choices`).map((choice, choiceIndex) =>
+      expectString(choice, `${path}.choices[${String(choiceIndex)}]`),
+    );
+    if (answers.length === 0 || choices.length === 0 || !choices.some((choice) => answers.includes(choice))) {
+      throw new Error(`${path} must contain a valid correct choice.`);
+    }
+    return {
+      id: expectString(question["id"], `${path}.id`),
+      question: expectString(question["question"], `${path}.question`),
+      answers,
+      choices,
+    };
+  }
   function parseInitialState(value) {
     const state2 = expectRecord(value, "initial-state");
     return {
@@ -3441,6 +3733,8 @@
       blackLight: false,
       jarContents: [],
       endgame: false,
+      questionOrder: questionDefinitions.map((question) => question.id),
+      currentQuestionId: null,
     };
   }
   function parseInitialRoomItems(value, path) {
@@ -3622,6 +3916,20 @@
       }
     }
     roomObjects = withRoomObjects(roomObjects, eggRoom, [...roomObjects[eggRoom], "egg"]);
+    const questionOrder = questionDefinitions.map((question) => question.id);
+    for (let index = questionOrder.length - 1; index > 0; index -= 1) {
+      const shuffleValue = random();
+      if (!Number.isFinite(shuffleValue) || shuffleValue < 0 || shuffleValue >= 1) {
+        throw new Error("The random source must return a finite number from 0 (inclusive) to 1 (exclusive).");
+      }
+      const swapIndex = Math.floor(shuffleValue * (index + 1));
+      const current = questionOrder[index];
+      const swapped = questionOrder[swapIndex];
+      if (current !== void 0 && swapped !== void 0) {
+        questionOrder[index] = swapped;
+        questionOrder[swapIndex] = current;
+      }
+    }
     return {
       currentRoom: initialGameState.currentRoom,
       previousRoom: null,
@@ -3657,6 +3965,8 @@
       blackLight: initialGameState.blackLight,
       jarContents: [...initialGameState.jarContents],
       endgame: initialGameState.endgame,
+      questionOrder,
+      currentQuestionId: initialGameState.currentQuestionId,
       lifecycle: "playing",
     };
   }
@@ -3665,11 +3975,14 @@
     if (command.length === 0) {
       return result(state2);
     }
-    if (command === "restart" && state2.lifecycle === "dead") {
+    if (command === "restart" && state2.lifecycle !== "playing") {
       return result(createGameState(), [gameMessages.restart]);
     }
     if (state2.lifecycle === "dead") {
       return result(state2, [gameMessages.dead]);
+    }
+    if (state2.lifecycle === "won") {
+      return result(state2, [gameMessages.won]);
     }
     const nextState = {
       ...state2,
@@ -3704,7 +4017,9 @@
       return result(nextState, [describeInventory(nextState)]);
     }
     if (command === "score") {
-      return result(nextState, [`Your score is ${String(regularScore(nextState))} out of a possible 90 points.`]);
+      return state2.endgame
+        ? result(nextState, [`Your endgame score is ${String(endgameScore(nextState))} out of a possible 110 points.`])
+        : result(nextState, [`Your score is ${String(regularScore(nextState))} out of a possible 90 points.`]);
     }
     if (command === "dig") {
       return dig(nextState);
@@ -3894,6 +4209,35 @@
       }
       return completeGammaRlogin(state2);
     }
+    if (prompt.kind === "question") {
+      const match = /^answer (\d+)$/.exec(command);
+      const question = getQuestion(prompt.questionId);
+      const answerIndex = match === null ? -1 : Number(match[1]);
+      const chosen = question.choices[answerIndex];
+      if (chosen === void 0) {
+        return result(state2, [gameMessages.promptActionRequired]);
+      }
+      const accepted =
+        prompt.questionId === "ftp-password" && state2.ftpIdentity !== null ? [state2.ftpIdentity] : question.answers;
+      if (!accepted.includes(chosen.toLowerCase())) {
+        return result(state2, [gameMessages.incorrectAnswer]);
+      }
+      const direction = state2.lastMovement === "south" ? "south" : "north";
+      const destination = questionDestination(state2.currentRoom, direction);
+      const answered = enterRoom(
+        {
+          ...state2,
+          pendingPrompt: null,
+          currentQuestionId: null,
+        },
+        destination,
+        direction,
+      );
+      return {
+        ...answered,
+        messages: [gameMessages.correctAnswer, ...answered.messages],
+      };
+    }
     if (command.startsWith("digit ")) {
       const digit = command.slice("digit ".length);
       if (!/^\d$/.test(digit) || prompt.entered.length >= 3) {
@@ -4013,12 +4357,13 @@
       status: {
         mode:
           state2.mode === "unix" ? "Unix" : state2.mode === "ftp" ? "FTP" : state2.mode === "dos" ? "DOS" : "Dungeon",
-        score: state2.score,
-        maximumScore: 90,
+        score: state2.endgame ? endgameScore(state2) : regularScore(state2),
+        maximumScore: state2.endgame ? 110 : 90,
         turn: state2.turn,
         carriedWeight: totalCarriedWeight,
         capacity: state2.capacity,
         dead: state2.lifecycle === "dead",
+        won: state2.lifecycle === "won",
       },
       messages: [...viewMessages],
       prompt:
@@ -4033,15 +4378,19 @@
                     ? "Pokey UNIX login"
                     : state2.pendingPrompt.kind === "ftp-login"
                       ? "Gamma FTP login"
-                      : "Gamma remote login",
+                      : state2.pendingPrompt.kind === "question"
+                        ? "Endgame question"
+                        : "Gamma remote login",
               description:
                 state2.pendingPrompt.kind === "combination"
                   ? "Enter the three-digit combination using the buttons below."
-                  : state2.pendingPrompt.kind === "rlogin"
-                    ? "Choose the remote password."
-                    : state2.pendingPrompt.field === "username"
-                      ? "Choose a user name."
-                      : "Choose a password or identity.",
+                  : state2.pendingPrompt.kind === "question"
+                    ? getQuestion(state2.pendingPrompt.questionId).question
+                    : state2.pendingPrompt.kind === "rlogin"
+                      ? "Choose the remote password."
+                      : state2.pendingPrompt.field === "username"
+                        ? "Choose a user name."
+                        : "Choose a password or identity.",
               entered: state2.pendingPrompt.kind === "combination" ? state2.pendingPrompt.entered : "",
             },
     };
@@ -4121,9 +4470,6 @@
       }
       return result(state2, [gameMessages.meadowDoorLocked]);
     }
-    if (room.id === "meadow" && direction === "west") {
-      return result(state2, [gameMessages.scopeBoundary]);
-    }
     if (room.id === "weight-room" && direction === "down") {
       return enterRoom(state2, "maze-button-room", direction);
     }
@@ -4167,9 +4513,6 @@
         ],
       };
     }
-    if (room.id === "misty-room" && direction === "east") {
-      return result(state2, [gameMessages.scopeBoundary]);
-    }
     if (room.id === "north-end-cave-passage" && direction === "west") {
       return result(
         {
@@ -4184,6 +4527,11 @@
         return result(state2, [gameMessages.towelBlocksHole]);
       }
       return enterRoom(state2, "long-hallway-middle", direction);
+    }
+    if (room.id === "treasure-room" && direction === "north") {
+      return state2.endgame
+        ? enterRoom(state2, "endgame-hallway-one", direction)
+        : result(state2, [gameMessages.endgameLocked]);
     }
     if (room.id === "main-maple" && direction === "northwest") {
       if (!state2.inBus) {
@@ -4225,9 +4573,6 @@
       }
       return result({ ...state2, inBus: false }, [gameMessages.leftBus]);
     }
-    if (room.id === "museum-entrance" && direction === "north") {
-      return result(state2, [gameMessages.scopeBoundary]);
-    }
     if (room.id === "classroom" && direction === "east") {
       return result(state2, [gameMessages.classroomLocked]);
     }
@@ -4238,7 +4583,7 @@
   }
   function enterRoom(state2, roomId, direction) {
     const visitedRooms = state2.visitedRooms.includes(roomId) ? state2.visitedRooms : [...state2.visitedRooms, roomId];
-    const nextState = {
+    let nextState = {
       ...state2,
       currentRoom: roomId,
       previousRoom: state2.currentRoom,
@@ -4248,7 +4593,21 @@
         ...state2.roomSnapshots,
         [state2.currentRoom]: createLocationLines(state2),
       },
+      lifecycle: roomId === "winners-room" && endgameScore(state2) === 110 ? "won" : state2.lifecycle,
     };
+    if (isQuestionRoom(roomId)) {
+      const questionId = state2.questionOrder[0];
+      if (questionId === void 0) {
+        throw new Error("No endgame questions remain.");
+      }
+      nextState = {
+        ...nextState,
+        questionOrder: state2.questionOrder.slice(1),
+        currentQuestionId: questionId,
+        pendingPrompt: { kind: "question", questionId },
+      };
+      return result(nextState, [getRoom(roomId).name, getQuestion(questionId).question]);
+    }
     return result(nextState, [getRoom(roomId).name, describeRoom(nextState)]);
   }
   function createLocationLines(state2) {
@@ -5127,7 +5486,7 @@
       : result(state2, [gameMessages.nothingHere]);
   }
   function createActions(state2) {
-    if (state2.lifecycle === "dead") {
+    if (state2.lifecycle !== "playing") {
       return [utilityAction("Restart", "restart")];
     }
     if (state2.pendingPrompt !== null) {
@@ -5394,6 +5753,11 @@
         promptAction("Cancel", "cancel login"),
       ];
     }
+    if (prompt.kind === "question") {
+      return getQuestion(prompt.questionId).choices.map((choice, index) =>
+        promptAction(choice, `answer ${String(index)}`),
+      );
+    }
     const enteredLength = prompt.entered.length;
     const digitActions = Array.from({ length: 10 }, (_, digit) =>
       promptAction(
@@ -5500,7 +5864,17 @@
   }
   function conditionalAction(state2, direction) {
     if (state2.currentRoom === "treasure-room") {
-      return scopeBoundaryAction(state2, direction);
+      return state2.endgame
+        ? movementAction(state2, direction, "endgame-hallway-one")
+        : {
+            label: "North endgame door",
+            command: direction,
+            spokenAction: "You try the north endgame door.",
+            category: "movement",
+            targetScope: "movement",
+            targetId: null,
+            disabledReason: "Requires 90-point endgame access",
+          };
     }
     if (state2.currentRoom === "building-front") {
       return {
@@ -5542,9 +5916,6 @@
         targetId: null,
         disabledReason: null,
       };
-    }
-    if (state2.currentRoom === "museum-entrance" && direction === "north") {
-      return scopeBoundaryAction(state2, direction);
     }
     if (state2.currentRoom === "classroom" && direction === "east") {
       return {
@@ -5621,9 +5992,6 @@
         disabledReason: canEnter ? null : "Requires upgraded brass key",
       };
     }
-    if (state2.currentRoom === "meadow" && direction === "west") {
-      return scopeBoundaryAction(state2, direction);
-    }
     if (state2.currentRoom === "weight-room" && direction === "down") {
       return movementAction(state2, direction, "maze-button-room");
     }
@@ -5689,9 +6057,6 @@
         disabledReason: null,
       };
     }
-    if (state2.currentRoom === "misty-room" && direction === "east") {
-      return scopeBoundaryAction(state2, direction);
-    }
     if (state2.currentRoom === "north-end-cave-passage" && direction === "west") {
       return {
         label: "Locked west door",
@@ -5718,17 +6083,6 @@
       return movementAction(state2, direction, "long-hallway-middle");
     }
     return movementAction(state2, direction, state2.currentRoom);
-  }
-  function scopeBoundaryAction(state2, direction) {
-    return {
-      label: `${directionLabels[direction]} (beyond implemented rooms)`,
-      command: direction,
-      spokenAction: `You try to go ${direction}, toward the next implemented area.`,
-      category: "movement",
-      targetScope: "movement",
-      targetId: null,
-      disabledReason: isRoomIlluminated(state2) ? "Beyond the implemented rooms" : "Pitch darkness is deadly",
-    };
   }
   function roomObjectAction(label, command, targetId, disabledReason = null) {
     return objectAction(label, command, targetId, "room", disabledReason);
@@ -6147,6 +6501,9 @@ ${fogPreviewArtRows.join("\n")}`,
     }
     return state2.roomObjects["treasure-room"].reduce((total, itemId) => total + getItem(itemId).points, 0);
   }
+  function endgameScore(state2) {
+    return state2.roomObjects["endgame-treasure-room"].reduce((total, itemId) => total + getItem(itemId).points, 0);
+  }
   function removeOne(values, value) {
     const index = values.indexOf(value);
     return index < 0 ? [...values] : [...values.slice(0, index), ...values.slice(index + 1)];
@@ -6213,6 +6570,36 @@ ${fogPreviewArtRows.join("\n")}`,
       throw new Error(`Unknown room "${roomId}".`);
     }
     return room;
+  }
+  function isQuestionRoom(roomId) {
+    return roomId === "question-room-one" || roomId === "question-room-two" || roomId === "question-room-three";
+  }
+  function getQuestion(questionId) {
+    const question = questionDefinitions.find((candidate) => candidate.id === questionId);
+    if (question === void 0) {
+      throw new Error(`Unknown endgame question "${questionId}".`);
+    }
+    return question;
+  }
+  function questionDestination(roomId, direction) {
+    const destinations = {
+      "question-room-one": {
+        north: "endgame-hallway-two",
+        south: "endgame-hallway-one",
+      },
+      "question-room-two": {
+        north: "endgame-hallway-three",
+        south: "endgame-hallway-two",
+      },
+      "question-room-three": {
+        north: "endgame-treasure-room",
+        south: "endgame-hallway-three",
+      },
+    };
+    if (!isQuestionRoom(roomId)) {
+      throw new Error(`Room "${roomId}" is not a question room.`);
+    }
+    return destinations[roomId][direction];
   }
   function getItem(itemId) {
     const item = itemsById.get(itemId);
@@ -6361,8 +6748,8 @@ ${fogPreviewArtRows.join("\n")}`,
   // src/persistence.ts
   var gameKey = "dunnet.game.v1";
   var speechKey = "dunnet.speech.v1";
-  var saveVersion = 10;
-  var previousSaveVersion = 9;
+  var saveVersion = 11;
+  var previousSaveVersion = 10;
   var roomIds2 = new Set(roomDefinitions.map((room) => room.id));
   var itemIds2 = new Set(itemDefinitions.map((item) => item.id));
   var portableItemIds = new Set(itemDefinitions.filter((item) => item.portable).map((item) => item.id));
@@ -6380,6 +6767,7 @@ ${fogPreviewArtRows.join("\n")}`,
     "in",
     "out",
   ]);
+  var questionIds = new Set(questionDefinitions.map((question) => question.id));
   function saveGameState(storage2, state2) {
     storage2.setItem(
       gameKey,
@@ -6405,6 +6793,7 @@ ${fogPreviewArtRows.join("\n")}`,
       version === 6 ||
       version === 7 ||
       version === 8 ||
+      version === 9 ||
       version === previousSaveVersion
     ) {
       return migratePreviousGameState(envelope["state"], version, "saved game state");
@@ -6476,6 +6865,13 @@ ${fogPreviewArtRows.join("\n")}`,
       blackLight: expectBoolean2(record["blackLight"], `${path}.blackLight`),
       jarContents: parseItemArray2(record["jarContents"], `${path}.jarContents`),
       endgame: expectBoolean2(record["endgame"], `${path}.endgame`),
+      questionOrder: expectArray2(record["questionOrder"], `${path}.questionOrder`).map((questionId, index) =>
+        expectString2(questionId, `${path}.questionOrder[${String(index)}]`),
+      ),
+      currentQuestionId:
+        record["currentQuestionId"] === null
+          ? null
+          : expectString2(record["currentQuestionId"], `${path}.currentQuestionId`),
       lifecycle: expectLifecycle(record["lifecycle"], `${path}.lifecycle`),
     };
     validateGameState(state2, path);
@@ -6512,9 +6908,9 @@ ${fogPreviewArtRows.join("\n")}`,
       if (!portableItemIds.has(itemId)) {
         throw new Error(`${path}.inventory contains non-portable item "${itemId}".`);
       }
-      if (state2.jarContents.length > 0 && !state2.inventory.includes("jar")) {
-        throw new Error(`${path}.jarContents requires a carried jar.`);
-      }
+    }
+    if (state2.jarContents.length > 0 && !state2.inventory.includes("jar")) {
+      throw new Error(`${path}.jarContents requires a carried jar.`);
     }
     for (const items of Object.values(state2.diggables)) {
       for (const itemId of items ?? []) {
@@ -6545,6 +6941,15 @@ ${fogPreviewArtRows.join("\n")}`,
     }
     if (state2.pendingPrompt?.kind === "ftp-login" && state2.mode !== "ftp") {
       throw new Error(`${path}.pendingPrompt is invalid in the current mode.`);
+    }
+    if (state2.pendingPrompt?.kind === "question" && state2.currentQuestionId !== state2.pendingPrompt.questionId) {
+      throw new Error(`${path}.pendingPrompt does not match the current question.`);
+    }
+    if (
+      state2.questionOrder.some((questionId) => !questionIds.has(questionId)) ||
+      new Set(state2.questionOrder).size !== state2.questionOrder.length
+    ) {
+      throw new Error(`${path}.questionOrder is invalid.`);
     }
     const placements = [
       ...state2.inventory,
@@ -6641,6 +7046,8 @@ ${fogPreviewArtRows.join("\n")}`,
         blackLight: previousStateValue(previousState, "blackLight", initialGameState.blackLight),
         jarContents: previousStateValue(previousState, "jarContents", initialGameState.jarContents),
         endgame: previousStateValue(previousState, "endgame", initialGameState.endgame),
+        questionOrder: previousStateValue(previousState, "questionOrder", initialGameState.questionOrder),
+        currentQuestionId: previousStateValue(previousState, "currentQuestionId", initialGameState.currentQuestionId),
       },
       path,
     );
@@ -6756,6 +7163,12 @@ ${fogPreviewArtRows.join("\n")}`,
     if (prompt["kind"] === "rlogin") {
       return { kind: "rlogin" };
     }
+    if (prompt["kind"] === "question") {
+      return {
+        kind: "question",
+        questionId: expectString2(prompt["questionId"], `${path}.questionId`),
+      };
+    }
     if (prompt["kind"] === "unix-login" || prompt["kind"] === "ftp-login") {
       const field = prompt["field"];
       if (field !== "username" && field !== "password") {
@@ -6800,8 +7213,8 @@ ${fogPreviewArtRows.join("\n")}`,
     return value;
   }
   function expectLifecycle(value, path) {
-    if (value !== "playing" && value !== "dead") {
-      throw new Error(`${path} must be "playing" or "dead".`);
+    if (value !== "playing" && value !== "dead" && value !== "won") {
+      throw new Error(`${path} must be "playing", "dead", or "won".`);
     }
     return value;
   }
@@ -7019,7 +7432,11 @@ ${fogPreviewArtRows.join("\n")}`,
     (itemButton ?? enabledButtons[0])?.focus();
   }
   function render(view) {
-    statusRoom.textContent = view.status.dead ? `${view.currentRoom.name} (dead)` : view.currentRoom.name;
+    statusRoom.textContent = view.status.won
+      ? `${view.currentRoom.name} (winner)`
+      : view.status.dead
+        ? `${view.currentRoom.name} (dead)`
+        : view.currentRoom.name;
     statusMode.textContent = view.status.mode;
     statusTurn.textContent = String(view.status.turn).padStart(3, "0");
     statusScore.textContent = `${String(view.status.score)} / ${String(view.status.maximumScore)}`;

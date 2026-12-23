@@ -3,6 +3,7 @@ import {
   initialGameState,
   itemsByAlias,
   itemsById,
+  questionDefinitions,
   roomDefinitions,
   roomsById,
   symbolDefinitions,
@@ -147,6 +148,20 @@ export function createGameState(random: () => number = () => 0.501): GameState {
     }
   }
   roomObjects = withRoomObjects(roomObjects, eggRoom, [...roomObjects[eggRoom], "egg"]);
+  const questionOrder = questionDefinitions.map((question) => question.id);
+  for (let index = questionOrder.length - 1; index > 0; index -= 1) {
+    const shuffleValue = random();
+    if (!Number.isFinite(shuffleValue) || shuffleValue < 0 || shuffleValue >= 1) {
+      throw new Error("The random source must return a finite number from 0 (inclusive) to 1 (exclusive).");
+    }
+    const swapIndex = Math.floor(shuffleValue * (index + 1));
+    const current = questionOrder[index];
+    const swapped = questionOrder[swapIndex];
+    if (current !== undefined && swapped !== undefined) {
+      questionOrder[index] = swapped;
+      questionOrder[swapIndex] = current;
+    }
+  }
   return {
     currentRoom: initialGameState.currentRoom,
     previousRoom: null,
@@ -182,6 +197,8 @@ export function createGameState(random: () => number = () => 0.501): GameState {
     blackLight: initialGameState.blackLight,
     jarContents: [...initialGameState.jarContents],
     endgame: initialGameState.endgame,
+    questionOrder,
+    currentQuestionId: initialGameState.currentQuestionId,
     lifecycle: "playing",
   };
 }
@@ -192,12 +209,15 @@ export function dispatchCommand(state: GameState, input: string): CommandResult 
     return result(state);
   }
 
-  if (command === "restart" && state.lifecycle === "dead") {
+  if (command === "restart" && state.lifecycle !== "playing") {
     return result(createGameState(), [gameMessages.restart]);
   }
 
   if (state.lifecycle === "dead") {
     return result(state, [gameMessages.dead]);
+  }
+  if (state.lifecycle === "won") {
+    return result(state, [gameMessages.won]);
   }
 
   const nextState: GameState = {
@@ -235,7 +255,9 @@ export function dispatchCommand(state: GameState, input: string): CommandResult 
     return result(nextState, [describeInventory(nextState)]);
   }
   if (command === "score") {
-    return result(nextState, [`Your score is ${String(regularScore(nextState))} out of a possible 90 points.`]);
+    return state.endgame
+      ? result(nextState, [`Your endgame score is ${String(endgameScore(nextState))} out of a possible 110 points.`])
+      : result(nextState, [`Your score is ${String(regularScore(nextState))} out of a possible 90 points.`]);
   }
   if (command === "dig") {
     return dig(nextState);
@@ -429,6 +451,35 @@ function handlePrompt(state: GameState, command: string): CommandResult {
     }
     return completeGammaRlogin(state);
   }
+  if (prompt.kind === "question") {
+    const match = /^answer (\d+)$/.exec(command);
+    const question = getQuestion(prompt.questionId);
+    const answerIndex = match === null ? -1 : Number(match[1]);
+    const chosen = question.choices[answerIndex];
+    if (chosen === undefined) {
+      return result(state, [gameMessages.promptActionRequired]);
+    }
+    const accepted =
+      prompt.questionId === "ftp-password" && state.ftpIdentity !== null ? [state.ftpIdentity] : question.answers;
+    if (!accepted.includes(chosen.toLowerCase())) {
+      return result(state, [gameMessages.incorrectAnswer]);
+    }
+    const direction: Direction = state.lastMovement === "south" ? "south" : "north";
+    const destination = questionDestination(state.currentRoom, direction);
+    const answered = enterRoom(
+      {
+        ...state,
+        pendingPrompt: null,
+        currentQuestionId: null,
+      },
+      destination,
+      direction,
+    );
+    return {
+      ...answered,
+      messages: [gameMessages.correctAnswer, ...answered.messages],
+    };
+  }
   if (command.startsWith("digit ")) {
     const digit = command.slice("digit ".length);
     if (!/^\d$/.test(digit) || prompt.entered.length >= 3) {
@@ -558,12 +609,13 @@ export function createGameView(stateOrResult: GameState | CommandResult, message
     actions,
     status: {
       mode: state.mode === "unix" ? "Unix" : state.mode === "ftp" ? "FTP" : state.mode === "dos" ? "DOS" : "Dungeon",
-      score: state.score,
-      maximumScore: 90,
+      score: state.endgame ? endgameScore(state) : regularScore(state),
+      maximumScore: state.endgame ? 110 : 90,
       turn: state.turn,
       carriedWeight: totalCarriedWeight,
       capacity: state.capacity,
       dead: state.lifecycle === "dead",
+      won: state.lifecycle === "won",
     },
     messages: [...viewMessages],
     prompt:
@@ -578,15 +630,19 @@ export function createGameView(stateOrResult: GameState | CommandResult, message
                   ? "Pokey UNIX login"
                   : state.pendingPrompt.kind === "ftp-login"
                     ? "Gamma FTP login"
-                    : "Gamma remote login",
+                    : state.pendingPrompt.kind === "question"
+                      ? "Endgame question"
+                      : "Gamma remote login",
             description:
               state.pendingPrompt.kind === "combination"
                 ? "Enter the three-digit combination using the buttons below."
-                : state.pendingPrompt.kind === "rlogin"
-                  ? "Choose the remote password."
-                  : state.pendingPrompt.field === "username"
-                    ? "Choose a user name."
-                    : "Choose a password or identity.",
+                : state.pendingPrompt.kind === "question"
+                  ? getQuestion(state.pendingPrompt.questionId).question
+                  : state.pendingPrompt.kind === "rlogin"
+                    ? "Choose the remote password."
+                    : state.pendingPrompt.field === "username"
+                      ? "Choose a user name."
+                      : "Choose a password or identity.",
             entered: state.pendingPrompt.kind === "combination" ? state.pendingPrompt.entered : "",
           },
   };
@@ -669,9 +725,6 @@ function move(state: GameState, direction: Direction): CommandResult {
     }
     return result(state, [gameMessages.meadowDoorLocked]);
   }
-  if (room.id === "meadow" && direction === "west") {
-    return result(state, [gameMessages.scopeBoundary]);
-  }
   if (room.id === "weight-room" && direction === "down") {
     return enterRoom(state, "maze-button-room", direction);
   }
@@ -715,9 +768,6 @@ function move(state: GameState, direction: Direction): CommandResult {
       ],
     };
   }
-  if (room.id === "misty-room" && direction === "east") {
-    return result(state, [gameMessages.scopeBoundary]);
-  }
   if (room.id === "north-end-cave-passage" && direction === "west") {
     return result(
       {
@@ -732,6 +782,11 @@ function move(state: GameState, direction: Direction): CommandResult {
       return result(state, [gameMessages.towelBlocksHole]);
     }
     return enterRoom(state, "long-hallway-middle", direction);
+  }
+  if (room.id === "treasure-room" && direction === "north") {
+    return state.endgame
+      ? enterRoom(state, "endgame-hallway-one", direction)
+      : result(state, [gameMessages.endgameLocked]);
   }
   if (room.id === "main-maple" && direction === "northwest") {
     if (!state.inBus) {
@@ -773,9 +828,6 @@ function move(state: GameState, direction: Direction): CommandResult {
     }
     return result({ ...state, inBus: false }, [gameMessages.leftBus]);
   }
-  if (room.id === "museum-entrance" && direction === "north") {
-    return result(state, [gameMessages.scopeBoundary]);
-  }
   if (room.id === "classroom" && direction === "east") {
     return result(state, [gameMessages.classroomLocked]);
   }
@@ -788,7 +840,7 @@ function move(state: GameState, direction: Direction): CommandResult {
 
 function enterRoom(state: GameState, roomId: RoomId, direction: Direction): CommandResult {
   const visitedRooms = state.visitedRooms.includes(roomId) ? state.visitedRooms : [...state.visitedRooms, roomId];
-  const nextState: GameState = {
+  let nextState: GameState = {
     ...state,
     currentRoom: roomId,
     previousRoom: state.currentRoom,
@@ -798,7 +850,21 @@ function enterRoom(state: GameState, roomId: RoomId, direction: Direction): Comm
       ...state.roomSnapshots,
       [state.currentRoom]: createLocationLines(state),
     },
+    lifecycle: roomId === "winners-room" && endgameScore(state) === 110 ? "won" : state.lifecycle,
   };
+  if (isQuestionRoom(roomId)) {
+    const questionId = state.questionOrder[0];
+    if (questionId === undefined) {
+      throw new Error("No endgame questions remain.");
+    }
+    nextState = {
+      ...nextState,
+      questionOrder: state.questionOrder.slice(1),
+      currentQuestionId: questionId,
+      pendingPrompt: { kind: "question", questionId },
+    };
+    return result(nextState, [getRoom(roomId).name, getQuestion(questionId).question]);
+  }
   return result(nextState, [getRoom(roomId).name, describeRoom(nextState)]);
 }
 
@@ -1706,7 +1772,7 @@ function examine(state: GameState, target: string): CommandResult {
 }
 
 function createActions(state: GameState): readonly ViewAction[] {
-  if (state.lifecycle === "dead") {
+  if (state.lifecycle !== "playing") {
     return [utilityAction("Restart", "restart")];
   }
   if (state.pendingPrompt !== null) {
@@ -1963,6 +2029,11 @@ function createPromptActions(state: GameState): readonly ViewAction[] {
       promptAction("Cancel", "cancel login"),
     ];
   }
+  if (prompt.kind === "question") {
+    return getQuestion(prompt.questionId).choices.map((choice, index) =>
+      promptAction(choice, `answer ${String(index)}`),
+    );
+  }
   const enteredLength = prompt.entered.length;
   const digitActions = Array.from({ length: 10 }, (_, digit) =>
     promptAction(
@@ -2070,7 +2141,17 @@ function movementAction(state: GameState, direction: Direction, destination: Roo
 
 function conditionalAction(state: GameState, direction: Direction): ViewAction {
   if (state.currentRoom === "treasure-room") {
-    return scopeBoundaryAction(state, direction);
+    return state.endgame
+      ? movementAction(state, direction, "endgame-hallway-one")
+      : {
+          label: "North endgame door",
+          command: direction,
+          spokenAction: "You try the north endgame door.",
+          category: "movement",
+          targetScope: "movement",
+          targetId: null,
+          disabledReason: "Requires 90-point endgame access",
+        };
   }
   if (state.currentRoom === "building-front") {
     return {
@@ -2112,9 +2193,6 @@ function conditionalAction(state: GameState, direction: Direction): ViewAction {
       targetId: null,
       disabledReason: null,
     };
-  }
-  if (state.currentRoom === "museum-entrance" && direction === "north") {
-    return scopeBoundaryAction(state, direction);
   }
   if (state.currentRoom === "classroom" && direction === "east") {
     return {
@@ -2192,9 +2270,6 @@ function conditionalAction(state: GameState, direction: Direction): ViewAction {
       disabledReason: canEnter ? null : "Requires upgraded brass key",
     };
   }
-  if (state.currentRoom === "meadow" && direction === "west") {
-    return scopeBoundaryAction(state, direction);
-  }
   if (state.currentRoom === "weight-room" && direction === "down") {
     return movementAction(state, direction, "maze-button-room");
   }
@@ -2260,9 +2335,6 @@ function conditionalAction(state: GameState, direction: Direction): ViewAction {
       disabledReason: null,
     };
   }
-  if (state.currentRoom === "misty-room" && direction === "east") {
-    return scopeBoundaryAction(state, direction);
-  }
   if (state.currentRoom === "north-end-cave-passage" && direction === "west") {
     return {
       label: "Locked west door",
@@ -2290,18 +2362,6 @@ function conditionalAction(state: GameState, direction: Direction): ViewAction {
   }
 
   return movementAction(state, direction, state.currentRoom);
-}
-
-function scopeBoundaryAction(state: GameState, direction: Direction): ViewAction {
-  return {
-    label: `${directionLabels[direction]} (beyond implemented rooms)`,
-    command: direction,
-    spokenAction: `You try to go ${direction}, toward the next implemented area.`,
-    category: "movement",
-    targetScope: "movement",
-    targetId: null,
-    disabledReason: isRoomIlluminated(state) ? "Beyond the implemented rooms" : "Pitch darkness is deadly",
-  };
 }
 
 function roomObjectAction(
@@ -2795,6 +2855,10 @@ function regularScore(state: GameState): number {
   return state.roomObjects["treasure-room"].reduce((total, itemId) => total + getItem(itemId).points, 0);
 }
 
+function endgameScore(state: GameState): number {
+  return state.roomObjects["endgame-treasure-room"].reduce((total, itemId) => total + getItem(itemId).points, 0);
+}
+
 function removeOne<T>(values: readonly T[], value: T): readonly T[] {
   const index = values.indexOf(value);
   return index < 0 ? [...values] : [...values.slice(0, index), ...values.slice(index + 1)];
@@ -2868,6 +2932,41 @@ function getRoom(roomId: RoomId) {
     throw new Error(`Unknown room "${roomId}".`);
   }
   return room;
+}
+
+function isQuestionRoom(roomId: RoomId): roomId is "question-room-one" | "question-room-two" | "question-room-three" {
+  return roomId === "question-room-one" || roomId === "question-room-two" || roomId === "question-room-three";
+}
+
+function getQuestion(questionId: string) {
+  const question = questionDefinitions.find((candidate) => candidate.id === questionId);
+  if (question === undefined) {
+    throw new Error(`Unknown endgame question "${questionId}".`);
+  }
+  return question;
+}
+
+function questionDestination(roomId: RoomId, direction: "north" | "south"): RoomId {
+  const destinations: Readonly<
+    Record<"question-room-one" | "question-room-two" | "question-room-three", Record<"north" | "south", RoomId>>
+  > = {
+    "question-room-one": {
+      north: "endgame-hallway-two",
+      south: "endgame-hallway-one",
+    },
+    "question-room-two": {
+      north: "endgame-hallway-three",
+      south: "endgame-hallway-two",
+    },
+    "question-room-three": {
+      north: "endgame-treasure-room",
+      south: "endgame-hallway-three",
+    },
+  };
+  if (!isQuestionRoom(roomId)) {
+    throw new Error(`Room "${roomId}" is not a question room.`);
+  }
+  return destinations[roomId][direction];
 }
 
 function getItem(itemId: ItemId) {

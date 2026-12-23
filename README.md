@@ -69,6 +69,9 @@ coins, bus licensing/boarding/driving, visible moving bus state, museum gate, an
 Rooms 84 through 95 implement the museum, jar contents and acid explosion, black-light bone clue, subway train,
 disposal scoring, classroom lock, and the 90-point Unix endgame gateway.
 
+Rooms 96 through 103 finish the randomized question halls, direction-aware answers, endgame treasure transport, bill and
+Mona Lisa scoring, and the 110-point winner state. All questions are answered through structured choice buttons.
+
 The current-location drawing is interactive: road glyphs dispatch the same movement commands as the action buttons, and
 clicking a room item opens an accessible action menu populated from the current `GameView.actions` list. Carried items
 in the inventory open the same action menu, while the Available Actions panel keeps only utilities that are not already
@@ -85,8 +88,7 @@ Use this prompt for a review pass before starting the next content slice:
 ```text
 Audit, refactor, and bug-fix the current Dunnet implementation without adding
 new gameplay content. Treat ref/dunnet.el and AGENTS.md as the frozen behavior
-and design references. The current implemented scope ends with rooms 1–95 and 104
-and Steps 0–10; do not extract remaining endgame rooms and question flow.
+and design references. The complete browser scope now covers all rooms and Steps 0–11.
 or simulated systems.
 
 Preserve the approved UX: button-only actions, compact header, detailed

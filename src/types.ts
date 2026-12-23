@@ -108,7 +108,15 @@ export type RoomId =
   | "north-end-tunnel"
   | "top-subway-stairs"
   | "bottom-subway-stairs"
-  | "endgame-computer-room";
+  | "endgame-computer-room"
+  | "endgame-hallway-one"
+  | "question-room-one"
+  | "endgame-hallway-two"
+  | "question-room-two"
+  | "endgame-hallway-three"
+  | "question-room-three"
+  | "endgame-treasure-room"
+  | "winners-room";
 export type ItemId =
   | "shovel"
   | "lamp"
@@ -136,6 +144,8 @@ export type ItemId =
   | "glycerine"
   | "ruby"
   | "amethyst"
+  | "mona"
+  | "bill"
   | "boulder"
   | "trees"
   | "coconuts"
@@ -194,6 +204,10 @@ export type PendingPrompt =
     }
   | {
       readonly kind: "rlogin";
+    }
+  | {
+      readonly kind: "question";
+      readonly questionId: string;
     };
 
 export interface CommandEffect {
@@ -235,7 +249,9 @@ export interface GameState {
   readonly blackLight: boolean;
   readonly jarContents: readonly ItemId[];
   readonly endgame: boolean;
-  readonly lifecycle: "playing" | "dead";
+  readonly questionOrder: readonly string[];
+  readonly currentQuestionId: string | null;
+  readonly lifecycle: "playing" | "dead" | "won";
 }
 
 export interface CommandResult {
@@ -330,11 +346,12 @@ export interface GameView {
   readonly status: {
     readonly mode: "Dungeon" | "Unix" | "FTP" | "DOS";
     readonly score: number;
-    readonly maximumScore: 90;
+    readonly maximumScore: 90 | 110;
     readonly turn: number;
     readonly carriedWeight: number;
     readonly capacity: number;
     readonly dead: boolean;
+    readonly won: boolean;
   };
   readonly messages: readonly string[];
   readonly prompt: {

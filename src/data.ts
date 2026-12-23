@@ -1,4 +1,5 @@
 import messages from "./data/content/messages.json" with { type: "json" };
+import questions from "./data/content/questions.json" with { type: "json" };
 import ftpCommands from "./data/commands/ftp.json" with { type: "json" };
 import dosCommands from "./data/commands/dos.json" with { type: "json" };
 import unixCommands from "./data/commands/unix.json" with { type: "json" };
@@ -48,6 +49,13 @@ export interface ModeCommandDefinition {
   readonly label: string;
   readonly aliases: readonly string[];
   readonly handlerId: string;
+}
+
+export interface QuestionDefinition {
+  readonly id: string;
+  readonly question: string;
+  readonly answers: readonly string[];
+  readonly choices: readonly string[];
 }
 
 const roomIds = new Set<string>([
@@ -148,6 +156,14 @@ const roomIds = new Set<string>([
   "top-subway-stairs",
   "bottom-subway-stairs",
   "endgame-computer-room",
+  "endgame-hallway-one",
+  "question-room-one",
+  "endgame-hallway-two",
+  "question-room-two",
+  "endgame-hallway-three",
+  "question-room-three",
+  "endgame-treasure-room",
+  "winners-room",
 ]);
 const itemIds = new Set<string>([
   "shovel",
@@ -176,6 +192,8 @@ const itemIds = new Set<string>([
   "glycerine",
   "ruby",
   "amethyst",
+  "mona",
+  "bill",
   "boulder",
   "trees",
   "coconuts",
@@ -229,6 +247,7 @@ export const roomDefinitions = rooms.map((room, index) => parseRoom(room, index)
 export const itemDefinitions = items.map((item, index) => parseItem(item, index));
 export const symbolDefinitions = symbols.map((symbol, index) => parseSymbol(symbol, index));
 export const gameMessages = messages;
+export const questionDefinitions = questions.map((question, index) => parseQuestion(question, index));
 export const unixCommandDefinitions: readonly ModeCommandDefinition[] = unixCommands.map((command, index) =>
   parseModeCommand(command, `unix-commands[${String(index)}]`),
 );
@@ -269,6 +288,8 @@ export const initialGameState: {
   readonly blackLight: boolean;
   readonly jarContents: readonly ItemId[];
   readonly endgame: boolean;
+  readonly questionOrder: readonly string[];
+  readonly currentQuestionId: null;
 } = parseInitialState(initialState);
 
 validateResources();
@@ -303,6 +324,10 @@ function validateResources(): void {
   assertUnique(
     dosCommandDefinitions.map((command) => command.id),
     "DOS command",
+  );
+  assertUnique(
+    questionDefinitions.map((question) => question.id),
+    "endgame question",
   );
   assertUnique(
     roomDefinitions.map((room) => room.legacyId.toString()),
@@ -566,6 +591,26 @@ function parseModeCommand(value: unknown, path: string): ModeCommandDefinition {
   };
 }
 
+function parseQuestion(value: unknown, index: number): QuestionDefinition {
+  const path = `questions[${String(index)}]`;
+  const question = expectRecord(value, path);
+  const answers = expectArray(question["answers"], `${path}.answers`).map((answer, answerIndex) =>
+    expectString(answer, `${path}.answers[${String(answerIndex)}]`),
+  );
+  const choices = expectArray(question["choices"], `${path}.choices`).map((choice, choiceIndex) =>
+    expectString(choice, `${path}.choices[${String(choiceIndex)}]`),
+  );
+  if (answers.length === 0 || choices.length === 0 || !choices.some((choice) => answers.includes(choice))) {
+    throw new Error(`${path} must contain a valid correct choice.`);
+  }
+  return {
+    id: expectString(question["id"], `${path}.id`),
+    question: expectString(question["question"], `${path}.question`),
+    answers,
+    choices,
+  };
+}
+
 function parseInitialState(value: unknown) {
   const state = expectRecord(value, "initial-state");
 
@@ -602,6 +647,8 @@ function parseInitialState(value: unknown) {
     blackLight: false,
     jarContents: [],
     endgame: false,
+    questionOrder: questionDefinitions.map((question) => question.id),
+    currentQuestionId: null,
   };
 }
 

@@ -1783,5 +1783,113 @@
     },
     "conditionalExits": [],
     "scenery": ["computer"]
+  },
+  {
+    "id": "endgame-hallway-one",
+    "legacyId": 96,
+    "name": "Endgame N/S hallway",
+    "description": "You are in a north/south hallway.",
+    "region": "Endgame",
+    "layout": { "x": 80, "y": 0 },
+    "naturallyLit": false,
+    "exits": {
+      "north": "question-room-one",
+      "south": "treasure-room"
+    },
+    "conditionalExits": [],
+    "scenery": []
+  },
+  {
+    "id": "question-room-one",
+    "legacyId": 97,
+    "name": "Question room 1",
+    "description": "You have reached a question room. Answer correctly to continue.",
+    "region": "Endgame",
+    "layout": { "x": 80, "y": -1 },
+    "naturallyLit": false,
+    "exits": {},
+    "conditionalExits": [],
+    "scenery": []
+  },
+  {
+    "id": "endgame-hallway-two",
+    "legacyId": 98,
+    "name": "Endgame N/S hallway",
+    "description": "You are in a north/south hallway.",
+    "region": "Endgame",
+    "layout": { "x": 80, "y": -2 },
+    "naturallyLit": false,
+    "exits": {
+      "north": "question-room-two",
+      "south": "question-room-one"
+    },
+    "conditionalExits": [],
+    "scenery": []
+  },
+  {
+    "id": "question-room-two",
+    "legacyId": 99,
+    "name": "Question room 2",
+    "description": "You are in a second question room.",
+    "region": "Endgame",
+    "layout": { "x": 80, "y": -3 },
+    "naturallyLit": false,
+    "exits": {},
+    "conditionalExits": [],
+    "scenery": []
+  },
+  {
+    "id": "endgame-hallway-three",
+    "legacyId": 100,
+    "name": "Endgame N/S hallway",
+    "description": "You are in another north/south hallway.",
+    "region": "Endgame",
+    "layout": { "x": 80, "y": -4 },
+    "naturallyLit": false,
+    "exits": {
+      "north": "question-room-three",
+      "south": "question-room-two"
+    },
+    "conditionalExits": [],
+    "scenery": []
+  },
+  {
+    "id": "question-room-three",
+    "legacyId": 101,
+    "name": "Question room 3",
+    "description": "You are in a third question room.",
+    "region": "Endgame",
+    "layout": { "x": 80, "y": -5 },
+    "naturallyLit": false,
+    "exits": {},
+    "conditionalExits": [],
+    "scenery": []
+  },
+  {
+    "id": "endgame-treasure-room",
+    "legacyId": 102,
+    "name": "Endgame treasure room",
+    "description": "A hallway leads south, and the winner's door leads north.",
+    "region": "Endgame",
+    "layout": { "x": 80, "y": -6 },
+    "naturallyLit": false,
+    "exits": {
+      "north": "winners-room",
+      "south": "question-room-three"
+    },
+    "conditionalExits": [],
+    "scenery": []
+  },
+  {
+    "id": "winners-room",
+    "legacyId": 103,
+    "name": "Winner's room",
+    "description": "You are in the winner's room. A door leads back south.",
+    "region": "Endgame",
+    "layout": { "x": 80, "y": -7 },
+    "naturallyLit": false,
+    "exits": { "south": "endgame-treasure-room" },
+    "conditionalExits": [],
+    "scenery": []
   }
 ]

@@ -160,6 +160,10 @@
   "classroomLocked": "The classroom door is locked.",
   "notEnoughPoints": "You have not achieved enough points to connect to endgame.",
   "endgameWelcome": "Welcome to the endgame. You are a truly noble adventurer.",
+  "endgameLocked": "You need ninety regular points and an endgame login to open this door.",
+  "correctAnswer": "Correct.",
+  "incorrectAnswer": "That answer is incorrect.",
+  "won": "You have reached the winner's room. Choose Restart to begin again.",
   "help": [
     "Choose an action below to move, inspect the room, manage your inventory, dig, check your score, or ask for help.",
     "The action list changes to reflect the current room and your inventory."

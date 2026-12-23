@@ -1,0 +1,104 @@
+[
+  {
+    "id": "pokey-password",
+    "question": "What is your password on the machine called pokey?",
+    "answers": ["robert"],
+    "choices": ["robert", "worms", "foo", "moby"]
+  },
+  {
+    "id": "ftp-password",
+    "question": "What password did you use during anonymous FTP to Gamma?",
+    "answers": ["foo"],
+    "choices": ["foo", "robert", "guest", "reader"]
+  },
+  {
+    "id": "treasure-places",
+    "question": "Excluding the endgame, how many places are there where you can put treasures for points?",
+    "answers": ["4", "four"],
+    "choices": ["4", "2", "5", "7"]
+  },
+  {
+    "id": "endgame-login",
+    "question": "What is your login name on the endgame machine?",
+    "answers": ["toukmond"],
+    "choices": ["toukmond", "anonymous", "guest", "robert"]
+  },
+  {
+    "id": "shovel-price",
+    "question": "What is the nearest whole dollar to the price of the shovel?",
+    "answers": ["20", "twenty"],
+    "choices": ["20", "19", "25", "10"]
+  },
+  {
+    "id": "bus-company",
+    "question": "What is the name of the bus company serving the town?",
+    "answers": ["mobytours"],
+    "choices": ["mobytours", "grayline", "ramada", "continental"]
+  },
+  {
+    "id": "mailroom-name",
+    "question": "Name either of the two last names in the mailroom, other than your own.",
+    "answers": ["collier", "stock"],
+    "choices": ["collier", "stock", "schnell", "stallman"]
+  },
+  {
+    "id": "towel-character",
+    "question": "What cartoon character is on the towel?",
+    "answers": ["snoopy"],
+    "choices": ["snoopy", "garfield", "mickey", "charlie"]
+  },
+  {
+    "id": "emacs-author",
+    "question": "What is the last name of the author of Emacs?",
+    "answers": ["stallman"],
+    "choices": ["stallman", "torvalds", "ritchie", "knuth"]
+  },
+  {
+    "id": "cpu-memory",
+    "question": "How many megabytes of memory are on the CPU board for the VAX?",
+    "answers": ["2", "two"],
+    "choices": ["2", "1", "4", "8"]
+  },
+  {
+    "id": "state-street",
+    "question": "Which street in town is named after a U.S. state?",
+    "answers": ["vermont"],
+    "choices": ["vermont", "maple", "main", "sycamore"]
+  },
+  {
+    "id": "weight-pounds",
+    "question": "How many pounds did the weight weigh?",
+    "answers": ["10", "ten"],
+    "choices": ["10", "5", "15", "20"]
+  },
+  {
+    "id": "subway-street",
+    "question": "Name the street which runs right over the subway stop.",
+    "answers": ["fourth", "4", "4th"],
+    "choices": ["fourth", "first", "third", "fifth"]
+  },
+  {
+    "id": "town-corners",
+    "question": "How many corners are there in town, excluding the post office corner?",
+    "answers": ["24", "twentyfour", "twenty-four"],
+    "choices": ["24", "20", "28", "32"]
+  },
+  {
+    "id": "bear-type",
+    "question": "What type of bear was hiding your key?",
+    "answers": ["grizzly"],
+    "choices": ["grizzly", "black", "polar", "brown"]
+  },
+  {
+    "id": "dug-object",
+    "question": "Name either of the two objects you found by digging.",
+    "answers": ["cpu", "card", "vax", "board", "platinum"],
+    "choices": ["cpu", "axe", "diamond", "floppy"]
+  },
+  {
+    "id": "network-protocol",
+    "question": "What network protocol is used between Pokey and Gamma?",
+    "answers": ["tcp/ip", "ip", "tcp"],
+    "choices": ["tcp/ip", "udp", "ftp", "http"]
+  }
+]

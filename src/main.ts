@@ -242,7 +242,11 @@ function dispatch(command: string, spokenAction: string): void {
 }
 
 function render(view: GameView): void {
-  statusRoom.textContent = view.status.dead ? `${view.currentRoom.name} (dead)` : view.currentRoom.name;
+  statusRoom.textContent = view.status.won
+    ? `${view.currentRoom.name} (winner)`
+    : view.status.dead
+      ? `${view.currentRoom.name} (dead)`
+      : view.currentRoom.name;
   statusMode.textContent = view.status.mode;
   statusTurn.textContent = String(view.status.turn).padStart(3, "0");
   statusScore.textContent = `${String(view.status.score)} / ${String(view.status.maximumScore)}`;

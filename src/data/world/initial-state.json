@@ -98,7 +98,15 @@
     "north-end-tunnel": [],
     "top-subway-stairs": [],
     "bottom-subway-stairs": ["amethyst"],
-    "endgame-computer-room": []
+    "endgame-computer-room": [],
+    "endgame-hallway-one": [],
+    "question-room-one": [],
+    "endgame-hallway-two": [],
+    "question-room-two": [],
+    "endgame-hallway-three": [],
+    "question-room-three": [],
+    "endgame-treasure-room": ["bill"],
+    "winners-room": ["mona"]
   },
   "diggables": {
     "treasure-room": null,
@@ -197,7 +205,15 @@
     "north-end-tunnel": null,
     "top-subway-stairs": null,
     "bottom-subway-stairs": null,
-    "endgame-computer-room": null
+    "endgame-computer-room": null,
+    "endgame-hallway-one": null,
+    "question-room-one": null,
+    "endgame-hallway-two": null,
+    "question-room-two": null,
+    "endgame-hallway-three": null,
+    "question-room-three": null,
+    "endgame-treasure-room": null,
+    "winners-room": null
   },
   "turn": 0,
   "score": 0,

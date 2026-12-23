@@ -312,6 +312,30 @@
     "examination": "You see nothing special about the amethyst."
   },
   {
+    "id": "mona",
+    "legacyId": 25,
+    "name": "Mona Lisa",
+    "glyph": "$",
+    "weight": 1,
+    "maximumCopies": 1,
+    "points": 10,
+    "portable": true,
+    "aliases": ["mona"],
+    "examination": "It is the Mona Lisa."
+  },
+  {
+    "id": "bill",
+    "legacyId": 26,
+    "name": "$100 bill",
+    "glyph": "$",
+    "weight": 0,
+    "maximumCopies": 1,
+    "points": 10,
+    "portable": true,
+    "aliases": ["bill"],
+    "examination": "It is a genuine one-hundred-dollar bill."
+  },
+  {
     "id": "boulder",
     "legacyId": -1,
     "name": "Boulder",
