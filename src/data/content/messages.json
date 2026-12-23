@@ -175,6 +175,7 @@
   "correctAnswer": "Correct.",
   "incorrectAnswer": "That answer is incorrect.",
   "won": "You have reached the winner's room with every treasure. Congratulations, you have won Dunnet! Choose Restart to play again.",
+  "wizardPassword": "The wizard password is 'moby'.",
   "climbTree": "You get about two feet up the palm, then fall back. The tree is very unsteady.",
   "nothingToClimb": "There is nothing here to climb.",
   "cannotClimb": "You cannot climb that.",

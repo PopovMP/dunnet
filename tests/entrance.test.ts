@@ -178,6 +178,9 @@ void test("the treasure chute moves one item to the scoring room and updates sco
   assert.deepEqual(deposited.state.roomObjects["treasure-room"], ["emerald"]);
   assert.equal(deposited.state.score, 10);
   assert.match(deposited.messages[0] ?? "", /score is now 10/i);
+  assert.ok(deposited.highlights?.includes("score-increase"));
+  assert.equal(createGameView(deposited).status.treasuresScored, 1);
+  assert.equal(createGameView(deposited).status.maximumTreasures, 9);
 });
 
 void test("the sauna's third heat level melts the statuette and floppy", () => {

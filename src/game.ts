@@ -23,6 +23,7 @@ import type {
   LocationSegment,
   MapMarker,
   RoomId,
+  ViewHighlight,
   ViewAction,
 } from "./types.ts";
 
@@ -599,6 +600,9 @@ export function createGameView(stateOrResult: GameState | CommandResult, message
       ? [{ label: action.label, reason: action.disabledReason }]
       : [],
   );
+  const score = state.endgame ? endgameScore(state) : regularScore(state);
+  const maximumScore = state.endgame ? 110 : 90;
+  const scoredTreasures = scoredTreasureItems(state);
 
   return {
     currentRoom: {
@@ -648,14 +652,26 @@ export function createGameView(stateOrResult: GameState | CommandResult, message
     }),
     status: {
       mode: state.mode === "unix" ? "Unix" : state.mode === "ftp" ? "FTP" : state.mode === "dos" ? "DOS" : "Dungeon",
-      score: state.endgame ? endgameScore(state) : regularScore(state),
-      maximumScore: state.endgame ? 110 : 90,
+      score,
+      maximumScore,
       turn: state.turn,
       carriedWeight: totalCarriedWeight,
       capacity: state.capacity,
       dead: state.lifecycle === "dead",
       won: state.lifecycle === "won",
+      treasuresScored: scoredTreasures.length,
+      maximumTreasures: state.endgame ? 11 : 9,
     },
+    highlights: isResult ? (stateOrResult.highlights ?? []) : state.lifecycle === "won" ? ["victory"] : [],
+    victory:
+      state.lifecycle === "won"
+        ? {
+            score,
+            maximumScore: 110,
+            treasures: scoredTreasures.map((item) => item.name),
+            wizardPassword: gameMessages.wizardPassword,
+          }
+        : null,
     messages: [...viewMessages],
     latestMessages: [...latestMessages],
     prompt:
@@ -684,6 +700,7 @@ export function createGameView(stateOrResult: GameState | CommandResult, message
                       ? "Choose a user name."
                       : "Choose a password or identity.",
             entered: state.pendingPrompt.kind === "combination" ? state.pendingPrompt.entered : "",
+            progress: promptProgress(state),
           },
   };
 }
@@ -3334,6 +3351,19 @@ function recordCommandOutput(previousState: GameState, commandResult: CommandRes
       discoveredClues.push(clue.id);
     }
   }
+  const highlights: ViewHighlight[] = [];
+  if (commandResult.state.visitedRooms.length > previousState.visitedRooms.length) {
+    highlights.push("first-visit");
+  }
+  if (
+    commandResult.state.endgame === previousState.endgame &&
+    displayedScore(commandResult.state) > displayedScore(previousState)
+  ) {
+    highlights.push("score-increase");
+  }
+  if (previousState.lifecycle !== "won" && commandResult.state.lifecycle === "won") {
+    highlights.push("victory");
+  }
 
   return {
     ...commandResult,
@@ -3342,5 +3372,40 @@ function recordCommandOutput(previousState: GameState, commandResult: CommandRes
       messageHistory,
       discoveredClues,
     },
+    highlights,
   };
+}
+
+function displayedScore(state: GameState): number {
+  return state.endgame ? endgameScore(state) : regularScore(state);
+}
+
+function scoredTreasureItems(state: GameState): readonly ReturnType<typeof getItem>[] {
+  const treasureRoom = state.endgame ? "endgame-treasure-room" : "treasure-room";
+  return state.roomObjects[treasureRoom].flatMap((itemId) => {
+    const item = getItem(itemId);
+    return item.points > 0 ? [item] : [];
+  });
+}
+
+function promptProgress(state: GameState): string {
+  const prompt = state.pendingPrompt;
+  if (prompt === null) {
+    throw new Error("Cannot describe progress without a pending prompt.");
+  }
+  if (prompt.kind === "combination") {
+    return `${String(prompt.entered.length)} of 3 digits entered`;
+  }
+  if (prompt.kind === "question") {
+    const roomNumbers: Partial<Record<RoomId, number>> = {
+      "question-room-one": 1,
+      "question-room-two": 2,
+      "question-room-three": 3,
+    };
+    return `Question ${String(roomNumbers[state.currentRoom] ?? 1)} of 3`;
+  }
+  if (prompt.kind === "unix-login" || prompt.kind === "ftp-login") {
+    return `Step ${prompt.field === "username" ? "1" : "2"} of 2`;
+  }
+  return "Password choice";
 }

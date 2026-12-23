@@ -124,11 +124,14 @@ void test("the locked door uses a three-digit structured prompt", () => {
   assert.equal(prompted.state.pendingPrompt?.kind, "combination");
   assert.equal(prompted.state.pendingPrompt.entered, "");
   assert.equal(createGameView(prompted).prompt?.kind, "combination");
+  assert.equal(createGameView(prompted).prompt?.progress, "0 of 3 digits entered");
   assert.equal(createGameView(prompted).actions.filter((candidate) => candidate.category === "prompt").length, 13);
 
   for (const digit of String(state.combination)) {
     prompted = dispatchCommand(prompted.state, `digit ${digit}`);
   }
+  assert.equal(createGameView(prompted).prompt?.progress, "3 of 3 digits entered");
+  assert.equal(createGameView(prompted).prompt?.entered, String(state.combination));
   const unlocked = dispatchCommand(prompted.state, "submit combination");
 
   assert.equal(unlocked.state.pendingPrompt, null);

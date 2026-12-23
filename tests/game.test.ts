@@ -370,6 +370,7 @@ void test("movement reports a first visit once and exposes inline blocked-exit g
   const east = dispatchCommand(createGameState(), "east");
   assert.equal(east.messages[0], "E/W Dirt road");
   assert.ok(east.messages.includes("New location discovered and added to your minimap."));
+  assert.ok(east.highlights?.includes("first-visit"));
 
   const west = dispatchCommand(east.state, "west");
   const eastAgain = dispatchCommand(west.state, "east");

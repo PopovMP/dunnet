@@ -190,6 +190,7 @@
     correctAnswer: "Correct.",
     incorrectAnswer: "That answer is incorrect.",
     won: "You have reached the winner's room with every treasure. Congratulations, you have won Dunnet! Choose Restart to play again.",
+    wizardPassword: "The wizard password is 'moby'.",
     climbTree: "You get about two feet up the palm, then fall back. The tree is very unsteady.",
     nothingToClimb: "There is nothing here to climb.",
     cannotClimb: "You cannot climb that.",
@@ -4593,6 +4594,9 @@
         ? [{ label: action.label, reason: action.disabledReason }]
         : [],
     );
+    const score = state2.endgame ? endgameScore(state2) : regularScore(state2);
+    const maximumScore = state2.endgame ? 110 : 90;
+    const scoredTreasures = scoredTreasureItems(state2);
     return {
       currentRoom: {
         id: room.id,
@@ -4643,14 +4647,26 @@
       status: {
         mode:
           state2.mode === "unix" ? "Unix" : state2.mode === "ftp" ? "FTP" : state2.mode === "dos" ? "DOS" : "Dungeon",
-        score: state2.endgame ? endgameScore(state2) : regularScore(state2),
-        maximumScore: state2.endgame ? 110 : 90,
+        score,
+        maximumScore,
         turn: state2.turn,
         carriedWeight: totalCarriedWeight,
         capacity: state2.capacity,
         dead: state2.lifecycle === "dead",
         won: state2.lifecycle === "won",
+        treasuresScored: scoredTreasures.length,
+        maximumTreasures: state2.endgame ? 11 : 9,
       },
+      highlights: isResult ? (stateOrResult.highlights ?? []) : state2.lifecycle === "won" ? ["victory"] : [],
+      victory:
+        state2.lifecycle === "won"
+          ? {
+              score,
+              maximumScore: 110,
+              treasures: scoredTreasures.map((item) => item.name),
+              wizardPassword: gameMessages.wizardPassword,
+            }
+          : null,
       messages: [...viewMessages],
       latestMessages: [...latestMessages],
       prompt:
@@ -4679,6 +4695,7 @@
                         ? "Choose a user name."
                         : "Choose a password or identity.",
               entered: state2.pendingPrompt.kind === "combination" ? state2.pendingPrompt.entered : "",
+              progress: promptProgress(state2),
             },
     };
   }
@@ -7172,6 +7189,19 @@ ${fogPreviewArtRows.join("\n")}`,
         discoveredClues.push(clue.id);
       }
     }
+    const highlights = [];
+    if (commandResult.state.visitedRooms.length > previousState.visitedRooms.length) {
+      highlights.push("first-visit");
+    }
+    if (
+      commandResult.state.endgame === previousState.endgame &&
+      displayedScore(commandResult.state) > displayedScore(previousState)
+    ) {
+      highlights.push("score-increase");
+    }
+    if (previousState.lifecycle !== "won" && commandResult.state.lifecycle === "won") {
+      highlights.push("victory");
+    }
     return {
       ...commandResult,
       state: {
@@ -7179,7 +7209,39 @@ ${fogPreviewArtRows.join("\n")}`,
         messageHistory,
         discoveredClues,
       },
+      highlights,
     };
+  }
+  function displayedScore(state2) {
+    return state2.endgame ? endgameScore(state2) : regularScore(state2);
+  }
+  function scoredTreasureItems(state2) {
+    const treasureRoom = state2.endgame ? "endgame-treasure-room" : "treasure-room";
+    return state2.roomObjects[treasureRoom].flatMap((itemId) => {
+      const item = getItem(itemId);
+      return item.points > 0 ? [item] : [];
+    });
+  }
+  function promptProgress(state2) {
+    const prompt = state2.pendingPrompt;
+    if (prompt === null) {
+      throw new Error("Cannot describe progress without a pending prompt.");
+    }
+    if (prompt.kind === "combination") {
+      return `${String(prompt.entered.length)} of 3 digits entered`;
+    }
+    if (prompt.kind === "question") {
+      const roomNumbers = {
+        "question-room-one": 1,
+        "question-room-two": 2,
+        "question-room-three": 3,
+      };
+      return `Question ${String(roomNumbers[state2.currentRoom] ?? 1)} of 3`;
+    }
+    if (prompt.kind === "unix-login" || prompt.kind === "ftp-login") {
+      return `Step ${prompt.field === "username" ? "1" : "2"} of 2`;
+    }
+    return "Password choice";
   }
 
   // src/action-panel.ts
@@ -7817,6 +7879,8 @@ ${fogPreviewArtRows.join("\n")}`,
   var statusMode = requireElement("#status-mode");
   var statusTurn = requireElement("#status-turn");
   var statusScore = requireElement("#status-score");
+  var statusProgressElement = requireElement("#status-progress");
+  var statusTreasures = requireElement("#status-treasures");
   var map = requireElement("#map");
   var mapRows = requireElement("#map-rows");
   var locationMap = requireElement("#location-map");
@@ -7834,11 +7898,16 @@ ${fogPreviewArtRows.join("\n")}`,
   var messages = requireElement("#messages");
   var journal = requireElement("#clue-journal");
   var messageAnnouncement = requireElement("#message-announcement");
+  var victorySummary = requireElement("#victory-summary");
   var speechToggleElement = document.querySelector("#speech-toggle");
   var restartLink = document.querySelector("#restart-link");
   if (!(speechToggleElement instanceof HTMLInputElement) || !(restartLink instanceof HTMLAnchorElement)) {
     throw new Error("The Dunnet interface could not be initialized.");
   }
+  if (!(statusProgressElement instanceof HTMLProgressElement)) {
+    throw new Error("The Dunnet score progress could not be initialized.");
+  }
+  var statusProgress = statusProgressElement;
   var speechToggle = speechToggleElement;
   var storage = null;
   var state = createFreshGameState();
@@ -8041,6 +8110,13 @@ ${fogPreviewArtRows.join("\n")}`,
     statusMode.textContent = view.status.mode;
     statusTurn.textContent = String(view.status.turn).padStart(3, "0");
     statusScore.textContent = `${String(view.status.score)} / ${String(view.status.maximumScore)}`;
+    statusProgress.max = view.status.maximumScore;
+    statusProgress.value = view.status.score;
+    statusProgress.setAttribute(
+      "aria-label",
+      `Score progress: ${String(view.status.score)} of ${String(view.status.maximumScore)} points`,
+    );
+    statusTreasures.textContent = `${String(view.status.treasuresScored)} / ${String(view.status.maximumTreasures)} treasures`;
     mapRegion.textContent = view.activeRegion;
     renderMinimap(view);
     locationName.textContent = view.currentRoom.name;
@@ -8064,6 +8140,7 @@ ${fogPreviewArtRows.join("\n")}`,
     renderLegend(view);
     renderInventory(view);
     renderActions(view);
+    renderVictory(view);
     renderJournal(view);
     renderMessages(view);
   }
@@ -8251,6 +8328,10 @@ ${fogPreviewArtRows.join("\n")}`,
   }
   function renderActions(view) {
     const panelActions = selectActionPanelActions(view);
+    if (view.prompt !== null) {
+      actions.replaceChildren(createPromptCard(view.prompt, panelActions));
+      return;
+    }
     const categories = ["prompt", "movement", "object", "utility"];
     const categoryLabels = {
       prompt: "Prompt choices",
@@ -8286,24 +8367,99 @@ ${fogPreviewArtRows.join("\n")}`,
       group.append(heading, buttons);
       return [group];
     });
-    const prompt = view.prompt;
-    if (prompt === null) {
-      actions.replaceChildren(...groups);
-      return;
+    actions.replaceChildren(...groups);
+  }
+  function createPromptCard(prompt, promptActions) {
+    const card = document.createElement("section");
+    card.className = `prompt-card prompt-${prompt.kind}`;
+    const title = document.createElement("h3");
+    title.textContent = prompt.title;
+    const progress = document.createElement("p");
+    progress.className = "prompt-progress";
+    progress.textContent = prompt.progress;
+    const description = document.createElement("p");
+    description.className = "prompt-description";
+    description.textContent = prompt.description;
+    card.append(title, progress, description);
+    if (prompt.kind === "combination") {
+      card.append(
+        createCombinationEntry(prompt),
+        createCombinationKeypad(promptActions),
+        createPromptChoice(promptActions, "submit combination", "Unlock door"),
+      );
+      return card;
     }
-    const promptPanel = document.createElement("div");
-    promptPanel.className = "action-group prompt-state";
-    const promptTitle = document.createElement("h3");
-    promptTitle.textContent = prompt.title;
-    const promptDescription = document.createElement("p");
-    promptDescription.textContent =
-      prompt.kind === "combination"
-        ? `${prompt.description} Entered: ${prompt.entered.padEnd(3, "_")}`
-        : prompt.description;
-    promptPanel.append(promptTitle, promptDescription);
-    actions.replaceChildren(promptPanel, ...groups);
+    const choices = document.createElement("div");
+    choices.className = "prompt-choices";
+    for (const action of promptActions) {
+      const button = document.createElement("button");
+      setupPromptChoiceButton(button, action);
+      choices.append(button);
+    }
+    card.append(choices);
+    return card;
+  }
+  function createCombinationEntry(prompt) {
+    const entry = document.createElement("div");
+    entry.className = "combination-entry";
+    entry.dataset["ready"] = String(prompt.entered.length === 3);
+    entry.setAttribute("aria-label", `${prompt.progress}: ${prompt.entered || "no digits"}`);
+    for (let index = 0; index < 3; index += 1) {
+      const digit = document.createElement("span");
+      digit.className = index < prompt.entered.length ? "filled" : "";
+      digit.textContent = prompt.entered[index] ?? "_";
+      digit.setAttribute("aria-hidden", "true");
+      entry.append(digit);
+    }
+    return entry;
+  }
+  function createCombinationKeypad(promptActions) {
+    const keypad = document.createElement("div");
+    keypad.className = "combination-keypad";
+    const keys = [
+      ...Array.from({ length: 9 }, (_, index) => ({
+        command: `digit ${String(index + 1)}`,
+        label: String(index + 1),
+      })),
+      { command: "clear combination", label: "Clear" },
+      { command: "digit 0", label: "0" },
+      { command: "cancel combination", label: "Cancel" },
+    ];
+    for (const key of keys) {
+      keypad.append(createPromptChoice(promptActions, key.command, key.label));
+    }
+    return keypad;
+  }
+  function createPromptChoice(promptActions, command, label) {
+    const action = promptActions.find((candidate) => candidate.command === command);
+    if (action === void 0) {
+      throw new Error(`Missing prompt action "${command}".`);
+    }
+    const button = document.createElement("button");
+    setupPromptChoiceButton(button, action);
+    button.querySelector("span")?.replaceChildren(document.createTextNode(label));
+    return button;
+  }
+  function setupPromptChoiceButton(button, action) {
+    setupActionButton(button, action, action.label);
+    const label = document.createElement("span");
+    label.textContent = action.label;
+    button.append(label);
+    if (action.disabledReason !== null) {
+      const reason = document.createElement("small");
+      reason.className = "action-reason";
+      reason.textContent = action.disabledReason;
+      button.append(reason);
+    }
   }
   function renderMessages(view) {
+    messages.dataset["highlight"] = view.highlights.includes("victory")
+      ? "victory"
+      : view.highlights.includes("score-increase")
+        ? "score-increase"
+        : view.highlights.includes("first-visit")
+          ? "first-visit"
+          : "";
     const paragraphs = view.messages.map((message) => {
       const paragraph = document.createElement("p");
       paragraph.textContent = message;
@@ -8317,6 +8473,25 @@ ${fogPreviewArtRows.join("\n")}`,
     }
     messages.replaceChildren(...paragraphs);
     messageAnnouncement.textContent = view.latestMessages.join(" ");
+  }
+  function renderVictory(view) {
+    if (view.victory === null) {
+      victorySummary.hidden = true;
+      victorySummary.replaceChildren();
+      return;
+    }
+    const heading = document.createElement("h3");
+    heading.id = "victory-heading";
+    heading.textContent = "Dunnet conquered";
+    const score = document.createElement("p");
+    score.textContent = `${String(view.victory.treasures.length)} treasures recovered - ${String(view.victory.score)} / ${String(view.victory.maximumScore)} points`;
+    const treasures = document.createElement("p");
+    treasures.className = "victory-treasures";
+    treasures.textContent = view.victory.treasures.join(" - ");
+    const password = document.createElement("strong");
+    password.textContent = view.victory.wizardPassword;
+    victorySummary.replaceChildren(heading, score, treasures, password);
+    victorySummary.hidden = false;
   }
   function renderJournal(view) {
     if (view.journal.length === 0) {

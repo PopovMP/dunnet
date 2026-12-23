@@ -51,6 +51,7 @@ void test("question rooms select a deterministic question and advance on a corre
 
   assert.equal(asked.state.pendingPrompt?.kind, "question");
   assert.match(createGameView(asked).prompt?.description ?? "", /password.*pokey/i);
+  assert.equal(createGameView(asked).prompt?.progress, "Question 1 of 3");
   assert.deepEqual(
     createGameView(asked).actions.map((action) => action.label),
     ["robert", "worms", "foo", "moby"],
@@ -112,9 +113,14 @@ void test("the endgame treasure and Mona Lisa produce 110 points and a winner", 
 
   assert.equal(view.status.score, 110);
   assert.equal(view.status.maximumScore, 110);
+  assert.equal(view.status.treasuresScored, 11);
+  assert.equal(view.status.maximumTreasures, 11);
   assert.equal(winner.state.lifecycle, "won");
   assert.match(winner.messages.join(" "), /won Dunnet/i);
   assert.equal(createGameView(winner).status.won, true);
+  assert.equal(createGameView(winner).victory?.treasures.length, 11);
+  assert.match(createGameView(winner).victory?.wizardPassword ?? "", /wizard password.*moby/i);
+  assert.ok(createGameView(winner).highlights.includes("victory"));
   assert.deepEqual(
     createGameView(winner).actions.map((action) => action.command),
     ["restart"],

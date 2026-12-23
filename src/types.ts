@@ -226,6 +226,8 @@ export interface CommandEffect {
   readonly type: "clear-messages";
 }
 
+export type ViewHighlight = "first-visit" | "score-increase" | "victory";
+
 export interface GameState {
   readonly currentRoom: RoomId;
   readonly previousRoom: RoomId | null;
@@ -272,6 +274,7 @@ export interface CommandResult {
   readonly state: GameState;
   readonly messages: readonly string[];
   readonly effects: readonly CommandEffect[];
+  readonly highlights?: readonly ViewHighlight[];
 }
 
 export interface LegendEntry {
@@ -376,7 +379,16 @@ export interface GameView {
     readonly capacity: number;
     readonly dead: boolean;
     readonly won: boolean;
+    readonly treasuresScored: number;
+    readonly maximumTreasures: number;
   };
+  readonly highlights: readonly ViewHighlight[];
+  readonly victory: {
+    readonly score: number;
+    readonly maximumScore: 110;
+    readonly treasures: readonly string[];
+    readonly wizardPassword: string;
+  } | null;
   readonly messages: readonly string[];
   readonly latestMessages: readonly string[];
   readonly prompt: {
@@ -384,6 +396,7 @@ export interface GameView {
     readonly title: string;
     readonly description: string;
     readonly entered: string;
+    readonly progress: string;
   } | null;
 }
 

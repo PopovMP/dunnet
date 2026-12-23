@@ -13,6 +13,8 @@ const statusRoom = requireElement("#status-room");
 const statusMode = requireElement("#status-mode");
 const statusTurn = requireElement("#status-turn");
 const statusScore = requireElement("#status-score");
+const statusProgressElement = requireElement("#status-progress");
+const statusTreasures = requireElement("#status-treasures");
 const map = requireElement("#map");
 const mapRows = requireElement("#map-rows");
 const locationMap = requireElement("#location-map");
@@ -30,12 +32,17 @@ const actions = requireElement("#actions");
 const messages = requireElement("#messages");
 const journal = requireElement("#clue-journal");
 const messageAnnouncement = requireElement("#message-announcement");
+const victorySummary = requireElement("#victory-summary");
 const speechToggleElement = document.querySelector("#speech-toggle");
 const restartLink = document.querySelector("#restart-link");
 
 if (!(speechToggleElement instanceof HTMLInputElement) || !(restartLink instanceof HTMLAnchorElement)) {
   throw new Error("The Dunnet interface could not be initialized.");
 }
+if (!(statusProgressElement instanceof HTMLProgressElement)) {
+  throw new Error("The Dunnet score progress could not be initialized.");
+}
+const statusProgress = statusProgressElement;
 
 const speechToggle = speechToggleElement;
 let storage: PersistenceStorage | null = null;
@@ -260,6 +267,13 @@ function render(view: GameView): void {
   statusMode.textContent = view.status.mode;
   statusTurn.textContent = String(view.status.turn).padStart(3, "0");
   statusScore.textContent = `${String(view.status.score)} / ${String(view.status.maximumScore)}`;
+  statusProgress.max = view.status.maximumScore;
+  statusProgress.value = view.status.score;
+  statusProgress.setAttribute(
+    "aria-label",
+    `Score progress: ${String(view.status.score)} of ${String(view.status.maximumScore)} points`,
+  );
+  statusTreasures.textContent = `${String(view.status.treasuresScored)} / ${String(view.status.maximumTreasures)} treasures`;
 
   mapRegion.textContent = view.activeRegion;
   renderMinimap(view);
@@ -282,6 +296,7 @@ function render(view: GameView): void {
   renderLegend(view);
   renderInventory(view);
   renderActions(view);
+  renderVictory(view);
   renderJournal(view);
   renderMessages(view);
 }
@@ -488,6 +503,10 @@ function renderInventory(view: GameView): void {
 
 function renderActions(view: GameView): void {
   const panelActions = selectActionPanelActions(view);
+  if (view.prompt !== null) {
+    actions.replaceChildren(createPromptCard(view.prompt, panelActions));
+    return;
+  }
   const categories: readonly ActionCategory[] = ["prompt", "movement", "object", "utility"];
   const categoryLabels: Readonly<Record<ActionCategory, string>> = {
     prompt: "Prompt choices",
@@ -530,25 +549,107 @@ function renderActions(view: GameView): void {
     return [group];
   });
 
-  const prompt = view.prompt;
-  if (prompt === null) {
-    actions.replaceChildren(...groups);
-    return;
+  actions.replaceChildren(...groups);
+}
+
+function createPromptCard(prompt: NonNullable<GameView["prompt"]>, promptActions: readonly ViewAction[]): HTMLElement {
+  const card = document.createElement("section");
+  card.className = `prompt-card prompt-${prompt.kind}`;
+  const title = document.createElement("h3");
+  title.textContent = prompt.title;
+  const progress = document.createElement("p");
+  progress.className = "prompt-progress";
+  progress.textContent = prompt.progress;
+  const description = document.createElement("p");
+  description.className = "prompt-description";
+  description.textContent = prompt.description;
+  card.append(title, progress, description);
+
+  if (prompt.kind === "combination") {
+    card.append(
+      createCombinationEntry(prompt),
+      createCombinationKeypad(promptActions),
+      createPromptChoice(promptActions, "submit combination", "Unlock door"),
+    );
+    return card;
   }
-  const promptPanel = document.createElement("div");
-  promptPanel.className = "action-group prompt-state";
-  const promptTitle = document.createElement("h3");
-  promptTitle.textContent = prompt.title;
-  const promptDescription = document.createElement("p");
-  promptDescription.textContent =
-    prompt.kind === "combination"
-      ? `${prompt.description} Entered: ${prompt.entered.padEnd(3, "_")}`
-      : prompt.description;
-  promptPanel.append(promptTitle, promptDescription);
-  actions.replaceChildren(promptPanel, ...groups);
+
+  const choices = document.createElement("div");
+  choices.className = "prompt-choices";
+  for (const action of promptActions) {
+    const button = document.createElement("button");
+    setupPromptChoiceButton(button, action);
+    choices.append(button);
+  }
+  card.append(choices);
+  return card;
+}
+
+function createCombinationEntry(prompt: NonNullable<GameView["prompt"]>): HTMLElement {
+  const entry = document.createElement("div");
+  entry.className = "combination-entry";
+  entry.dataset["ready"] = String(prompt.entered.length === 3);
+  entry.setAttribute("aria-label", `${prompt.progress}: ${prompt.entered || "no digits"}`);
+  for (let index = 0; index < 3; index += 1) {
+    const digit = document.createElement("span");
+    digit.className = index < prompt.entered.length ? "filled" : "";
+    digit.textContent = prompt.entered[index] ?? "_";
+    digit.setAttribute("aria-hidden", "true");
+    entry.append(digit);
+  }
+  return entry;
+}
+
+function createCombinationKeypad(promptActions: readonly ViewAction[]): HTMLElement {
+  const keypad = document.createElement("div");
+  keypad.className = "combination-keypad";
+  const keys: readonly { readonly command: string; readonly label: string }[] = [
+    ...Array.from({ length: 9 }, (_, index) => ({
+      command: `digit ${String(index + 1)}`,
+      label: String(index + 1),
+    })),
+    { command: "clear combination", label: "Clear" },
+    { command: "digit 0", label: "0" },
+    { command: "cancel combination", label: "Cancel" },
+  ];
+  for (const key of keys) {
+    keypad.append(createPromptChoice(promptActions, key.command, key.label));
+  }
+  return keypad;
+}
+
+function createPromptChoice(promptActions: readonly ViewAction[], command: string, label: string): HTMLButtonElement {
+  const action = promptActions.find((candidate) => candidate.command === command);
+  if (action === undefined) {
+    throw new Error(`Missing prompt action "${command}".`);
+  }
+  const button = document.createElement("button");
+  setupPromptChoiceButton(button, action);
+  button.querySelector("span")?.replaceChildren(document.createTextNode(label));
+  return button;
+}
+
+function setupPromptChoiceButton(button: HTMLButtonElement, action: ViewAction): void {
+  setupActionButton(button, action, action.label);
+  const label = document.createElement("span");
+  label.textContent = action.label;
+  button.append(label);
+  if (action.disabledReason !== null) {
+    const reason = document.createElement("small");
+    reason.className = "action-reason";
+    reason.textContent = action.disabledReason;
+    button.append(reason);
+  }
 }
 
 function renderMessages(view: GameView): void {
+  messages.dataset["highlight"] = view.highlights.includes("victory")
+    ? "victory"
+    : view.highlights.includes("score-increase")
+      ? "score-increase"
+      : view.highlights.includes("first-visit")
+        ? "first-visit"
+        : "";
   const paragraphs = view.messages.map((message) => {
     const paragraph = document.createElement("p");
     paragraph.textContent = message;
@@ -564,6 +665,27 @@ function renderMessages(view: GameView): void {
 
   messages.replaceChildren(...paragraphs);
   messageAnnouncement.textContent = view.latestMessages.join(" ");
+}
+
+function renderVictory(view: GameView): void {
+  if (view.victory === null) {
+    victorySummary.hidden = true;
+    victorySummary.replaceChildren();
+    return;
+  }
+
+  const heading = document.createElement("h3");
+  heading.id = "victory-heading";
+  heading.textContent = "Dunnet conquered";
+  const score = document.createElement("p");
+  score.textContent = `${String(view.victory.treasures.length)} treasures recovered - ${String(view.victory.score)} / ${String(view.victory.maximumScore)} points`;
+  const treasures = document.createElement("p");
+  treasures.className = "victory-treasures";
+  treasures.textContent = view.victory.treasures.join(" - ");
+  const password = document.createElement("strong");
+  password.textContent = view.victory.wizardPassword;
+  victorySummary.replaceChildren(heading, score, treasures, password);
+  victorySummary.hidden = false;
 }
 
 function renderJournal(view: GameView): void {

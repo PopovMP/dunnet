@@ -29,7 +29,11 @@
           <span>STATUS: <strong id="status-room"></strong></span>
           <span>MODE: <strong id="status-mode"></strong></span>
           <span>TURNS: <strong id="status-turn"></strong></span>
-          <span>SCORE: <strong id="status-score"></strong></span>
+          <span class="score-status">
+            <span>SCORE: <strong id="status-score"></strong></span>
+            <progress id="status-progress" max="90" value="0"></progress>
+            <small id="status-treasures"></small>
+          </span>
         </header>
 
         <section class="game-panel location-panel" aria-labelledby="location-heading">
@@ -74,6 +78,7 @@
 
         <section class="game-panel message-panel" aria-labelledby="message-heading">
           <h2 id="message-heading">Message</h2>
+          <section id="victory-summary" class="victory-summary" aria-labelledby="victory-heading" hidden></section>
           <div id="messages" class="messages"></div>
           <section class="clue-journal" aria-labelledby="clue-heading">
             <h3 id="clue-heading">Discovered clues</h3>
