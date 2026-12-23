@@ -273,6 +273,20 @@ Use a layout equivalent to this wireframe:
 - Read-aloud narration is part of the action contract, not a DOM transcription.
   `ViewAction` carries a natural spoken action, and a pure speech selector
   combines it with the command output.
+- Clickable room and inventory items expose object actions through the shared
+  accessible action dropdown populated from `GameView.actions`; static items do
+  not open an empty menu. Keyboard navigation, outside-click closing, and
+  disabled reasons are required.
+- Minimap markers and current-location road/direction tokens share one
+  `LocationPreview` hover/focus tooltip contract. Explored locations show their
+  ASCII departure snapshot; the current room shows its live layout; unvisited
+  or unknown destinations show only a spoiler-free fog preview with no room
+  name, inventory, exits, or geometry. Unexpected or invalid save history must
+  not fabricate snapshots.
+- See [`docs/ux-style-guide.md`](./docs/ux-style-guide.md) for the concrete
+  interaction rules, CSS classes, state contracts, persistence requirements,
+  and new-content checklist. New content must follow that guide rather than
+  adding one-off DOM interactions.
 
 ### Render Model
 

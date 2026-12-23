@@ -690,6 +690,13 @@
     out: "out",
     exit: "out",
   };
+  var fogPreviewArtRows = [
+    "       +----------------------------------------+",
+    "       |  ~   ~   ~   ~   ~   ~   ~   ~   ~   ~ |",
+    "       |        ?   Fog hides this location   ? |",
+    "       |  ~   ~   ~   ~   ~   ~   ~   ~   ~   ~ |",
+    "       +----------------------------------------+",
+  ];
   var directionLabels = {
     north: "North",
     south: "South",
@@ -713,6 +720,7 @@
       inventory: [...initialGameState.inventory],
       roomObjects: cloneRoomObjects(initialGameState.roomObjects),
       diggables: cloneDiggables(initialGameState.diggables),
+      roomSnapshots: createEmptyRoomSnapshots(),
       turn: initialGameState.turn,
       score: initialGameState.score,
       capacity: initialGameState.capacity,
@@ -805,6 +813,8 @@
     const carriedWeight2 = state2.inventory.reduce((total, itemId) => total + getItem(itemId).weight, 0);
     const actions2 = createActions(state2);
     const locationSegments = createLocationSegments(state2, actions2);
+    const locationRows2 = locationSegments.map((row) => row.map((segment) => segment.text).join(""));
+    const minimap = createMinimap(state2, locationRows2);
     return {
       currentRoom: {
         id: room.id,
@@ -812,9 +822,10 @@
         description: room.description,
       },
       activeRegion: room.region,
-      locationRows: locationSegments.map((row) => row.map((segment) => segment.text).join("")),
+      locationRows: locationRows2,
       locationSegments,
-      mapRows: createMapRows(state2),
+      mapRows: minimap.rows,
+      mapMarkers: minimap.markers,
       legend: symbolDefinitions.map(({ glyph, label }) => ({ glyph, label })),
       inventory: state2.inventory.map((itemId) => {
         const item = getItem(itemId);
@@ -823,6 +834,7 @@
           glyph: item.glyph,
           name: item.name,
           weight: item.weight,
+          actions: actions2.filter((action) => action.category === "object" && action.targetId === item.id),
         };
       }),
       actions: actions2,
@@ -884,8 +896,17 @@
       previousRoom: state2.currentRoom,
       lastMovement: direction,
       visitedRooms,
+      roomSnapshots: {
+        ...state2.roomSnapshots,
+        [state2.currentRoom]: createLocationLines(state2),
+      },
     };
     return result(nextState, [getRoom(roomId).name, describeRoom(nextState)]);
+  }
+  function createLocationLines(state2) {
+    return createLocationSegments(state2, createActions(state2)).map((row) =>
+      row.map((segment) => segment.text).join(""),
+    );
   }
   function take(state2, target) {
     if (target.length === 0) {
@@ -1180,11 +1201,19 @@
     const room = getRoom(state2.currentRoom);
     const roomDirections = /* @__PURE__ */ new Set([...Object.keys(room.exits), ...room.conditionalExits]);
     const movementActions = /* @__PURE__ */ new Map();
+    const movementPreviews = /* @__PURE__ */ new Map();
     for (const direction of roomDirections) {
       const action = actions2.find((candidate) => candidate.category === "movement" && candidate.command === direction);
       if (action !== void 0) {
         movementActions.set(direction, action);
       }
+      const destination = room.exits[direction];
+      movementPreviews.set(
+        direction,
+        destination !== void 0 && state2.visitedRooms.includes(destination)
+          ? createExploredPreview(destination, state2.roomSnapshots[destination])
+          : createFogPreview(),
+      );
     }
     const roomItems = [...room.scenery, ...state2.roomObjects[state2.currentRoom]].map((itemId) => {
       const item = getItem(itemId);
@@ -1221,24 +1250,26 @@
     ];
     const sideRoadWidth = 7;
     const rows = [];
-    rows.push(...createCompassRows("top", roomDirections, movementActions, sideRoadWidth, boxWidth));
+    rows.push(...createCompassRows("top", roomDirections, movementActions, movementPreviews, sideRoadWidth, boxWidth));
     boxRows.forEach((line, index) => {
       const isRoadRow = index === 1;
       const row = [];
       row.push(
         isRoadRow && roomDirections.has("west")
-          ? directionalSegment("W .... ", "west", movementActions)
+          ? directionalSegment("W .... ", "west", movementActions, movementPreviews)
           : textSegment(" ".repeat(sideRoadWidth)),
       );
       row.push(...line);
       row.push(
         isRoadRow && roomDirections.has("east")
-          ? directionalSegment(" .... E", "east", movementActions)
+          ? directionalSegment(" .... E", "east", movementActions, movementPreviews)
           : textSegment(" ".repeat(sideRoadWidth)),
       );
       rows.push(row);
     });
-    rows.push(...createCompassRows("bottom", roomDirections, movementActions, sideRoadWidth, boxWidth));
+    rows.push(
+      ...createCompassRows("bottom", roomDirections, movementActions, movementPreviews, sideRoadWidth, boxWidth),
+    );
     const specialDirections = ["up", "down", "in", "out"].filter((direction) => roomDirections.has(direction));
     if (specialDirections.length > 0) {
       const row = [];
@@ -1246,13 +1277,13 @@
         if (index > 0) {
           row.push(textSegment(" / "));
         }
-        row.push(directionalSegment(direction.toUpperCase(), direction, movementActions));
+        row.push(directionalSegment(direction.toUpperCase(), direction, movementActions, movementPreviews));
       });
       rows.push(row);
     }
     return rows.map((row) => trimTrailingSpaces(row));
   }
-  function createCompassRows(side, roomDirections, movementActions, sideWidth, boxWidth) {
+  function createCompassRows(side, roomDirections, movementActions, movementPreviews, sideWidth, boxWidth) {
     const definitions =
       side === "top"
         ? [
@@ -1291,11 +1322,11 @@
       roads[position] = road;
       labelRanges.push({ start: position, end: position + label.length, direction });
     });
-    const labelRow = segmentTextWithActions(labels.join(""), labelRanges, movementActions);
+    const labelRow = segmentTextWithActions(labels.join(""), labelRanges, movementActions, movementPreviews);
     const roadRow = [textSegment(roads.join(""))];
     return side === "top" ? [labelRow, roadRow] : [roadRow, labelRow];
   }
-  function segmentTextWithActions(text, ranges, movementActions) {
+  function segmentTextWithActions(text, ranges, movementActions, movementPreviews) {
     const row = [];
     let cursor = 0;
     for (const range of [...ranges].sort((left, right) => left.start - right.start)) {
@@ -1303,7 +1334,7 @@
         row.push(textSegment(text.slice(cursor, range.start)));
       }
       const token = text.slice(range.start, range.end);
-      row.push(directionalSegment(token, range.direction, movementActions));
+      row.push(directionalSegment(token, range.direction, movementActions, movementPreviews));
       cursor = range.end;
     }
     if (cursor < text.length) {
@@ -1311,9 +1342,10 @@
     }
     return row;
   }
-  function directionalSegment(text, direction, movementActions) {
+  function directionalSegment(text, direction, movementActions, movementPreviews) {
     const action = movementActions.get(direction);
-    return action === void 0 ? textSegment(text) : { kind: "movement", text, action };
+    const preview = movementPreviews.get(direction);
+    return action === void 0 || preview === void 0 ? textSegment(text) : { kind: "movement", text, action, preview };
   }
   function textSegment(text) {
     return { kind: "text", text };
@@ -1340,7 +1372,7 @@
     }
     return trimmed;
   }
-  function createMapRows(state2) {
+  function createMinimap(state2, currentLocationRows) {
     const xSpacing = 4;
     const ySpacing = 2;
     const discoveredRooms = roomDefinitions.filter((room) => state2.visitedRooms.includes(room.id));
@@ -1367,11 +1399,54 @@
         }
       }
     }
+    const markers = [];
     for (const room of discoveredRooms) {
       const point = position(room);
-      setMapCell(grid, point.x, point.y, room.id === state2.currentRoom ? "@" : "#");
+      const current = room.id === state2.currentRoom;
+      const glyph = current ? "@" : "#";
+      setMapCell(grid, point.x, point.y, glyph);
+      const artRows = current ? currentLocationRows : state2.roomSnapshots[room.id];
+      markers.push({
+        ...createExploredPreview(room.id, artRows),
+        roomId: room.id,
+        glyph,
+        row: point.y,
+        column: point.x,
+        current,
+      });
     }
-    return grid.map((row) => row.join("").trimEnd());
+    return {
+      rows: grid.map((row) => row.join("").trimEnd()),
+      markers,
+    };
+  }
+  function createExploredPreview(roomId, artRows) {
+    const room = getRoom(roomId);
+    return {
+      explored: true,
+      roomId,
+      name: room.name,
+      artRows,
+      tooltip:
+        artRows === null
+          ? `${room.name}
+
+No departure view was recorded for this location.`
+          : `${room.name}
+
+${artRows.join("\n")}`,
+    };
+  }
+  function createFogPreview() {
+    return {
+      explored: false,
+      roomId: null,
+      name: "Unexplored location",
+      artRows: null,
+      tooltip: `Unexplored location
+
+${fogPreviewArtRows.join("\n")}`,
+    };
   }
   function drawConnection(grid, source, destination) {
     const left = source.x <= destination.x ? source : destination;
@@ -1484,6 +1559,17 @@
       "bear-hangout": diggables["bear-hangout"] === null ? null : [...diggables["bear-hangout"]],
     };
   }
+  function createEmptyRoomSnapshots() {
+    return {
+      "dead-end": null,
+      "dirt-road": null,
+      fork: null,
+      "northeast-road": null,
+      "building-front": null,
+      "southeast-road": null,
+      "bear-hangout": null,
+    };
+  }
   function result(state2, messages2 = []) {
     return {
       state: state2,
@@ -1494,19 +1580,24 @@
 
   // src/action-panel.ts
   function selectActionPanelActions(view) {
-    const mapActions = /* @__PURE__ */ new Set();
+    const representedActions = /* @__PURE__ */ new Set();
     for (const row of view.locationSegments) {
       for (const segment of row) {
         if (segment.kind === "movement") {
-          mapActions.add(segment.action);
+          representedActions.add(segment.action);
         } else if (segment.kind === "item") {
           for (const action of segment.actions) {
-            mapActions.add(action);
+            representedActions.add(action);
           }
         }
       }
     }
-    return view.actions.filter((action) => !mapActions.has(action));
+    for (const entry of view.inventory) {
+      for (const action of entry.actions) {
+        representedActions.add(action);
+      }
+    }
+    return view.actions.filter((action) => !representedActions.has(action));
   }
 
   // src/action-button.ts
@@ -1583,7 +1674,8 @@
   // src/persistence.ts
   var gameKey = "dunnet.game.v1";
   var speechKey = "dunnet.speech.v1";
-  var saveVersion = 1;
+  var saveVersion = 2;
+  var previousSaveVersion = 1;
   var roomIds2 = new Set(roomDefinitions.map((room) => room.id));
   var itemIds2 = new Set(itemDefinitions.map((item) => item.id));
   var portableItemIds = new Set(itemDefinitions.filter((item) => item.portable).map((item) => item.id));
@@ -1617,6 +1709,10 @@
     }
     const envelope = expectRecord2(parseJson(serialized, "saved game"), "saved game");
     const version = envelope["version"];
+    if (version === previousSaveVersion) {
+      const previousState = expectRecord2(envelope["state"], "saved game state");
+      return parseGameState({ ...previousState, roomSnapshots: emptyRoomSnapshots() }, "saved game state");
+    }
     if (version !== saveVersion) {
       throw new Error(`Unsupported saved-game version "${String(version)}".`);
     }
@@ -1655,6 +1751,7 @@
       inventory: parseItemArray2(record["inventory"], `${path}.inventory`),
       roomObjects: parseRoomObjects(record["roomObjects"], `${path}.roomObjects`),
       diggables: parseDiggables2(record["diggables"], `${path}.diggables`),
+      roomSnapshots: parseRoomSnapshots(record["roomSnapshots"], `${path}.roomSnapshots`),
       turn: expectNonNegativeInteger(record["turn"], `${path}.turn`),
       score: expectScore(record["score"], `${path}.score`),
       capacity: expectPositiveInteger(record["capacity"], `${path}.capacity`),
@@ -1684,6 +1781,11 @@
       const previousRoom = roomDefinitions.find((room) => room.id === state2.previousRoom);
       if (previousRoom?.exits[state2.lastMovement] !== state2.currentRoom) {
         throw new Error(`${path} has an inconsistent previous movement.`);
+      }
+    }
+    for (const [roomId, snapshot] of Object.entries(state2.roomSnapshots)) {
+      if (snapshot !== null && !state2.visitedRooms.includes(roomId)) {
+        throw new Error(`${path}.roomSnapshots must only contain visited rooms.`);
       }
     }
     for (const itemId of state2.inventory) {
@@ -1737,6 +1839,23 @@
       return items === null ? null : parseItemArray2(items, `${path}.${roomId}`);
     });
   }
+  function parseRoomSnapshots(value, path) {
+    const roomSnapshots = expectRecord2(value, path);
+    return createRoomRecord((roomId) => {
+      const snapshot = roomSnapshots[roomId];
+      if (snapshot === null) {
+        return null;
+      }
+      const rows = expectArray2(snapshot, `${path}.${roomId}`);
+      if (rows.length === 0) {
+        throw new Error(`${path}.${roomId} must contain at least one row.`);
+      }
+      return rows.map((row, index) => expectString2(row, `${path}.${roomId}[${String(index)}]`));
+    });
+  }
+  function emptyRoomSnapshots() {
+    return createRoomRecord(() => null);
+  }
   function createRoomRecord(parseRoom2) {
     return {
       "dead-end": parseRoom2("dead-end"),
@@ -1768,6 +1887,12 @@
   function expectArray2(value, path) {
     if (!Array.isArray(value)) {
       throw new Error(`${path} must be an array.`);
+    }
+    return value;
+  }
+  function expectString2(value, path) {
+    if (typeof value !== "string") {
+      throw new Error(`${path} must be a string.`);
     }
     return value;
   }
@@ -1856,6 +1981,7 @@
   var initialMessages = ["Your lamp is ready."];
   var speechEnabled = false;
   var openItemMenu = null;
+  var openLocationTooltip = null;
   try {
     storage = window.localStorage;
   } catch (error) {
@@ -1975,10 +2101,12 @@
   });
   window.addEventListener("resize", () => {
     closeItemMenu();
+    closeLocationTooltip();
   });
   document.addEventListener(
     "scroll",
     (event) => {
+      closeLocationTooltip();
       if (openItemMenu !== null && event.target instanceof Node && openItemMenu.menu.contains(event.target)) {
         return;
       }
@@ -2020,9 +2148,20 @@
       ...Array.from(locationRows.querySelectorAll("button[data-command]:not([aria-disabled='true'])")),
       ...Array.from(actions.querySelectorAll("button[data-command]:not([aria-disabled='true'])")),
     ];
-    const replacement =
-      enabledButtons.find((button) => button.dataset["command"] === focusAction?.command) ?? enabledButtons[0];
-    replacement?.focus();
+    const matchingButton = enabledButtons.find((button) => button.dataset["command"] === focusAction?.command);
+    if (matchingButton !== void 0) {
+      matchingButton.focus();
+      return;
+    }
+    const targetId = focusAction?.targetId;
+    const itemButton =
+      targetId === null || targetId === void 0
+        ? void 0
+        : [
+            ...Array.from(locationRows.querySelectorAll("button[data-item-id]")),
+            ...Array.from(inventory.querySelectorAll("button[data-item-id]")),
+          ].find((button) => button.dataset["itemId"] === targetId);
+    (itemButton ?? enabledButtons[0])?.focus();
   }
   function render(view) {
     statusRoom.textContent = view.status.dead ? `${view.currentRoom.name} (dead)` : view.currentRoom.name;
@@ -2030,14 +2169,17 @@
     statusTurn.textContent = String(view.status.turn).padStart(3, "0");
     statusScore.textContent = `${String(view.status.score)} / ${String(view.status.maximumScore)}`;
     mapRegion.textContent = view.activeRegion;
-    mapRows.textContent = view.mapRows.join("\n");
+    renderMinimap(view);
     locationName.textContent = view.currentRoom.name;
     renderLocation(view);
     locationMap.setAttribute(
       "aria-label",
       `Current location: ${view.currentRoom.name}. ${view.currentRoom.description}`,
     );
-    map.setAttribute("aria-label", `Discovered-location minimap. Current location: ${view.currentRoom.name}.`);
+    map.setAttribute(
+      "aria-label",
+      `Discovered-location minimap. Current location: ${view.currentRoom.name}. Hover or focus a location marker to preview the layout from when you left it.`,
+    );
     mapDescription.textContent = [
       `Current location: ${view.currentRoom.name}.`,
       `Region: ${view.activeRegion}.`,
@@ -2059,6 +2201,109 @@
     });
     legend.replaceChildren(...entries);
   }
+  function renderMinimap(view) {
+    closeLocationTooltip();
+    const markers = new Map(view.mapMarkers.map((marker) => [markerKey(marker.row, marker.column), marker]));
+    const rows = view.mapRows.map((row, rowIndex) => {
+      const line = document.createElement("span");
+      line.className = "minimap-line";
+      let plainText = "";
+      const flushPlainText = () => {
+        if (plainText.length > 0) {
+          line.append(document.createTextNode(plainText));
+          plainText = "";
+        }
+      };
+      for (let column = 0; column < row.length; column += 1) {
+        const marker = markers.get(markerKey(rowIndex, column));
+        if (marker === void 0) {
+          plainText += row.charAt(column);
+          continue;
+        }
+        flushPlainText();
+        line.append(createMinimapMarker(marker));
+      }
+      flushPlainText();
+      return line;
+    });
+    mapRows.replaceChildren(...rows);
+  }
+  function createMinimapMarker(marker) {
+    const element = document.createElement("span");
+    element.className = "minimap-marker";
+    element.dataset["roomId"] = marker.roomId;
+    element.dataset["current"] = String(marker.current);
+    element.tabIndex = 0;
+    element.setAttribute("role", "img");
+    element.setAttribute(
+      "aria-label",
+      marker.current
+        ? `${marker.name}, current location. Hover or focus to preview this location.`
+        : `${marker.name}, visited location. Hover or focus to preview the layout from when you left it.`,
+    );
+    element.textContent = marker.glyph;
+    attachLocationPreview(element, marker);
+    return element;
+  }
+  function markerKey(row, column) {
+    return `${String(row)}:${String(column)}`;
+  }
+  function attachLocationPreview(anchor, preview) {
+    anchor.addEventListener("mouseenter", () => {
+      showLocationTooltip(anchor, preview);
+    });
+    anchor.addEventListener("mouseleave", () => {
+      if (document.activeElement !== anchor) {
+        closeLocationTooltip(anchor);
+      }
+    });
+    anchor.addEventListener("focus", () => {
+      showLocationTooltip(anchor, preview);
+    });
+    anchor.addEventListener("blur", () => {
+      closeLocationTooltip(anchor);
+    });
+  }
+  function showLocationTooltip(anchor, preview) {
+    if (openLocationTooltip?.anchor === anchor) {
+      return;
+    }
+    closeLocationTooltip();
+    const tooltip = document.createElement("div");
+    tooltip.className = preview.explored ? "location-tooltip" : "location-tooltip location-tooltip-fog";
+    tooltip.id = "location-tooltip";
+    tooltip.setAttribute("role", "tooltip");
+    const art = document.createElement("pre");
+    art.textContent = preview.tooltip;
+    tooltip.append(art);
+    document.body.append(tooltip);
+    anchor.setAttribute("aria-describedby", tooltip.id);
+    openLocationTooltip = { anchor, tooltip };
+    positionLocationTooltip();
+  }
+  function positionLocationTooltip() {
+    if (openLocationTooltip === null) {
+      return;
+    }
+    const margin = 8;
+    const anchorRect = openLocationTooltip.anchor.getBoundingClientRect();
+    const tooltipRect = openLocationTooltip.tooltip.getBoundingClientRect();
+    const left = Math.max(margin, Math.min(anchorRect.left, window.innerWidth - tooltipRect.width - margin));
+    let top = anchorRect.bottom + 6;
+    if (top + tooltipRect.height > window.innerHeight - margin) {
+      top = Math.max(margin, anchorRect.top - tooltipRect.height - 6);
+    }
+    openLocationTooltip.tooltip.style.left = `${String(left)}px`;
+    openLocationTooltip.tooltip.style.top = `${String(top)}px`;
+  }
+  function closeLocationTooltip(anchor) {
+    if (openLocationTooltip === null || (anchor !== void 0 && openLocationTooltip.anchor !== anchor)) {
+      return;
+    }
+    openLocationTooltip.anchor.removeAttribute("aria-describedby");
+    openLocationTooltip.tooltip.remove();
+    openLocationTooltip = null;
+  }
   function renderInventory(view) {
     capacity.textContent = `Capacity: ${String(view.status.carriedWeight)} / ${String(view.status.capacity)} lb`;
     if (view.inventory.length === 0) {
@@ -2074,7 +2319,25 @@
       const weight = document.createElement("small");
       name.textContent = `${item.glyph} ${item.name}`;
       weight.textContent = `[${String(item.weight)} lb]`;
-      entry.append(name, weight);
+      if (item.actions.length === 0) {
+        const staticEntry = document.createElement("span");
+        staticEntry.className = "inventory-item-static";
+        staticEntry.append(name, weight);
+        entry.append(staticEntry);
+        return entry;
+      }
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "inventory-item-button";
+      button.dataset["itemId"] = item.id;
+      button.setAttribute("aria-haspopup", "menu");
+      button.setAttribute("aria-expanded", "false");
+      button.setAttribute("aria-label", `${item.name}, ${String(item.weight)} lb. Choose an action.`);
+      button.append(name, weight);
+      button.addEventListener("click", () => {
+        openItemMenuFor(button, item);
+      });
+      entry.append(button);
       return entry;
     });
     inventory.replaceChildren(...entries);
@@ -2144,6 +2407,7 @@
           button.className = "map-token movement-token";
           button.textContent = segment.text;
           setupActionButton(button, segment.action, segment.action.label);
+          attachLocationPreview(button, segment.preview);
           line.append(button);
         } else {
           const button = document.createElement("button");
@@ -2183,7 +2447,7 @@
       dispatch(command, spokenAction);
     }
   }
-  function openItemMenuFor(anchor, segment) {
+  function openItemMenuFor(anchor, item) {
     if (openItemMenu?.anchor === anchor) {
       closeItemMenu();
       return;
@@ -2192,12 +2456,12 @@
     const menu = document.createElement("div");
     menu.className = "item-action-menu";
     menu.setAttribute("role", "menu");
-    menu.setAttribute("aria-label", `Actions for ${segment.name}`);
+    menu.setAttribute("aria-label", `Actions for ${item.name}`);
     const title = document.createElement("p");
     title.className = "item-action-title";
-    title.textContent = segment.name;
+    title.textContent = item.name;
     menu.append(title);
-    for (const action of segment.actions) {
+    for (const action of item.actions) {
       const button = document.createElement("button");
       button.className = "item-action-button";
       button.setAttribute("role", "menuitem");

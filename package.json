@@ -10,7 +10,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "eslint . --cache --cache-location .cache/eslint/.eslintcache",
-    "spellcheck": "cspell \"src/**/*.{ts,css}\" \"tests/**/*.ts\" \"index.html\" \"README.md\" \"AGENTS.md\" \"eslint.config.mjs\"",
+    "spellcheck": "cspell \"src/**/*.{ts,css}\" \"tests/**/*.ts\" \"docs/**/*.md\" \"index.html\" \"README.md\" \"AGENTS.md\" \"eslint.config.mjs\"",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
     "typecheck": "tsc",
     "verify": "npm run typecheck && npm run lint && npm run format:check && npm run spellcheck && npm test && npm run build"

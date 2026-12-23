@@ -1,7 +1,7 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
 
-import { createGameState, dispatchCommand } from "../src/game.ts";
+import { createGameState, createGameView, dispatchCommand } from "../src/game.ts";
 import { loadGameState, loadSpeechPreference, saveGameState, saveSpeechPreference } from "../src/persistence.ts";
 import type { PersistenceStorage } from "../src/persistence.ts";
 
@@ -32,12 +32,34 @@ void test("rejects unsupported save versions without inventing a fallback", () =
   storage.setItem(
     "dunnet.game.v1",
     JSON.stringify({
-      version: 2,
+      version: 3,
       state: createGameState(),
     }),
   );
 
   assert.throws(() => loadGameState(storage), /Unsupported saved-game version/);
+});
+
+void test("migrates version-1 saves with empty departure snapshots", () => {
+  const storage = new MemoryStorage();
+  const state = dispatchCommand(createGameState(), "east").state;
+  const previousState = { ...state } as Record<string, unknown>;
+  delete previousState["roomSnapshots"];
+  storage.setItem(
+    "dunnet.game.v1",
+    JSON.stringify({
+      version: 1,
+      state: previousState,
+    }),
+  );
+
+  const loaded = loadGameState(storage);
+
+  assert.ok(loaded);
+  assert.equal(loaded.currentRoom, "dirt-road");
+  assert.deepEqual(loaded.roomSnapshots, createGameState().roomSnapshots);
+  const marker = createGameView(loaded).mapMarkers.find((candidate) => candidate.roomId === "dead-end");
+  assert.match(marker?.tooltip ?? "", /No departure view was recorded/);
 });
 
 void test("rejects malformed saved state and persists the speech preference", () => {
@@ -117,6 +139,7 @@ interface MutableGameState {
     ReturnType<typeof createGameState>["currentRoom"],
     ReturnType<typeof createGameState>["inventory"][number][] | null
   >;
+  roomSnapshots: Record<ReturnType<typeof createGameState>["currentRoom"], string[] | null>;
   turn: number;
   score: number;
   capacity: number;

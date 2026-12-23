@@ -3,7 +3,8 @@ import type { Direction, GameState, ItemId, RoomId } from "./types.ts";
 
 const gameKey = "dunnet.game.v1";
 const speechKey = "dunnet.speech.v1";
-const saveVersion = 1;
+const saveVersion = 2;
+const previousSaveVersion = 1;
 const roomIds = new Set<string>(roomDefinitions.map((room) => room.id));
 const itemIds = new Set<string>(itemDefinitions.map((item) => item.id));
 const portableItemIds = new Set<string>(itemDefinitions.filter((item) => item.portable).map((item) => item.id));
@@ -45,6 +46,10 @@ export function loadGameState(storage: PersistenceStorage): GameState | null {
 
   const envelope = expectRecord(parseJson(serialized, "saved game"), "saved game");
   const version = envelope["version"];
+  if (version === previousSaveVersion) {
+    const previousState = expectRecord(envelope["state"], "saved game state");
+    return parseGameState({ ...previousState, roomSnapshots: emptyRoomSnapshots() }, "saved game state");
+  }
   if (version !== saveVersion) {
     throw new Error(`Unsupported saved-game version "${String(version)}".`);
   }
@@ -88,6 +93,7 @@ function parseGameState(value: unknown, path: string): GameState {
     inventory: parseItemArray(record["inventory"], `${path}.inventory`),
     roomObjects: parseRoomObjects(record["roomObjects"], `${path}.roomObjects`),
     diggables: parseDiggables(record["diggables"], `${path}.diggables`),
+    roomSnapshots: parseRoomSnapshots(record["roomSnapshots"], `${path}.roomSnapshots`),
     turn: expectNonNegativeInteger(record["turn"], `${path}.turn`),
     score: expectScore(record["score"], `${path}.score`),
     capacity: expectPositiveInteger(record["capacity"], `${path}.capacity`),
@@ -115,6 +121,12 @@ function validateGameState(state: GameState, path: string): void {
     const previousRoom = roomDefinitions.find((room) => room.id === state.previousRoom);
     if (previousRoom?.exits[state.lastMovement] !== state.currentRoom) {
       throw new Error(`${path} has an inconsistent previous movement.`);
+    }
+  }
+
+  for (const [roomId, snapshot] of Object.entries(state.roomSnapshots)) {
+    if (snapshot !== null && !state.visitedRooms.includes(roomId as RoomId)) {
+      throw new Error(`${path}.roomSnapshots must only contain visited rooms.`);
     }
   }
 
@@ -176,6 +188,25 @@ function parseDiggables(value: unknown, path: string): GameState["diggables"] {
   });
 }
 
+function parseRoomSnapshots(value: unknown, path: string): GameState["roomSnapshots"] {
+  const roomSnapshots = expectRecord(value, path);
+  return createRoomRecord((roomId) => {
+    const snapshot = roomSnapshots[roomId];
+    if (snapshot === null) {
+      return null;
+    }
+    const rows = expectArray(snapshot, `${path}.${roomId}`);
+    if (rows.length === 0) {
+      throw new Error(`${path}.${roomId} must contain at least one row.`);
+    }
+    return rows.map((row, index) => expectString(row, `${path}.${roomId}[${String(index)}]`));
+  });
+}
+
+function emptyRoomSnapshots(): GameState["roomSnapshots"] {
+  return createRoomRecord(() => null);
+}
+
 function createRoomRecord<T>(parseRoom: (roomId: RoomId) => T): Readonly<Record<RoomId, T>> {
   return {
     "dead-end": parseRoom("dead-end"),
@@ -211,6 +242,13 @@ function expectRecord(value: unknown, path: string): Record<string, unknown> {
 function expectArray(value: unknown, path: string): unknown[] {
   if (!Array.isArray(value)) {
     throw new Error(`${path} must be an array.`);
+  }
+  return value;
+}
+
+function expectString(value: unknown, path: string): string {
+  if (typeof value !== "string") {
+    throw new Error(`${path} must be a string.`);
   }
   return value;
 }

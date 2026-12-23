@@ -29,6 +29,7 @@ export interface GameState {
   readonly inventory: readonly ItemId[];
   readonly roomObjects: Readonly<Record<RoomId, readonly ItemId[]>>;
   readonly diggables: Readonly<Record<RoomId, readonly ItemId[] | null>>;
+  readonly roomSnapshots: Readonly<Record<RoomId, readonly string[] | null>>;
   readonly turn: number;
   readonly score: number;
   readonly capacity: number;
@@ -52,6 +53,7 @@ export interface InventoryEntry {
   readonly glyph: string;
   readonly name: string;
   readonly weight: number;
+  readonly actions: readonly ViewAction[];
 }
 
 export interface ViewAction {
@@ -68,10 +70,19 @@ export interface LocationTextSegment {
   readonly text: string;
 }
 
+export interface LocationPreview {
+  readonly explored: boolean;
+  readonly roomId: RoomId | null;
+  readonly name: string;
+  readonly artRows: readonly string[] | null;
+  readonly tooltip: string;
+}
+
 export interface LocationMovementSegment {
   readonly kind: "movement";
   readonly text: string;
   readonly action: ViewAction;
+  readonly preview: LocationPreview;
 }
 
 export interface LocationItemSegment {
@@ -85,6 +96,15 @@ export interface LocationItemSegment {
 export type LocationSegment = LocationTextSegment | LocationMovementSegment | LocationItemSegment;
 export type LocationRow = readonly LocationSegment[];
 
+export interface MapMarker extends LocationPreview {
+  readonly roomId: RoomId;
+  readonly name: string;
+  readonly glyph: "@" | "#";
+  readonly row: number;
+  readonly column: number;
+  readonly current: boolean;
+}
+
 export interface GameView {
   readonly currentRoom: {
     readonly id: RoomId;
@@ -95,6 +115,7 @@ export interface GameView {
   readonly locationRows: readonly string[];
   readonly locationSegments: readonly LocationRow[];
   readonly mapRows: readonly string[];
+  readonly mapMarkers: readonly MapMarker[];
   readonly legend: readonly LegendEntry[];
   readonly inventory: readonly InventoryEntry[];
   readonly actions: readonly ViewAction[];

@@ -15,6 +15,11 @@ removed by type erasure.
 
 ## Step 0–2 UX contract
 
+The reusable interaction and styling patterns are documented in
+[`docs/ux-style-guide.md`](./docs/ux-style-guide.md). New content must reuse those patterns, including item dropdown
+menus, current-location road previews, minimap departure previews, fog for unexplored destinations, and versioned
+persistence migrations.
+
 The prototype renders one pure `GameView` in this panel order: status, current location, minimap, inventory, available
 actions, and messages.
 Every visible action contains exact command text and calls the same `dispatchCommand` path. A game transition returns
@@ -22,7 +27,10 @@ immutable state, messages, and structured effects; the browser renderer does not
 text-to-speech switch reads the current location when enabled and command output thereafter.
 
 The minimap contains only discovered locations. It uses `@` for the player, `#` for prior locations, and dots or slashes
-for connections, without exposing undiscovered room names or contents.
+for connections, without exposing undiscovered room names or contents. Hovering or focusing a minimap marker shows a
+monospace title preview of that location's ASCII layout and items as they were when the room was last left; the current
+room previews its live layout. Road and direction tokens in the current-location drawing show the same preview for explored
+neighbors; unexplored destinations appear only as a foggy placeholder without revealing their name or contents.
 
 The opening slice contains rooms 1 through 7, the initial lamp and dead-end shovel, the road/fork map, coconuts and
 trees, the dirt-road boulder, food, the bear, the brass key, the fork's dig target, and the locked building gate. Its
@@ -31,7 +39,9 @@ CPU card, and the key opens the gate at the end of this slice, while entering th
 Step 3 boundary. Progress and the read-aloud preference are restored automatically from local storage.
 
 The current-location drawing is interactive: road glyphs dispatch the same movement commands as the action buttons, and
-clicking a room item opens an accessible action menu populated from the current `GameView.actions` list.
+clicking a room item opens an accessible action menu populated from the current `GameView.actions` list. Carried items
+in the inventory open the same action menu, while the Available Actions panel keeps only utilities that are not already
+represented by a map or inventory interaction.
 
 Action buttons are contextual: unavailable actions show their reason inline and remain keyboard-focusable, while
 no-op actions such as shaking carried items are not advertised. The Dig action appears only where something is buried,

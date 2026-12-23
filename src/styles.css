@@ -262,6 +262,65 @@ button[aria-disabled="true"]:focus-visible {
   display: block;
 }
 
+.minimap-line {
+  display: block;
+}
+
+.minimap-marker {
+  display: inline;
+  padding: 0 0.08em;
+  border-radius: 0.15rem;
+  color: #f4d37f;
+  cursor: help;
+}
+
+.minimap-marker[data-current="true"] {
+  color: #77d497;
+}
+
+.minimap-marker:hover,
+.minimap-marker:focus-visible {
+  background: #193425;
+  color: #f2fff5;
+  outline: 2px solid #77d497;
+  outline-offset: 0;
+}
+
+.location-tooltip {
+  position: fixed;
+  z-index: 110;
+  overflow: auto;
+  max-width: min(36rem, calc(100vw - 1rem));
+  max-height: calc(100vh - 1rem);
+  border: 1px solid #4b7a5c;
+  border-radius: 0.2rem;
+  padding: 0.55rem 0.7rem;
+  background: #071009;
+  box-shadow: 0 0.6rem 2rem rgb(0 0 0 / 60%);
+  pointer-events: none;
+}
+
+.location-tooltip pre {
+  margin: 0;
+  color: #d8eadc;
+  font-family: inherit;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  white-space: pre;
+}
+
+.location-tooltip-fog {
+  border-color: #3b4941;
+  background:
+    linear-gradient(rgb(24 33 28 / 85%), rgb(13 18 15 / 85%)),
+    repeating-linear-gradient(135deg, transparent 0 6px, rgb(180 200 188 / 4%) 6px 7px);
+}
+
+.location-tooltip-fog pre {
+  color: #93a199;
+  text-shadow: 0 0 0.35rem rgb(190 208 198 / 25%);
+}
+
 .map-token {
   display: inline;
   margin: 0;
@@ -368,13 +427,31 @@ button[aria-disabled="true"]:focus-visible {
 
 .inventory-list li {
   display: flex;
+}
+
+.inventory-item-button,
+.inventory-item-static {
+  display: flex;
   gap: 0.6rem;
   border: 1px solid #2e4838;
   padding: 0.55rem 0.7rem;
   background: #0d1911;
+  color: inherit;
+  text-align: left;
 }
 
-.inventory-list li > span {
+.inventory-item-button span {
+  color: #dbe8de;
+  text-decoration: underline dotted rgb(119 212 151 / 45%);
+  text-underline-offset: 0.18rem;
+}
+
+.inventory-item-button:hover:not([aria-disabled="true"]) span,
+.inventory-item-button:focus-visible span {
+  text-decoration: none;
+}
+
+.inventory-item-static span {
   color: #dbe8de;
 }
 

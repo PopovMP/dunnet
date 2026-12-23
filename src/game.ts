@@ -14,8 +14,10 @@ import type {
   GameView,
   ItemId,
   LocationItemSegment,
+  LocationPreview,
   LocationRow,
   LocationSegment,
+  MapMarker,
   RoomId,
   ViewAction,
 } from "./types.ts";
@@ -28,9 +30,11 @@ export type {
   ItemId,
   LocationItemSegment,
   LocationMovementSegment,
+  LocationPreview,
   LocationRow,
   LocationSegment,
   LocationTextSegment,
+  MapMarker,
   RoomId,
   ViewAction,
 } from "./types.ts";
@@ -77,6 +81,14 @@ const directionAliases: Readonly<Record<string, Direction>> = {
   exit: "out",
 };
 
+const fogPreviewArtRows = [
+  "       +----------------------------------------+",
+  "       |  ~   ~   ~   ~   ~   ~   ~   ~   ~   ~ |",
+  "       |        ?   Fog hides this location   ? |",
+  "       |  ~   ~   ~   ~   ~   ~   ~   ~   ~   ~ |",
+  "       +----------------------------------------+",
+] as const;
+
 const directionLabels: Readonly<Record<Direction, string>> = {
   north: "North",
   south: "South",
@@ -101,6 +113,7 @@ export function createGameState(): GameState {
     inventory: [...initialGameState.inventory],
     roomObjects: cloneRoomObjects(initialGameState.roomObjects),
     diggables: cloneDiggables(initialGameState.diggables),
+    roomSnapshots: createEmptyRoomSnapshots(),
     turn: initialGameState.turn,
     score: initialGameState.score,
     capacity: initialGameState.capacity,
@@ -209,6 +222,8 @@ export function createGameView(stateOrResult: GameState | CommandResult, message
   const carriedWeight = state.inventory.reduce((total, itemId) => total + getItem(itemId).weight, 0);
   const actions = createActions(state);
   const locationSegments = createLocationSegments(state, actions);
+  const locationRows = locationSegments.map((row) => row.map((segment) => segment.text).join(""));
+  const minimap = createMinimap(state, locationRows);
 
   return {
     currentRoom: {
@@ -217,9 +232,10 @@ export function createGameView(stateOrResult: GameState | CommandResult, message
       description: room.description,
     },
     activeRegion: room.region,
-    locationRows: locationSegments.map((row) => row.map((segment) => segment.text).join("")),
+    locationRows,
     locationSegments,
-    mapRows: createMapRows(state),
+    mapRows: minimap.rows,
+    mapMarkers: minimap.markers,
     legend: symbolDefinitions.map(({ glyph, label }) => ({ glyph, label })),
     inventory: state.inventory.map((itemId) => {
       const item = getItem(itemId);
@@ -228,6 +244,7 @@ export function createGameView(stateOrResult: GameState | CommandResult, message
         glyph: item.glyph,
         name: item.name,
         weight: item.weight,
+        actions: actions.filter((action) => action.category === "object" && action.targetId === item.id),
       };
     }),
     actions,
@@ -293,8 +310,16 @@ function enterRoom(state: GameState, roomId: RoomId, direction: Direction): Comm
     previousRoom: state.currentRoom,
     lastMovement: direction,
     visitedRooms,
+    roomSnapshots: {
+      ...state.roomSnapshots,
+      [state.currentRoom]: createLocationLines(state),
+    },
   };
   return result(nextState, [getRoom(roomId).name, describeRoom(nextState)]);
+}
+
+function createLocationLines(state: GameState): readonly string[] {
+  return createLocationSegments(state, createActions(state)).map((row) => row.map((segment) => segment.text).join(""));
 }
 
 function take(state: GameState, target: string): CommandResult {
@@ -623,11 +648,19 @@ function createLocationSegments(state: GameState, actions: readonly ViewAction[]
   const room = getRoom(state.currentRoom);
   const roomDirections = new Set<Direction>([...(Object.keys(room.exits) as Direction[]), ...room.conditionalExits]);
   const movementActions = new Map<Direction, ViewAction>();
+  const movementPreviews = new Map<Direction, LocationPreview>();
   for (const direction of roomDirections) {
     const action = actions.find((candidate) => candidate.category === "movement" && candidate.command === direction);
     if (action !== undefined) {
       movementActions.set(direction, action);
     }
+    const destination = room.exits[direction];
+    movementPreviews.set(
+      direction,
+      destination !== undefined && state.visitedRooms.includes(destination)
+        ? createExploredPreview(destination, state.roomSnapshots[destination])
+        : createFogPreview(),
+    );
   }
 
   const roomItems = [...room.scenery, ...state.roomObjects[state.currentRoom]].map((itemId) => {
@@ -666,24 +699,24 @@ function createLocationSegments(state: GameState, actions: readonly ViewAction[]
 
   const sideRoadWidth = 7;
   const rows: LocationRow[] = [];
-  rows.push(...createCompassRows("top", roomDirections, movementActions, sideRoadWidth, boxWidth));
+  rows.push(...createCompassRows("top", roomDirections, movementActions, movementPreviews, sideRoadWidth, boxWidth));
   boxRows.forEach((line, index) => {
     const isRoadRow = index === 1;
     const row: LocationSegment[] = [];
     row.push(
       isRoadRow && roomDirections.has("west")
-        ? directionalSegment("W .... ", "west", movementActions)
+        ? directionalSegment("W .... ", "west", movementActions, movementPreviews)
         : textSegment(" ".repeat(sideRoadWidth)),
     );
     row.push(...line);
     row.push(
       isRoadRow && roomDirections.has("east")
-        ? directionalSegment(" .... E", "east", movementActions)
+        ? directionalSegment(" .... E", "east", movementActions, movementPreviews)
         : textSegment(" ".repeat(sideRoadWidth)),
     );
     rows.push(row);
   });
-  rows.push(...createCompassRows("bottom", roomDirections, movementActions, sideRoadWidth, boxWidth));
+  rows.push(...createCompassRows("bottom", roomDirections, movementActions, movementPreviews, sideRoadWidth, boxWidth));
 
   const specialDirections = (["up", "down", "in", "out"] as const).filter((direction) => roomDirections.has(direction));
   if (specialDirections.length > 0) {
@@ -692,7 +725,7 @@ function createLocationSegments(state: GameState, actions: readonly ViewAction[]
       if (index > 0) {
         row.push(textSegment(" / "));
       }
-      row.push(directionalSegment(direction.toUpperCase(), direction, movementActions));
+      row.push(directionalSegment(direction.toUpperCase(), direction, movementActions, movementPreviews));
     });
     rows.push(row);
   }
@@ -704,6 +737,7 @@ function createCompassRows(
   side: "top" | "bottom",
   roomDirections: ReadonlySet<Direction>,
   movementActions: ReadonlyMap<Direction, ViewAction>,
+  movementPreviews: ReadonlyMap<Direction, LocationPreview>,
   sideWidth: number,
   boxWidth: number,
 ): readonly LocationRow[] {
@@ -748,7 +782,7 @@ function createCompassRows(
     labelRanges.push({ start: position, end: position + label.length, direction });
   });
 
-  const labelRow = segmentTextWithActions(labels.join(""), labelRanges, movementActions);
+  const labelRow = segmentTextWithActions(labels.join(""), labelRanges, movementActions, movementPreviews);
   const roadRow: LocationRow = [textSegment(roads.join(""))];
   return side === "top" ? [labelRow, roadRow] : [roadRow, labelRow];
 }
@@ -757,6 +791,7 @@ function segmentTextWithActions(
   text: string,
   ranges: readonly { readonly start: number; readonly end: number; readonly direction: Direction }[],
   movementActions: ReadonlyMap<Direction, ViewAction>,
+  movementPreviews: ReadonlyMap<Direction, LocationPreview>,
 ): LocationRow {
   const row: LocationSegment[] = [];
   let cursor = 0;
@@ -765,7 +800,7 @@ function segmentTextWithActions(
       row.push(textSegment(text.slice(cursor, range.start)));
     }
     const token = text.slice(range.start, range.end);
-    row.push(directionalSegment(token, range.direction, movementActions));
+    row.push(directionalSegment(token, range.direction, movementActions, movementPreviews));
     cursor = range.end;
   }
   if (cursor < text.length) {
@@ -778,9 +813,13 @@ function directionalSegment(
   text: string,
   direction: Direction,
   movementActions: ReadonlyMap<Direction, ViewAction>,
+  movementPreviews: ReadonlyMap<Direction, LocationPreview>,
 ): LocationSegment {
   const action = movementActions.get(direction);
-  return action === undefined ? textSegment(text) : { kind: "movement", text, action };
+  const preview = movementPreviews.get(direction);
+  return action === undefined || preview === undefined
+    ? textSegment(text)
+    : { kind: "movement", text, action, preview };
 }
 
 function textSegment(text: string): LocationSegment {
@@ -811,7 +850,12 @@ function trimTrailingSpaces(row: LocationRow): LocationRow {
   return trimmed;
 }
 
-function createMapRows(state: GameState): readonly string[] {
+interface MinimapProjection {
+  readonly rows: readonly string[];
+  readonly markers: readonly MapMarker[];
+}
+
+function createMinimap(state: GameState, currentLocationRows: readonly string[]): MinimapProjection {
   const xSpacing = 4;
   const ySpacing = 2;
   const discoveredRooms = roomDefinitions.filter((room) => state.visitedRooms.includes(room.id));
@@ -841,12 +885,51 @@ function createMapRows(state: GameState): readonly string[] {
     }
   }
 
+  const markers: MapMarker[] = [];
   for (const room of discoveredRooms) {
     const point = position(room);
-    setMapCell(grid, point.x, point.y, room.id === state.currentRoom ? "@" : "#");
+    const current = room.id === state.currentRoom;
+    const glyph: "@" | "#" = current ? "@" : "#";
+    setMapCell(grid, point.x, point.y, glyph);
+    const artRows = current ? currentLocationRows : state.roomSnapshots[room.id];
+    markers.push({
+      ...createExploredPreview(room.id, artRows),
+      roomId: room.id,
+      glyph,
+      row: point.y,
+      column: point.x,
+      current,
+    });
   }
 
-  return grid.map((row) => row.join("").trimEnd());
+  return {
+    rows: grid.map((row) => row.join("").trimEnd()),
+    markers,
+  };
+}
+
+function createExploredPreview(roomId: RoomId, artRows: readonly string[] | null): LocationPreview {
+  const room = getRoom(roomId);
+  return {
+    explored: true,
+    roomId,
+    name: room.name,
+    artRows,
+    tooltip:
+      artRows === null
+        ? `${room.name}\n\nNo departure view was recorded for this location.`
+        : `${room.name}\n\n${artRows.join("\n")}`,
+  };
+}
+
+function createFogPreview(): LocationPreview {
+  return {
+    explored: false,
+    roomId: null,
+    name: "Unexplored location",
+    artRows: null,
+    tooltip: `Unexplored location\n\n${fogPreviewArtRows.join("\n")}`,
+  };
 }
 
 function drawConnection(
@@ -983,6 +1066,18 @@ function cloneDiggables(diggables: GameState["diggables"]): GameState["diggables
     "building-front": diggables["building-front"] === null ? null : [...diggables["building-front"]],
     "southeast-road": diggables["southeast-road"] === null ? null : [...diggables["southeast-road"]],
     "bear-hangout": diggables["bear-hangout"] === null ? null : [...diggables["bear-hangout"]],
+  };
+}
+
+function createEmptyRoomSnapshots(): GameState["roomSnapshots"] {
+  return {
+    "dead-end": null,
+    "dirt-road": null,
+    fork: null,
+    "northeast-road": null,
+    "building-front": null,
+    "southeast-road": null,
+    "bear-hangout": null,
   };
 }
 

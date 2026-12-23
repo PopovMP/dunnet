@@ -5,7 +5,7 @@ import { selectFocusAction } from "./focus.ts";
 import { createCommandNarration } from "./speech.ts";
 import { loadGameState, loadSpeechPreference, saveGameState, saveSpeechPreference } from "./persistence.ts";
 import type { PersistenceStorage } from "./persistence.ts";
-import type { ActionCategory, GameView, LocationItemSegment, ViewAction } from "./types.ts";
+import type { ActionCategory, GameView, LocationPreview, MapMarker, ViewAction } from "./types.ts";
 
 const statusRoom = requireElement("#status-room");
 const statusMode = requireElement("#status-mode");
@@ -37,6 +37,7 @@ let state = createGameState();
 let initialMessages = ["Your lamp is ready."];
 let speechEnabled = false;
 let openItemMenu: { readonly anchor: HTMLButtonElement; readonly menu: HTMLElement } | null = null;
+let openLocationTooltip: { readonly anchor: HTMLElement; readonly tooltip: HTMLElement } | null = null;
 
 try {
   storage = window.localStorage;
@@ -174,10 +175,12 @@ document.addEventListener("keydown", (event) => {
 
 window.addEventListener("resize", () => {
   closeItemMenu();
+  closeLocationTooltip();
 });
 document.addEventListener(
   "scroll",
   (event) => {
+    closeLocationTooltip();
     if (openItemMenu !== null && event.target instanceof Node && openItemMenu.menu.contains(event.target)) {
       return;
     }
@@ -221,9 +224,20 @@ function dispatch(command: string, spokenAction: string): void {
     ...Array.from(locationRows.querySelectorAll<HTMLButtonElement>("button[data-command]:not([aria-disabled='true'])")),
     ...Array.from(actions.querySelectorAll<HTMLButtonElement>("button[data-command]:not([aria-disabled='true'])")),
   ];
-  const replacement =
-    enabledButtons.find((button) => button.dataset["command"] === focusAction?.command) ?? enabledButtons[0];
-  replacement?.focus();
+  const matchingButton = enabledButtons.find((button) => button.dataset["command"] === focusAction?.command);
+  if (matchingButton !== undefined) {
+    matchingButton.focus();
+    return;
+  }
+  const targetId = focusAction?.targetId;
+  const itemButton =
+    targetId === null || targetId === undefined
+      ? undefined
+      : [
+          ...Array.from(locationRows.querySelectorAll<HTMLButtonElement>("button[data-item-id]")),
+          ...Array.from(inventory.querySelectorAll<HTMLButtonElement>("button[data-item-id]")),
+        ].find((button) => button.dataset["itemId"] === targetId);
+  (itemButton ?? enabledButtons[0])?.focus();
 }
 
 function render(view: GameView): void {
@@ -233,11 +247,14 @@ function render(view: GameView): void {
   statusScore.textContent = `${String(view.status.score)} / ${String(view.status.maximumScore)}`;
 
   mapRegion.textContent = view.activeRegion;
-  mapRows.textContent = view.mapRows.join("\n");
+  renderMinimap(view);
   locationName.textContent = view.currentRoom.name;
   renderLocation(view);
   locationMap.setAttribute("aria-label", `Current location: ${view.currentRoom.name}. ${view.currentRoom.description}`);
-  map.setAttribute("aria-label", `Discovered-location minimap. Current location: ${view.currentRoom.name}.`);
+  map.setAttribute(
+    "aria-label",
+    `Discovered-location minimap. Current location: ${view.currentRoom.name}. Hover or focus a location marker to preview the layout from when you left it.`,
+  );
   mapDescription.textContent = [
     `Current location: ${view.currentRoom.name}.`,
     `Region: ${view.activeRegion}.`,
@@ -262,6 +279,118 @@ function renderLegend(view: GameView): void {
   legend.replaceChildren(...entries);
 }
 
+function renderMinimap(view: GameView): void {
+  closeLocationTooltip();
+  const markers = new Map(view.mapMarkers.map((marker) => [markerKey(marker.row, marker.column), marker]));
+  const rows = view.mapRows.map((row, rowIndex) => {
+    const line = document.createElement("span");
+    line.className = "minimap-line";
+    let plainText = "";
+    const flushPlainText = () => {
+      if (plainText.length > 0) {
+        line.append(document.createTextNode(plainText));
+        plainText = "";
+      }
+    };
+
+    for (let column = 0; column < row.length; column += 1) {
+      const marker = markers.get(markerKey(rowIndex, column));
+      if (marker === undefined) {
+        plainText += row.charAt(column);
+        continue;
+      }
+      flushPlainText();
+      line.append(createMinimapMarker(marker));
+    }
+    flushPlainText();
+    return line;
+  });
+  mapRows.replaceChildren(...rows);
+}
+
+function createMinimapMarker(marker: MapMarker): HTMLElement {
+  const element = document.createElement("span");
+  element.className = "minimap-marker";
+  element.dataset["roomId"] = marker.roomId;
+  element.dataset["current"] = String(marker.current);
+  element.tabIndex = 0;
+  element.setAttribute("role", "img");
+  element.setAttribute(
+    "aria-label",
+    marker.current
+      ? `${marker.name}, current location. Hover or focus to preview this location.`
+      : `${marker.name}, visited location. Hover or focus to preview the layout from when you left it.`,
+  );
+  element.textContent = marker.glyph;
+  attachLocationPreview(element, marker);
+  return element;
+}
+
+function markerKey(row: number, column: number): string {
+  return `${String(row)}:${String(column)}`;
+}
+
+function attachLocationPreview(anchor: HTMLElement, preview: LocationPreview): void {
+  anchor.addEventListener("mouseenter", () => {
+    showLocationTooltip(anchor, preview);
+  });
+  anchor.addEventListener("mouseleave", () => {
+    if (document.activeElement !== anchor) {
+      closeLocationTooltip(anchor);
+    }
+  });
+  anchor.addEventListener("focus", () => {
+    showLocationTooltip(anchor, preview);
+  });
+  anchor.addEventListener("blur", () => {
+    closeLocationTooltip(anchor);
+  });
+}
+
+function showLocationTooltip(anchor: HTMLElement, preview: LocationPreview): void {
+  if (openLocationTooltip?.anchor === anchor) {
+    return;
+  }
+  closeLocationTooltip();
+
+  const tooltip = document.createElement("div");
+  tooltip.className = preview.explored ? "location-tooltip" : "location-tooltip location-tooltip-fog";
+  tooltip.id = "location-tooltip";
+  tooltip.setAttribute("role", "tooltip");
+  const art = document.createElement("pre");
+  art.textContent = preview.tooltip;
+  tooltip.append(art);
+  document.body.append(tooltip);
+  anchor.setAttribute("aria-describedby", tooltip.id);
+  openLocationTooltip = { anchor, tooltip };
+  positionLocationTooltip();
+}
+
+function positionLocationTooltip(): void {
+  if (openLocationTooltip === null) {
+    return;
+  }
+  const margin = 8;
+  const anchorRect = openLocationTooltip.anchor.getBoundingClientRect();
+  const tooltipRect = openLocationTooltip.tooltip.getBoundingClientRect();
+  const left = Math.max(margin, Math.min(anchorRect.left, window.innerWidth - tooltipRect.width - margin));
+  let top = anchorRect.bottom + 6;
+  if (top + tooltipRect.height > window.innerHeight - margin) {
+    top = Math.max(margin, anchorRect.top - tooltipRect.height - 6);
+  }
+  openLocationTooltip.tooltip.style.left = `${String(left)}px`;
+  openLocationTooltip.tooltip.style.top = `${String(top)}px`;
+}
+
+function closeLocationTooltip(anchor?: HTMLElement): void {
+  if (openLocationTooltip === null || (anchor !== undefined && openLocationTooltip.anchor !== anchor)) {
+    return;
+  }
+  openLocationTooltip.anchor.removeAttribute("aria-describedby");
+  openLocationTooltip.tooltip.remove();
+  openLocationTooltip = null;
+}
+
 function renderInventory(view: GameView): void {
   capacity.textContent = `Capacity: ${String(view.status.carriedWeight)} / ${String(view.status.capacity)} lb`;
 
@@ -279,7 +408,27 @@ function renderInventory(view: GameView): void {
     const weight = document.createElement("small");
     name.textContent = `${item.glyph} ${item.name}`;
     weight.textContent = `[${String(item.weight)} lb]`;
-    entry.append(name, weight);
+
+    if (item.actions.length === 0) {
+      const staticEntry = document.createElement("span");
+      staticEntry.className = "inventory-item-static";
+      staticEntry.append(name, weight);
+      entry.append(staticEntry);
+      return entry;
+    }
+
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "inventory-item-button";
+    button.dataset["itemId"] = item.id;
+    button.setAttribute("aria-haspopup", "menu");
+    button.setAttribute("aria-expanded", "false");
+    button.setAttribute("aria-label", `${item.name}, ${String(item.weight)} lb. Choose an action.`);
+    button.append(name, weight);
+    button.addEventListener("click", () => {
+      openItemMenuFor(button, item);
+    });
+    entry.append(button);
     return entry;
   });
   inventory.replaceChildren(...entries);
@@ -361,6 +510,7 @@ function renderLocation(view: GameView): void {
         button.className = "map-token movement-token";
         button.textContent = segment.text;
         setupActionButton(button, segment.action, segment.action.label);
+        attachLocationPreview(button, segment.preview);
         line.append(button);
       } else {
         const button = document.createElement("button");
@@ -405,7 +555,10 @@ function dispatchFromButton(button: { readonly dataset: Readonly<Record<string, 
   }
 }
 
-function openItemMenuFor(anchor: HTMLButtonElement, segment: LocationItemSegment): void {
+function openItemMenuFor(
+  anchor: HTMLButtonElement,
+  item: { readonly name: string; readonly actions: readonly ViewAction[] },
+): void {
   if (openItemMenu?.anchor === anchor) {
     closeItemMenu();
     return;
@@ -415,13 +568,13 @@ function openItemMenuFor(anchor: HTMLButtonElement, segment: LocationItemSegment
   const menu = document.createElement("div");
   menu.className = "item-action-menu";
   menu.setAttribute("role", "menu");
-  menu.setAttribute("aria-label", `Actions for ${segment.name}`);
+  menu.setAttribute("aria-label", `Actions for ${item.name}`);
   const title = document.createElement("p");
   title.className = "item-action-title";
-  title.textContent = segment.name;
+  title.textContent = item.name;
   menu.append(title);
 
-  for (const action of segment.actions) {
+  for (const action of item.actions) {
     const button = document.createElement("button");
     button.className = "item-action-button";
     button.setAttribute("role", "menuitem");

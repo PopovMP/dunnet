@@ -68,6 +68,107 @@ void test("projects only discovered locations as a spoiler-free minimap", () => 
   assert.match(diagonalMap, /\//);
 });
 
+void test("records each room's location art when leaving it", () => {
+  const leftDeadEnd = dispatchCommand(createGameState(), "east").state;
+  const deadEndSnapshot = leftDeadEnd.roomSnapshots["dead-end"];
+
+  assert.ok(deadEndSnapshot);
+  const art = deadEndSnapshot.join("\n");
+  assert.match(art, /@ DEAD END/);
+  assert.match(art, /\* Shovel/);
+  assert.match(art, /\.{4} E/);
+  assert.equal(leftDeadEnd.roomSnapshots["dirt-road"], null);
+  assert.equal(art, createGameView(createGameState()).locationRows.join("\n"));
+
+  const leftWithoutShovel = runCommands(createGameState(), "take shovel", "east").state;
+  assert.doesNotMatch(leftWithoutShovel.roomSnapshots["dead-end"]?.join("\n") ?? "", /Shovel/);
+});
+
+void test("minimap markers expose departure art as hover tooltips", () => {
+  const atDirtRoad = dispatchCommand(createGameState(), "east");
+  const view = createGameView(atDirtRoad);
+  const deadEnd = view.mapMarkers.find((marker) => marker.roomId === "dead-end");
+  const dirtRoad = view.mapMarkers.find((marker) => marker.roomId === "dirt-road");
+
+  assert.ok(deadEnd);
+  assert.ok(dirtRoad);
+  assert.deepEqual(
+    view.mapMarkers.map((marker) => marker.roomId),
+    ["dead-end", "dirt-road"],
+  );
+  assert.equal(deadEnd.glyph, "#");
+  assert.equal(deadEnd.current, false);
+  assert.equal(deadEnd.row, 0);
+  assert.equal(deadEnd.column, 0);
+  assert.match(deadEnd.tooltip, /^Dead end\n\n/);
+  assert.match(deadEnd.tooltip, /@ DEAD END/);
+  assert.match(deadEnd.tooltip, /\* Shovel/);
+  assert.equal(deadEnd.artRows?.join("\n"), atDirtRoad.state.roomSnapshots["dead-end"]?.join("\n"));
+  assert.equal(dirtRoad.glyph, "@");
+  assert.equal(dirtRoad.current, true);
+  assert.match(dirtRoad.tooltip, /# Boulder/);
+  assert.equal(dirtRoad.artRows?.join("\n"), view.locationRows.join("\n"));
+});
+
+void test("minimap tooltip snapshots stay frozen until the room is left again", () => {
+  const atDirtRoad = dispatchCommand(createGameState(), "east").state;
+  const returned = dispatchCommand(atDirtRoad, "west").state;
+  const currentDeadEnd = createGameView(returned).mapMarkers.find((marker) => marker.roomId === "dead-end");
+
+  assert.ok(currentDeadEnd);
+  assert.equal(currentDeadEnd.current, true);
+  assert.match(currentDeadEnd.tooltip, /\* Shovel/);
+  assert.match(
+    createGameView(returned).mapMarkers.find((marker) => marker.roomId === "dirt-road")?.tooltip ?? "",
+    /# Boulder/,
+  );
+
+  const leftAgain = dispatchCommand(dispatchCommand(returned, "take shovel").state, "east").state;
+  const updatedDeadEnd = createGameView(leftAgain).mapMarkers.find((marker) => marker.roomId === "dead-end");
+
+  assert.ok(updatedDeadEnd);
+  assert.equal(updatedDeadEnd.current, false);
+  assert.doesNotMatch(updatedDeadEnd.tooltip, /Shovel/);
+});
+
+void test("main-map directions preview explored neighbors and fog unexplored ones", () => {
+  const startView = createGameView(createGameState());
+  const startEast = findMovementSegment(startView, "east");
+
+  assert.equal(startEast.preview.explored, false);
+  assert.equal(startEast.preview.roomId, null);
+  assert.match(startEast.preview.tooltip, /Unexplored location/);
+  assert.doesNotMatch(startEast.preview.tooltip, /Dirt road|Boulder/i);
+
+  const atDirtRoad = createGameView(dispatchCommand(createGameState(), "east"));
+  const west = findMovementSegment(atDirtRoad, "west");
+  const east = findMovementSegment(atDirtRoad, "east");
+
+  assert.equal(west.preview.explored, true);
+  assert.equal(west.preview.roomId, "dead-end");
+  assert.equal(west.preview.name, "Dead end");
+  assert.match(west.preview.tooltip, /@ DEAD END/);
+  assert.match(west.preview.tooltip, /\* Shovel/);
+  assert.equal(west.preview.artRows?.join("\n"), atDirtRoad.mapMarkers[0]?.artRows?.join("\n"));
+  assert.equal(east.preview.explored, false);
+  assert.match(east.preview.tooltip, /Fog hides this location/);
+  assert.doesNotMatch(east.preview.tooltip, /Fork|Soft ground/i);
+});
+
+void test("main-map neighbor previews use the snapshot from leaving that room", () => {
+  const atForkWithLampDropped = dispatchCommand(
+    runCommands(createGameState(), "east", "east").state,
+    "drop lamp",
+  ).state;
+  const backAtDirtRoad = dispatchCommand(atForkWithLampDropped, "west").state;
+  const forkPreview = findMovementSegment(createGameView(backAtDirtRoad), "east").preview;
+
+  assert.equal(forkPreview.explored, true);
+  assert.equal(forkPreview.roomId, "fork");
+  assert.match(forkPreview.tooltip, /! Lamp/);
+  assert.match(forkPreview.tooltip, /~ Soft ground/);
+});
+
 void test("draws the current room, local items, and roads separately from the minimap", () => {
   const start = createGameView(createGameState());
   const dirtRoad = createGameView(dispatchCommand(createGameState(), "east"));
@@ -117,7 +218,7 @@ void test("exposes interactive road and item segments derived from actions", () 
   assert.ok(startView.locationRows.some((row) => row.trimStart().startsWith(`+${"-".repeat(40)}+`)));
 });
 
-void test("removes map movement and room-item actions from the available actions panel", () => {
+void test("removes map and inventory actions from the available actions panel", () => {
   const view = createGameView(createGameState());
   const panelActions = selectActionPanelActions(view);
   const panelCommands = panelActions.map((action) => action.command);
@@ -126,17 +227,36 @@ void test("removes map movement and room-item actions from the available actions
   assert.ok(!panelCommands.includes("take shovel"));
   assert.ok(!panelCommands.includes("examine tree"));
   assert.ok(!panelCommands.includes("shake tree"));
-  assert.ok(panelCommands.includes("examine lamp"));
-  assert.ok(panelCommands.includes("drop lamp"));
+  assert.ok(!panelCommands.includes("examine lamp"));
+  assert.ok(!panelCommands.includes("drop lamp"));
   assert.ok(panelCommands.includes("score"));
   assert.ok(panelCommands.includes("help"));
+  assert.ok(panelActions.every((action) => action.category === "utility"));
+
+  const lampEntry = view.inventory.find((entry) => entry.id === "lamp");
+  assert.ok(lampEntry);
+  assert.deepEqual(
+    lampEntry.actions.map((action) => action.command),
+    ["examine lamp", "drop lamp"],
+  );
+  assert.deepEqual(
+    lampEntry.actions,
+    view.actions.filter((action) => action.category === "object" && action.targetId === "lamp"),
+  );
+
+  const atForkWithShovel = createGameView(runCommands(createGameState(), "take shovel", "east", "east"));
+  const forkPanel = selectActionPanelActions(atForkWithShovel);
+  assert.ok(forkPanel.some((action) => action.command === "dig"));
+  assert.ok(forkPanel.every((action) => action.category === "utility"));
+  assert.ok(!forkPanel.some((action) => action.command === "drop shovel"));
 
   const atGate = createGameView(runCommands(createGameState(), "east", "east", "ne", "ne"));
   const gatePanel = selectActionPanelActions(atGate);
   assert.ok(!gatePanel.some((action) => action.command === "in"));
   assert.ok(!gatePanel.some((action) => action.command === "southwest"));
   assert.ok(!gatePanel.some((action) => action.command === "examine gate"));
-  assert.ok(gatePanel.some((action) => action.command === "examine lamp"));
+  assert.ok(!gatePanel.some((action) => action.command === "examine lamp"));
+  assert.ok(gatePanel.some((action) => action.command === "score"));
 });
 
 void test("derives only useful contextual actions and disabled reasons", () => {
