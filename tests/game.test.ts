@@ -2,6 +2,7 @@ import { strict as assert } from "node:assert";
 import { test } from "node:test";
 
 import { selectActionPanelActions } from "../src/action-panel.ts";
+import { roomDefinitions } from "../src/data.ts";
 import { selectFocusAction } from "../src/focus.ts";
 import { createGameState, createGameView, describeRoom, dispatchCommand, runCommand } from "../src/game.ts";
 import { createCommandNarration, expandSpokenDirections } from "../src/speech.ts";
@@ -68,6 +69,61 @@ void test("projects only discovered locations as a spoiler-free minimap", () => 
   assert.match(diagonalMap, /\//);
 });
 
+void test("limits the minimap to the current room and six nearby discoveries", () => {
+  const state = createGameState();
+  const fullyExplored: GameState = {
+    ...state,
+    currentRoom: "fork",
+    visitedRooms: roomDefinitions.map((room) => room.id),
+  };
+  const view = createGameView(fullyExplored);
+  const markerIds = view.mapMarkers.map((marker) => marker.roomId);
+  const currentRoom = roomDefinitions.find((room) => room.id === fullyExplored.currentRoom);
+
+  assert.ok(currentRoom);
+  assert.equal(view.mapMarkers.length, 7);
+  assert.ok(markerIds.includes("fork"));
+  for (const neighbor of ["dirt-road", "northeast-road", "southeast-road"] as const) {
+    assert.ok(markerIds.includes(neighbor), `Expected directly connected room ${neighbor} in the local map.`);
+  }
+  assert.ok(view.mapMarkers.every((marker) => fullyExplored.visitedRooms.includes(marker.roomId)));
+
+  const distance = (room: (typeof roomDefinitions)[number]) =>
+    Math.hypot(room.layout.x - currentRoom.layout.x, room.layout.y - currentRoom.layout.y);
+  const farthest = [...roomDefinitions].sort((left, right) => distance(right) - distance(left))[0];
+  assert.ok(farthest);
+  assert.ok(!markerIds.includes(farthest.id));
+
+  const nearby = roomDefinitions
+    .filter(
+      (room) => room.id !== currentRoom.id && !["dirt-road", "northeast-road", "southeast-road"].includes(room.id),
+    )
+    .sort((left, right) => distance(left) - distance(right) || left.legacyId - right.legacyId)
+    .slice(0, 3)
+    .map((room) => room.id);
+  assert.deepEqual(
+    markerIds.filter((roomId) => nearby.includes(roomId)),
+    nearby,
+  );
+});
+
+void test("minimap local windows never include unvisited rooms or their contents", () => {
+  const state = createGameState();
+  const discovered = ["fork", "dead-end", "dirt-road", "northeast-road", "southeast-road"] as const;
+  const view = createGameView({
+    ...state,
+    currentRoom: "fork",
+    visitedRooms: [...discovered],
+  });
+  const serialized = JSON.stringify({
+    rows: view.mapRows,
+    markers: view.mapMarkers,
+  });
+
+  assert.deepEqual(view.mapMarkers.map((marker) => marker.roomId).sort(), [...discovered].sort());
+  assert.doesNotMatch(serialized, /Building front|Bear hangout|Boulder|Coconuts/i);
+});
+
 void test("records each room's location art when leaving it", () => {
   const leftDeadEnd = dispatchCommand(createGameState(), "east").state;
   const deadEndSnapshot = leftDeadEnd.roomSnapshots["dead-end"];
@@ -94,7 +150,7 @@ void test("minimap markers expose departure art as hover tooltips", () => {
   assert.ok(dirtRoad);
   assert.deepEqual(
     view.mapMarkers.map((marker) => marker.roomId),
-    ["dead-end", "dirt-road"],
+    ["dirt-road", "dead-end"],
   );
   assert.equal(deadEnd.glyph, "#");
   assert.equal(deadEnd.current, false);
@@ -149,7 +205,10 @@ void test("main-map directions preview explored neighbors and fog unexplored one
   assert.equal(west.preview.name, "Dead end");
   assert.match(west.preview.tooltip, /@ DEAD END/);
   assert.match(west.preview.tooltip, /\* Shovel/);
-  assert.equal(west.preview.artRows?.join("\n"), atDirtRoad.mapMarkers[0]?.artRows?.join("\n"));
+  assert.equal(
+    west.preview.artRows?.join("\n"),
+    atDirtRoad.mapMarkers.find((marker) => marker.roomId === "dead-end")?.artRows?.join("\n"),
+  );
   assert.equal(east.preview.explored, false);
   assert.match(east.preview.tooltip, /Fog hides this location/);
   assert.doesNotMatch(east.preview.tooltip, /Fork|Soft ground/i);
@@ -302,9 +361,30 @@ void test("creates story-like narration for actions and their output", () => {
 
   assert.equal(
     createCommandNarration(eastAction, state, movement),
-    "You head east. You arrive at east west Dirt road. You are on the continuation of a dirt road. There are more trees on both sides of you. The road continues to the east and west.",
+    "You head east. You arrive at east west Dirt road. You are on the continuation of a dirt road. There are more trees on both sides of you. The road continues to the east and west. New location discovered and added to your minimap.",
   );
-  assert.equal(createCommandNarration(dropAction, state, dropped), "You drop the lamp. You set it down beside you.");
+  assert.equal(createCommandNarration(dropAction, state, dropped), "You drop the lamp.");
+});
+
+void test("movement reports a first visit once and exposes inline blocked-exit guidance", () => {
+  const east = dispatchCommand(createGameState(), "east");
+  assert.equal(east.messages[0], "E/W Dirt road");
+  assert.ok(east.messages.includes("New location discovered and added to your minimap."));
+
+  const west = dispatchCommand(east.state, "west");
+  const eastAgain = dispatchCommand(west.state, "east");
+  assert.ok(!eastAgain.messages.includes("New location discovered and added to your minimap."));
+
+  const atGate = createGameView(runCommands(createGameState(), "east", "east", "northeast", "northeast"));
+  assert.deepEqual(atGate.blockedExits, [
+    { label: "Unlock gate (northeast)", reason: "Requires brass key" },
+    { label: "Unlock gate (in)", reason: "Requires brass key" },
+  ]);
+});
+
+void test("take and drop messages identify the item", () => {
+  assert.deepEqual(dispatchCommand(createGameState(), "take shovel").messages, ["You take the shovel."]);
+  assert.deepEqual(dispatchCommand(createGameState(), "drop lamp").messages, ["You drop the lamp."]);
 });
 
 void test("expands every compass abbreviation for voice-over", () => {

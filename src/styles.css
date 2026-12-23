@@ -1,6 +1,6 @@
 :root {
   color-scheme: dark;
-  font-family: "Courier New", Courier, monospace;
+  font-family: ui-monospace, "Cascadia Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
   background: #070b08;
   color: #d4ded6;
 }
@@ -42,7 +42,7 @@ button:focus-visible {
 button[aria-disabled="true"],
 button:disabled {
   border-color: #29372e;
-  color: #657269;
+  color: #8b9a90;
   cursor: not-allowed;
 }
 
@@ -227,7 +227,7 @@ button[aria-disabled="true"]:focus-visible {
 }
 
 .panel-heading > span {
-  color: #8b9b90;
+  color: #a6b5aa;
   font-size: 0.75rem;
 }
 
@@ -336,12 +336,15 @@ button[aria-disabled="true"]:focus-visible {
 
 .map-token.movement-token {
   color: #f4d37f;
+  font-weight: 700;
+  text-decoration: underline dotted rgb(244 211 127 / 62%);
+  text-underline-offset: 0.2rem;
 }
 
 .map-token.item-token {
   color: #d8eadc;
-  text-decoration: underline dotted rgb(119 212 151 / 45%);
-  text-underline-offset: 0.18rem;
+  text-decoration: underline dotted rgb(119 212 151 / 78%);
+  text-underline-offset: 0.2rem;
 }
 
 .map-token:hover:not([aria-disabled="true"]),
@@ -354,9 +357,9 @@ button[aria-disabled="true"]:focus-visible {
 }
 
 .map-token[aria-disabled="true"] {
-  color: #657269;
+  color: #8b9a90;
   cursor: not-allowed;
-  text-decoration: none;
+  text-decoration: line-through dotted;
 }
 
 .item-action-menu {
@@ -401,7 +404,7 @@ button[aria-disabled="true"]:focus-visible {
   flex-wrap: wrap;
   gap: 0.55rem 1.1rem;
   margin: 0.8rem 0;
-  color: #8d9b91;
+  color: #a7b5ab;
   font-size: 0.75rem;
 }
 
@@ -414,6 +417,31 @@ button[aria-disabled="true"]:focus-visible {
   margin: 0;
   color: #b8c5bc;
   line-height: 1.55;
+}
+
+.interaction-hint {
+  margin: 0.75rem 0 0;
+  color: #a9c9b2;
+  font-size: 0.76rem;
+  line-height: 1.45;
+}
+
+.blocked-exits {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0.65rem 0 0;
+  padding: 0.65rem 0.75rem;
+  border-left: 2px solid #c1a45b;
+  background: rgb(193 164 91 / 8%);
+  color: #e0d4ae;
+  font-size: 0.76rem;
+  line-height: 1.4;
+  list-style: none;
+}
+
+.blocked-exits strong {
+  color: #f4d37f;
+  font-weight: 700;
 }
 
 .inventory-list {
@@ -456,11 +484,11 @@ button[aria-disabled="true"]:focus-visible {
 }
 
 .inventory-list small {
-  color: #7f9185;
+  color: #9aaca0;
 }
 
 .empty-inventory {
-  color: #718078;
+  color: #93a198;
 }
 
 .action-groups {
@@ -477,7 +505,7 @@ button[aria-disabled="true"]:focus-visible {
 
 .action-group h3 {
   padding-top: 0.6rem;
-  color: #73887b;
+  color: #98aa9f;
 }
 
 .action-buttons {
@@ -507,7 +535,7 @@ button[aria-disabled="true"]:focus-visible {
 }
 
 .messages .muted-message {
-  color: #68766d;
+  color: #91a097;
 }
 
 footer {
@@ -515,7 +543,7 @@ footer {
   justify-content: space-between;
   gap: 1rem;
   padding: 0.8rem 0;
-  color: #68776d;
+  color: #93a198;
   font-size: 0.72rem;
 }
 

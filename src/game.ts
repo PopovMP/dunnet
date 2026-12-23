@@ -583,6 +583,11 @@ export function createGameView(stateOrResult: GameState | CommandResult, message
   const locationSegments = createLocationSegments(state, actions);
   const locationRows = locationSegments.map((row) => row.map((segment) => segment.text).join(""));
   const minimap = createMinimap(state, locationRows);
+  const blockedExits = actions.flatMap((action) =>
+    action.category === "movement" && action.disabledReason !== null
+      ? [{ label: action.label, reason: action.disabledReason }]
+      : [],
+  );
 
   return {
     currentRoom: {
@@ -591,6 +596,8 @@ export function createGameView(stateOrResult: GameState | CommandResult, message
       description: describeRoom(state),
     },
     activeRegion: room.region,
+    locationHint: gameMessages.locationHint,
+    blockedExits,
     locationRows,
     locationSegments,
     mapRows: minimap.rows,
@@ -853,7 +860,8 @@ function move(state: GameState, direction: Direction): CommandResult {
 }
 
 function enterRoom(state: GameState, roomId: RoomId, direction: Direction): CommandResult {
-  const visitedRooms = state.visitedRooms.includes(roomId) ? state.visitedRooms : [...state.visitedRooms, roomId];
+  const firstVisit = !state.visitedRooms.includes(roomId);
+  const visitedRooms = firstVisit ? [...state.visitedRooms, roomId] : state.visitedRooms;
   const won = roomId === "winners-room" && endgameScore(state) === 110;
   let nextState: GameState = {
     ...state,
@@ -876,9 +884,17 @@ function enterRoom(state: GameState, roomId: RoomId, direction: Direction): Comm
       currentQuestionId: questionId,
       pendingPrompt: { kind: "question", questionId },
     };
-    return result(nextState, [getRoom(roomId).name, getQuestion(questionId).question]);
+    const messages = [
+      getRoom(roomId).name,
+      ...(firstVisit ? [gameMessages.firstVisit] : []),
+      getQuestion(questionId).question,
+    ];
+    return result(nextState, messages);
   }
   let messages: string[] = [getRoom(roomId).name, describeRoom(nextState)];
+  if (firstVisit) {
+    messages.push(gameMessages.firstVisit);
+  }
   if (roomId === "sauna" && nextState.saunaLevel === 3) {
     const melted = meltSaunaItems(nextState);
     nextState = melted.state;
@@ -929,10 +945,11 @@ function take(state: GameState, target: string): CommandResult {
     return result(state, [gameMessages.loadTooHeavy]);
   }
 
+  const takeMessage = gameMessages.taken.replace("{item}", item.name.toLowerCase());
   const messages =
     item.id === "towel" && state.currentRoom === "red-room"
-      ? [gameMessages.taken, gameMessages.towelRevealsHole]
-      : [gameMessages.taken];
+      ? [takeMessage, gameMessages.towelRevealsHole]
+      : [takeMessage];
   const nextState: GameState = {
     ...state,
     inventory: [...state.inventory, item.id],
@@ -1026,7 +1043,9 @@ function dropCarriedItem(state: GameState, itemId: ItemId): CommandResult {
   let droppedRoomObjects = withRoomObjects(state.roomObjects, state.currentRoom, roomObjects);
   let jarContents = state.jarContents;
   const spillsJarContents = itemId === "jar" && jarContents.length > 0;
-  const messages = spillsJarContents ? [] : [gameMessages.dropped];
+  const messages = spillsJarContents
+    ? []
+    : [gameMessages.dropped.replace("{item}", getItem(itemId).name.toLowerCase())];
   if (itemId === "weight" && state.currentRoom === "maze-button-room") {
     messages.push(gameMessages.mazePassageOpened);
   }
@@ -2888,26 +2907,52 @@ interface MinimapProjection {
   readonly markers: readonly MapMarker[];
 }
 
+const minimapNearbyRoomLimit = 6;
+
 function createMinimap(state: GameState, currentLocationRows: readonly string[]): MinimapProjection {
   const xSpacing = 4;
   const ySpacing = 2;
   const discoveredRooms = roomDefinitions.filter((room) => state.visitedRooms.includes(room.id));
-  const minX = Math.min(...discoveredRooms.map((room) => room.layout.x));
-  const minY = Math.min(...discoveredRooms.map((room) => room.layout.y));
-  const maxX = Math.max(...discoveredRooms.map((room) => room.layout.x));
-  const maxY = Math.max(...discoveredRooms.map((room) => room.layout.y));
+  const currentRoom = getRoom(state.currentRoom);
+  const discoveredIds = new Set(discoveredRooms.map((room) => room.id));
+  const directNeighborIds = new Set<RoomId>(
+    Object.values(currentRoom.exits).filter((roomId) => discoveredIds.has(roomId)),
+  );
+  for (const room of discoveredRooms) {
+    if (Object.values(room.exits).includes(currentRoom.id)) {
+      directNeighborIds.add(room.id);
+    }
+  }
+  const byDistanceFromCurrent = (
+    left: (typeof discoveredRooms)[number],
+    right: (typeof discoveredRooms)[number],
+  ): number => {
+    const distanceDifference = layoutDistance(currentRoom, left) - layoutDistance(currentRoom, right);
+    return distanceDifference === 0 ? left.legacyId - right.legacyId : distanceDifference;
+  };
+  const visibleRooms = [
+    currentRoom,
+    ...discoveredRooms.filter((room) => directNeighborIds.has(room.id)).sort(byDistanceFromCurrent),
+    ...discoveredRooms
+      .filter((room) => room.id !== currentRoom.id && !directNeighborIds.has(room.id))
+      .sort(byDistanceFromCurrent),
+  ].slice(0, minimapNearbyRoomLimit + 1);
+  const visibleIds = new Set(visibleRooms.map((room) => room.id));
+  const minX = Math.min(...visibleRooms.map((room) => room.layout.x));
+  const minY = Math.min(...visibleRooms.map((room) => room.layout.y));
+  const maxX = Math.max(...visibleRooms.map((room) => room.layout.x));
+  const maxY = Math.max(...visibleRooms.map((room) => room.layout.y));
   const width = (maxX - minX) * xSpacing + 1;
   const height = (maxY - minY) * ySpacing + 1;
   const grid = Array.from({ length: height }, () => " ".repeat(width).split(""));
-  const position = (room: (typeof discoveredRooms)[number]) => ({
+  const position = (room: (typeof visibleRooms)[number]) => ({
     x: (room.layout.x - minX) * xSpacing,
     y: (room.layout.y - minY) * ySpacing,
   });
-  const discoveredIds = new Set(state.visitedRooms);
 
-  for (const room of discoveredRooms) {
+  for (const room of visibleRooms) {
     for (const destinationId of Object.values(room.exits)) {
-      if (!discoveredIds.has(destinationId)) {
+      if (!visibleIds.has(destinationId)) {
         continue;
       }
 
@@ -2919,7 +2964,7 @@ function createMinimap(state: GameState, currentLocationRows: readonly string[])
   }
 
   const markers: MapMarker[] = [];
-  for (const room of discoveredRooms) {
+  for (const room of visibleRooms) {
     const point = position(room);
     const current = room.id === state.currentRoom;
     const glyph: "@" | "#" = current ? "@" : "#";
@@ -2939,6 +2984,15 @@ function createMinimap(state: GameState, currentLocationRows: readonly string[])
     rows: grid.map((row) => row.join("").trimEnd()),
     markers,
   };
+}
+
+function layoutDistance(
+  source: { readonly layout: { readonly x: number; readonly y: number } },
+  destination: { readonly layout: { readonly x: number; readonly y: number } },
+): number {
+  const deltaX = source.layout.x - destination.layout.x;
+  const deltaY = source.layout.y - destination.layout.y;
+  return Math.hypot(deltaX, deltaY);
 }
 
 function createExploredPreview(roomId: RoomId, artRows: readonly string[] | null): LocationPreview {

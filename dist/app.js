@@ -11,8 +11,12 @@
     nothingToTake: "Nothing to take.",
     unknownObject: "I don't know what that is.",
     cannotTake: "You cannot take that.",
-    taken: "Taken.",
-    dropped: "Done.",
+    taken: "You take the {item}.",
+    dropped: "You drop the {item}.",
+    onboarding:
+      "Explore by clicking roads, and examine or manage underlined room and inventory items. Recover treasures, deliver them to scoring places, and use the minimap to track where you have been.",
+    locationHint: "Roads and underlined items are clickable.",
+    firstVisit: "New location discovered and added to your minimap.",
     notCarrying: "You don't have that.",
     loadTooHeavy: "Your load would be too heavy.",
     pitchDark: "It is pitch dark. You are likely to be eaten by a grue.",
@@ -4435,6 +4439,11 @@
     const locationSegments = createLocationSegments(state2, actions2);
     const locationRows2 = locationSegments.map((row) => row.map((segment) => segment.text).join(""));
     const minimap = createMinimap(state2, locationRows2);
+    const blockedExits2 = actions2.flatMap((action) =>
+      action.category === "movement" && action.disabledReason !== null
+        ? [{ label: action.label, reason: action.disabledReason }]
+        : [],
+    );
     return {
       currentRoom: {
         id: room.id,
@@ -4442,6 +4451,8 @@
         description: describeRoom(state2),
       },
       activeRegion: room.region,
+      locationHint: gameMessages.locationHint,
+      blockedExits: blockedExits2,
       locationRows: locationRows2,
       locationSegments,
       mapRows: minimap.rows,
@@ -4701,7 +4712,8 @@
     return result(state2, [gameMessages.cannotGo]);
   }
   function enterRoom(state2, roomId, direction) {
-    const visitedRooms = state2.visitedRooms.includes(roomId) ? state2.visitedRooms : [...state2.visitedRooms, roomId];
+    const firstVisit = !state2.visitedRooms.includes(roomId);
+    const visitedRooms = firstVisit ? [...state2.visitedRooms, roomId] : state2.visitedRooms;
     const won = roomId === "winners-room" && endgameScore(state2) === 110;
     let nextState = {
       ...state2,
@@ -4724,9 +4736,17 @@
         currentQuestionId: questionId,
         pendingPrompt: { kind: "question", questionId },
       };
-      return result(nextState, [getRoom(roomId).name, getQuestion(questionId).question]);
+      const messages3 = [
+        getRoom(roomId).name,
+        ...(firstVisit ? [gameMessages.firstVisit] : []),
+        getQuestion(questionId).question,
+      ];
+      return result(nextState, messages3);
     }
     let messages2 = [getRoom(roomId).name, describeRoom(nextState)];
+    if (firstVisit) {
+      messages2.push(gameMessages.firstVisit);
+    }
     if (roomId === "sauna" && nextState.saunaLevel === 3) {
       const melted = meltSaunaItems(nextState);
       nextState = melted.state;
@@ -4774,10 +4794,11 @@
     if (carriedWeight(state2) + item.weight > state2.capacity) {
       return result(state2, [gameMessages.loadTooHeavy]);
     }
+    const takeMessage = gameMessages.taken.replace("{item}", item.name.toLowerCase());
     const messages2 =
       item.id === "towel" && state2.currentRoom === "red-room"
-        ? [gameMessages.taken, gameMessages.towelRevealsHole]
-        : [gameMessages.taken];
+        ? [takeMessage, gameMessages.towelRevealsHole]
+        : [takeMessage];
     const nextState = {
       ...state2,
       inventory: [...state2.inventory, item.id],
@@ -4865,7 +4886,9 @@
     let droppedRoomObjects = withRoomObjects(state2.roomObjects, state2.currentRoom, roomObjects);
     let jarContents = state2.jarContents;
     const spillsJarContents = itemId === "jar" && jarContents.length > 0;
-    const messages2 = spillsJarContents ? [] : [gameMessages.dropped];
+    const messages2 = spillsJarContents
+      ? []
+      : [gameMessages.dropped.replace("{item}", getItem(itemId).name.toLowerCase())];
     if (itemId === "weight" && state2.currentRoom === "maze-button-room") {
       messages2.push(gameMessages.mazePassageOpened);
     }
@@ -6642,14 +6665,35 @@
     }
     return trimmed;
   }
+  var minimapNearbyRoomLimit = 6;
   function createMinimap(state2, currentLocationRows) {
     const xSpacing = 4;
     const ySpacing = 2;
     const discoveredRooms = roomDefinitions.filter((room) => state2.visitedRooms.includes(room.id));
-    const minX = Math.min(...discoveredRooms.map((room) => room.layout.x));
-    const minY = Math.min(...discoveredRooms.map((room) => room.layout.y));
-    const maxX = Math.max(...discoveredRooms.map((room) => room.layout.x));
-    const maxY = Math.max(...discoveredRooms.map((room) => room.layout.y));
+    const currentRoom = getRoom(state2.currentRoom);
+    const discoveredIds = new Set(discoveredRooms.map((room) => room.id));
+    const directNeighborIds = new Set(Object.values(currentRoom.exits).filter((roomId) => discoveredIds.has(roomId)));
+    for (const room of discoveredRooms) {
+      if (Object.values(room.exits).includes(currentRoom.id)) {
+        directNeighborIds.add(room.id);
+      }
+    }
+    const byDistanceFromCurrent = (left, right) => {
+      const distanceDifference = layoutDistance(currentRoom, left) - layoutDistance(currentRoom, right);
+      return distanceDifference === 0 ? left.legacyId - right.legacyId : distanceDifference;
+    };
+    const visibleRooms = [
+      currentRoom,
+      ...discoveredRooms.filter((room) => directNeighborIds.has(room.id)).sort(byDistanceFromCurrent),
+      ...discoveredRooms
+        .filter((room) => room.id !== currentRoom.id && !directNeighborIds.has(room.id))
+        .sort(byDistanceFromCurrent),
+    ].slice(0, minimapNearbyRoomLimit + 1);
+    const visibleIds = new Set(visibleRooms.map((room) => room.id));
+    const minX = Math.min(...visibleRooms.map((room) => room.layout.x));
+    const minY = Math.min(...visibleRooms.map((room) => room.layout.y));
+    const maxX = Math.max(...visibleRooms.map((room) => room.layout.x));
+    const maxY = Math.max(...visibleRooms.map((room) => room.layout.y));
     const width = (maxX - minX) * xSpacing + 1;
     const height = (maxY - minY) * ySpacing + 1;
     const grid = Array.from({ length: height }, () => " ".repeat(width).split(""));
@@ -6657,10 +6701,9 @@
       x: (room.layout.x - minX) * xSpacing,
       y: (room.layout.y - minY) * ySpacing,
     });
-    const discoveredIds = new Set(state2.visitedRooms);
-    for (const room of discoveredRooms) {
+    for (const room of visibleRooms) {
       for (const destinationId of Object.values(room.exits)) {
-        if (!discoveredIds.has(destinationId)) {
+        if (!visibleIds.has(destinationId)) {
           continue;
         }
         const destination = roomsById.get(destinationId);
@@ -6670,7 +6713,7 @@
       }
     }
     const markers = [];
-    for (const room of discoveredRooms) {
+    for (const room of visibleRooms) {
       const point = position(room);
       const current = room.id === state2.currentRoom;
       const glyph = current ? "@" : "#";
@@ -6689,6 +6732,11 @@
       rows: grid.map((row) => row.join("").trimEnd()),
       markers,
     };
+  }
+  function layoutDistance(source, destination) {
+    const deltaX = source.layout.x - destination.layout.x;
+    const deltaY = source.layout.y - destination.layout.y;
+    return Math.hypot(deltaX, deltaY);
   }
   function createExploredPreview(roomId, artRows) {
     const room = getRoom(roomId);
@@ -7008,9 +7056,10 @@ ${fogPreviewArtRows.join("\n")}`,
     SW: "southwest",
   };
   function createCommandNarration(action, previousState, result2) {
-    return expandSpokenDirections(
-      [action.spokenAction, narrateOutput(previousState, result2)].filter((part) => part.length > 0).join(" "),
-    );
+    const output = narrateOutput(previousState, result2);
+    const narration =
+      output === action.spokenAction ? action.spokenAction : [action.spokenAction, output].filter(Boolean).join(" ");
+    return expandSpokenDirections(narration);
   }
   function expandSpokenDirections(text) {
     return text.replace(/\b(?:NE|SE|NW|SW|N|S|E|W)(?:\/(?:NE|SE|NW|SW|N|S|E|W))*\b/g, (abbreviations) =>
@@ -7033,12 +7082,6 @@ ${fogPreviewArtRows.join("\n")}`,
         return messages2.length > 1 ? `${arrival} ${messages2.slice(1).join(" ")}` : arrival;
       }
       return messages2.join(" ");
-    }
-    if (messages2.length === 1 && messages2[0] === "Taken.") {
-      return "It is now in your inventory.";
-    }
-    if (messages2.length === 1 && messages2[0] === "Done.") {
-      return "You set it down beside you.";
     }
     return messages2.join(" ");
   }
@@ -7571,6 +7614,8 @@ ${fogPreviewArtRows.join("\n")}`,
   var mapRegion = requireElement("#map-region");
   var mapDescription = requireElement("#map-description");
   var roomDescription = requireElement("#room-description");
+  var locationHint = requireElement("#location-hint");
+  var blockedExits = requireElement("#blocked-exits");
   var legend = requireElement("#legend");
   var inventory = requireElement("#inventory");
   var capacity = requireElement("#capacity");
@@ -7584,7 +7629,7 @@ ${fogPreviewArtRows.join("\n")}`,
   var speechToggle = speechToggleElement;
   var storage = null;
   var state = createFreshGameState();
-  var initialMessages = ["Your lamp is ready."];
+  var initialMessages = [gameMessages.onboarding];
   var speechEnabled = false;
   var openItemMenu = null;
   var openLocationTooltip = null;
@@ -7797,10 +7842,23 @@ ${fogPreviewArtRows.join("\n")}`,
       view.currentRoom.description,
     ].join(" ");
     roomDescription.textContent = view.currentRoom.description;
+    locationHint.textContent = view.locationHint;
+    renderBlockedExits(view);
     renderLegend(view);
     renderInventory(view);
     renderActions(view);
     renderMessages(view);
+  }
+  function renderBlockedExits(view) {
+    const entries = view.blockedExits.map((exit) => {
+      const item = document.createElement("li");
+      const label = document.createElement("strong");
+      label.textContent = exit.label;
+      item.append(label, document.createTextNode(`: ${exit.reason}`));
+      return item;
+    });
+    blockedExits.replaceChildren(...entries);
+    blockedExits.toggleAttribute("hidden", entries.length === 0);
   }
   function renderLegend(view) {
     const entries = view.legend.map((entry) => {
@@ -7838,6 +7896,17 @@ ${fogPreviewArtRows.join("\n")}`,
       return line;
     });
     mapRows.replaceChildren(...rows);
+    centerMinimapOnCurrentLocation();
+  }
+  function centerMinimapOnCurrentLocation() {
+    const marker = mapRows.querySelector("[data-current='true']");
+    if (marker === null) {
+      return;
+    }
+    const mapBounds = map.getBoundingClientRect();
+    const markerBounds = marker.getBoundingClientRect();
+    map.scrollLeft += markerBounds.left - mapBounds.left - (map.clientWidth - markerBounds.width) / 2;
+    map.scrollTop += markerBounds.top - mapBounds.top - (map.clientHeight - markerBounds.height) / 2;
   }
   function createMinimapMarker(marker) {
     const element = document.createElement("span");

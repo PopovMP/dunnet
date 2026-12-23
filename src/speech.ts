@@ -13,9 +13,10 @@ const directionWords: Readonly<Record<string, string>> = {
 };
 
 export function createCommandNarration(action: ViewAction, previousState: GameState, result: CommandResult): string {
-  return expandSpokenDirections(
-    [action.spokenAction, narrateOutput(previousState, result)].filter((part) => part.length > 0).join(" "),
-  );
+  const output = narrateOutput(previousState, result);
+  const narration =
+    output === action.spokenAction ? action.spokenAction : [action.spokenAction, output].filter(Boolean).join(" ");
+  return expandSpokenDirections(narration);
 }
 
 export function expandSpokenDirections(text: string): string {
@@ -41,14 +42,6 @@ function narrateOutput(previousState: GameState, result: CommandResult): string 
       return messages.length > 1 ? `${arrival} ${messages.slice(1).join(" ")}` : arrival;
     }
     return messages.join(" ");
-  }
-
-  if (messages.length === 1 && messages[0] === "Taken.") {
-    return "It is now in your inventory.";
-  }
-
-  if (messages.length === 1 && messages[0] === "Done.") {
-    return "You set it down beside you.";
   }
 
   return messages.join(" ");

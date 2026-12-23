@@ -336,6 +336,11 @@ export interface GameView {
     readonly description: string;
   };
   readonly activeRegion: string;
+  readonly locationHint: string;
+  readonly blockedExits: readonly {
+    readonly label: string;
+    readonly reason: string;
+  }[];
   readonly locationRows: readonly string[];
   readonly locationSegments: readonly LocationRow[];
   readonly mapRows: readonly string[];

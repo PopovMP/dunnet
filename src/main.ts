@@ -1,4 +1,5 @@
 import { createGameState, createGameView, dispatchCommand } from "./game.ts";
+import { gameMessages } from "./data.ts";
 import { selectActionPanelActions } from "./action-panel.ts";
 import { isActionDisabled, resolveActionButton } from "./action-button.ts";
 import { selectFocusAction } from "./focus.ts";
@@ -19,6 +20,8 @@ const locationName = requireElement("#location-name");
 const mapRegion = requireElement("#map-region");
 const mapDescription = requireElement("#map-description");
 const roomDescription = requireElement("#room-description");
+const locationHint = requireElement("#location-hint");
+const blockedExits = requireElement("#blocked-exits");
 const legend = requireElement("#legend");
 const inventory = requireElement("#inventory");
 const capacity = requireElement("#capacity");
@@ -34,7 +37,7 @@ if (!(speechToggleElement instanceof HTMLInputElement) || !(restartLink instance
 const speechToggle = speechToggleElement;
 let storage: PersistenceStorage | null = null;
 let state = createFreshGameState();
-let initialMessages = ["Your lamp is ready."];
+let initialMessages = [gameMessages.onboarding];
 let speechEnabled = false;
 let openItemMenu: { readonly anchor: HTMLButtonElement; readonly menu: HTMLElement } | null = null;
 let openLocationTooltip: { readonly anchor: HTMLElement; readonly tooltip: HTMLElement } | null = null;
@@ -266,11 +269,25 @@ function render(view: GameView): void {
     view.currentRoom.description,
   ].join(" ");
   roomDescription.textContent = view.currentRoom.description;
+  locationHint.textContent = view.locationHint;
+  renderBlockedExits(view);
 
   renderLegend(view);
   renderInventory(view);
   renderActions(view);
   renderMessages(view);
+}
+
+function renderBlockedExits(view: GameView): void {
+  const entries = view.blockedExits.map((exit) => {
+    const item = document.createElement("li");
+    const label = document.createElement("strong");
+    label.textContent = exit.label;
+    item.append(label, document.createTextNode(`: ${exit.reason}`));
+    return item;
+  });
+  blockedExits.replaceChildren(...entries);
+  blockedExits.toggleAttribute("hidden", entries.length === 0);
 }
 
 function renderLegend(view: GameView): void {
@@ -311,6 +328,19 @@ function renderMinimap(view: GameView): void {
     return line;
   });
   mapRows.replaceChildren(...rows);
+  centerMinimapOnCurrentLocation();
+}
+
+function centerMinimapOnCurrentLocation(): void {
+  const marker = mapRows.querySelector<HTMLElement>("[data-current='true']");
+  if (marker === null) {
+    return;
+  }
+
+  const mapBounds = map.getBoundingClientRect();
+  const markerBounds = marker.getBoundingClientRect();
+  map.scrollLeft += markerBounds.left - mapBounds.left - (map.clientWidth - markerBounds.width) / 2;
+  map.scrollTop += markerBounds.top - mapBounds.top - (map.clientHeight - markerBounds.height) / 2;
 }
 
 function createMinimapMarker(marker: MapMarker): HTMLElement {
