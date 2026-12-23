@@ -153,6 +153,18 @@
     deathByBusCliff: "The bus flies off the cliff and explodes at the bottom. You are dead.",
     mailLocked: "The mail chute is locked.",
     onBusDescription: "You are driving the bus.",
+    jarRemoved: "You remove it from the jar.",
+    jarDoesNotFit: "That will not fit in the jar.",
+    jarExploded: "As the jar impacts the ground, it explodes into many pieces.",
+    fellThroughHole: "The explosion opens a hole in the ground, and you fall through.",
+    deathByBusHole: "The bus falls down the hole and explodes. You are dead.",
+    blackLightOn: "The switch is now in the on position.",
+    blackLightOff: "The switch is now in the off position.",
+    blackLightDescription: "Black light causes the fish and some of your objects to glow eerily.",
+    boneClue: "The black light reveals writing on the bone: For an explosive time, go to Fourth Street and Vermont.",
+    classroomLocked: "The classroom door is locked.",
+    notEnoughPoints: "You have not achieved enough points to connect to endgame.",
+    endgameWelcome: "Welcome to the endgame. You are a truly noble adventurer.",
     help: [
       "Choose an action below to move, inspect the room, manage your inventory, dig, check your score, or ask for help.",
       "The action list changes to reflect the current room and your inventory.",
@@ -287,6 +299,18 @@
       "fifth-vermont": [],
       "fifth-sycamore": ["bus"],
       "museum-entrance": [],
+      "museum-lobby": ["bone"],
+      "geological-display": [],
+      "marine-life-area": ["jar", "ruby"],
+      "maintenance-room": ["nitric"],
+      classroom: ["glycerine"],
+      "vermont-station": [],
+      "museum-station": [],
+      "north-south-tunnel": [],
+      "north-end-tunnel": [],
+      "top-subway-stairs": [],
+      "bottom-subway-stairs": ["amethyst"],
+      "endgame-computer-room": [],
     },
     diggables: {
       "treasure-room": null,
@@ -374,6 +398,18 @@
       "fifth-vermont": null,
       "fifth-sycamore": null,
       "museum-entrance": null,
+      "museum-lobby": null,
+      "geological-display": null,
+      "marine-life-area": null,
+      "maintenance-room": null,
+      classroom: null,
+      "vermont-station": null,
+      "museum-station": null,
+      "north-south-tunnel": null,
+      "north-end-tunnel": null,
+      "top-subway-stairs": null,
+      "bottom-subway-stairs": null,
+      "endgame-computer-room": null,
     },
     turn: 0,
     score: 0,
@@ -628,6 +664,78 @@
       portable: true,
       aliases: ["egg"],
       examination: "It is a valuable Faberge egg.",
+    },
+    {
+      id: "jar",
+      legacyId: 19,
+      name: "Glass jar",
+      glyph: "J",
+      weight: 1,
+      maximumCopies: 1,
+      points: 0,
+      portable: true,
+      aliases: ["jar"],
+      examination: "It is a plain glass jar.",
+    },
+    {
+      id: "bone",
+      legacyId: 20,
+      name: "Dinosaur bone",
+      glyph: "*",
+      weight: 1,
+      maximumCopies: 1,
+      points: 0,
+      portable: true,
+      aliases: ["bone"],
+      examination: "It is an old dinosaur bone.",
+    },
+    {
+      id: "nitric",
+      legacyId: 21,
+      name: "Nitric acid",
+      glyph: "!",
+      weight: 0,
+      maximumCopies: 1,
+      points: 0,
+      portable: true,
+      aliases: ["acid", "nitric"],
+      examination: "It is a packet of nitric acid.",
+    },
+    {
+      id: "glycerine",
+      legacyId: 22,
+      name: "Glycerine",
+      glyph: "!",
+      weight: 0,
+      maximumCopies: 1,
+      points: 0,
+      portable: true,
+      aliases: ["glycerine"],
+      examination: "It is a packet of glycerine.",
+    },
+    {
+      id: "ruby",
+      legacyId: 23,
+      name: "Ruby",
+      glyph: "$",
+      weight: 2,
+      maximumCopies: 1,
+      points: 10,
+      portable: true,
+      aliases: ["ruby"],
+      examination: "You see nothing special about the ruby.",
+    },
+    {
+      id: "amethyst",
+      legacyId: 24,
+      name: "Amethyst",
+      glyph: "$",
+      weight: 2,
+      maximumCopies: 1,
+      points: 10,
+      portable: true,
+      aliases: ["amethyst"],
+      examination: "You see nothing special about the amethyst.",
     },
     {
       id: "boulder",
@@ -917,6 +1025,90 @@
       portable: false,
       aliases: ["cliff"],
       examination: "It is a very high cliff.",
+    },
+    {
+      id: "skeleton",
+      legacyId: -21,
+      name: "Dinosaur skeleton",
+      glyph: "#",
+      weight: 0,
+      maximumCopies: 1,
+      points: 0,
+      portable: false,
+      aliases: ["skeleton", "dinosaur"],
+      examination: "You know little about dinosaurs, but this skeleton is very big.",
+    },
+    {
+      id: "fish",
+      legacyId: -22,
+      name: "Dead fish",
+      glyph: "<",
+      weight: 0,
+      maximumCopies: 1,
+      points: 0,
+      portable: false,
+      aliases: ["fish"],
+      examination: "The fish look as if they were once beautiful.",
+    },
+    {
+      id: "tanks",
+      legacyId: -23,
+      name: "Fish tanks",
+      glyph: "=",
+      weight: 0,
+      maximumCopies: 1,
+      points: 0,
+      portable: false,
+      aliases: ["tanks", "tank"],
+      examination: "The tanks are filled with dead fish.",
+    },
+    {
+      id: "switch",
+      legacyId: -24,
+      name: "Black-light switch",
+      glyph: "+",
+      weight: 0,
+      maximumCopies: 1,
+      points: 0,
+      portable: false,
+      aliases: ["switch"],
+      examination: "It is a switch marked BL.",
+    },
+    {
+      id: "blackboard",
+      legacyId: -25,
+      name: "Blackboard",
+      glyph: "=",
+      weight: 0,
+      maximumCopies: 1,
+      points: 0,
+      portable: false,
+      aliases: ["blackboard"],
+      examination: "It says: No children allowed downstairs.",
+    },
+    {
+      id: "train",
+      legacyId: -28,
+      name: "Subway train",
+      glyph: ">",
+      weight: 0,
+      maximumCopies: 1,
+      points: 0,
+      portable: false,
+      aliases: ["subway", "train"],
+      examination: "It is a passenger train ready to go.",
+    },
+    {
+      id: "disposal",
+      legacyId: -26,
+      name: "Garbage disposal",
+      glyph: "v",
+      weight: 0,
+      maximumCopies: 1,
+      points: 0,
+      portable: false,
+      aliases: ["disposal", "garbage"],
+      examination: "It is a large garbage disposal.",
     },
     {
       id: "gate",
@@ -2526,10 +2718,229 @@
       },
       naturallyLit: true,
       exits: {
+        north: "museum-lobby",
         southeast: "main-maple",
       },
-      conditionalExits: ["north", "in", "out"],
+      conditionalExits: ["in", "out"],
       scenery: [],
+    },
+    {
+      id: "museum-lobby",
+      legacyId: 84,
+      name: "Museum lobby",
+      description:
+        "You are in the main lobby of the Museum of Natural History. A huge dinosaur skeleton fills the center. Doors lead south and east.",
+      region: "Museum",
+      layout: {
+        x: 64,
+        y: -6,
+      },
+      naturallyLit: false,
+      exits: {
+        south: "museum-entrance",
+        east: "geological-display",
+      },
+      conditionalExits: [],
+      scenery: ["skeleton"],
+    },
+    {
+      id: "geological-display",
+      legacyId: 85,
+      name: "Geological display",
+      description:
+        "You are in the geological display. The objects are gone. There are rooms to the north, east, and west.",
+      region: "Museum",
+      layout: {
+        x: 65,
+        y: -6,
+      },
+      naturallyLit: false,
+      exits: {
+        north: "marine-life-area",
+        east: "maintenance-room",
+        west: "museum-lobby",
+      },
+      conditionalExits: [],
+      scenery: [],
+    },
+    {
+      id: "marine-life-area",
+      legacyId: 86,
+      name: "Marine life area",
+      description: "The room is filled with tanks of dead fish. Doors lead south and east.",
+      region: "Museum",
+      layout: {
+        x: 65,
+        y: -7,
+      },
+      naturallyLit: false,
+      exits: {
+        south: "geological-display",
+        east: "classroom",
+      },
+      conditionalExits: [],
+      scenery: ["fish", "tanks"],
+    },
+    {
+      id: "maintenance-room",
+      legacyId: 87,
+      name: "Maintenance room",
+      description:
+        "You are in a museum maintenance room. A switch marked BL is on the wall. Doors lead west and north.",
+      region: "Museum",
+      layout: {
+        x: 66,
+        y: -6,
+      },
+      naturallyLit: false,
+      exits: {
+        north: "classroom",
+        west: "geological-display",
+      },
+      conditionalExits: [],
+      scenery: ["switch"],
+    },
+    {
+      id: "classroom",
+      legacyId: 88,
+      name: "Classroom",
+      description:
+        "A blackboard says, No children allowed downstairs. There is an exit door to the east and another door west.",
+      region: "Museum",
+      layout: {
+        x: 66,
+        y: -7,
+      },
+      naturallyLit: false,
+      exits: {
+        south: "maintenance-room",
+        west: "marine-life-area",
+      },
+      conditionalExits: ["east"],
+      scenery: ["blackboard"],
+    },
+    {
+      id: "vermont-station",
+      legacyId: 89,
+      name: "Vermont station",
+      description: "You are at the Vermont Street subway station. A train is waiting.",
+      region: "Subway",
+      layout: {
+        x: 68,
+        y: -6,
+      },
+      naturallyLit: false,
+      exits: {},
+      conditionalExits: ["in"],
+      scenery: ["train"],
+    },
+    {
+      id: "museum-station",
+      legacyId: 90,
+      name: "Museum station",
+      description: "You are at the Museum subway stop. A passage leads north.",
+      region: "Subway",
+      layout: {
+        x: 68,
+        y: -7,
+      },
+      naturallyLit: false,
+      exits: {
+        north: "north-south-tunnel",
+      },
+      conditionalExits: [],
+      scenery: [],
+    },
+    {
+      id: "north-south-tunnel",
+      legacyId: 91,
+      name: "N/S tunnel",
+      description: "You are in a north/south tunnel.",
+      region: "Subway",
+      layout: {
+        x: 68,
+        y: -8,
+      },
+      naturallyLit: false,
+      exits: {
+        north: "north-end-tunnel",
+        south: "museum-station",
+      },
+      conditionalExits: [],
+      scenery: [],
+    },
+    {
+      id: "north-end-tunnel",
+      legacyId: 92,
+      name: "North end of N/S tunnel",
+      description: "You are at the north end of the tunnel. Stairs lead up and down beside a garbage disposal.",
+      region: "Subway",
+      layout: {
+        x: 68,
+        y: -9,
+      },
+      naturallyLit: false,
+      exits: {
+        south: "north-south-tunnel",
+        up: "top-subway-stairs",
+        down: "bottom-subway-stairs",
+      },
+      conditionalExits: [],
+      scenery: ["disposal"],
+    },
+    {
+      id: "top-subway-stairs",
+      legacyId: 93,
+      name: "Top of subway stairs",
+      description: "You are at the top of stairs near the subway station. There is a door to the west.",
+      region: "Subway",
+      layout: {
+        x: 67,
+        y: -9,
+      },
+      naturallyLit: false,
+      exits: {
+        west: "classroom",
+        down: "north-end-tunnel",
+      },
+      conditionalExits: [],
+      scenery: [],
+    },
+    {
+      id: "bottom-subway-stairs",
+      legacyId: 94,
+      name: "Bottom of subway stairs",
+      description: "You are at the bottom of stairs near the subway station. A room is to the northeast.",
+      region: "Endgame Approach",
+      layout: {
+        x: 68,
+        y: -10,
+      },
+      naturallyLit: false,
+      exits: {
+        northeast: "endgame-computer-room",
+        up: "north-end-tunnel",
+      },
+      conditionalExits: [],
+      scenery: [],
+    },
+    {
+      id: "endgame-computer-room",
+      legacyId: 95,
+      name: "Endgame computer room",
+      description:
+        "A computer larger than any you have seen fills the room. A sign names it endgame. The exit is southwest.",
+      region: "Endgame Approach",
+      layout: {
+        x: 69,
+        y: -11,
+      },
+      naturallyLit: false,
+      exits: {
+        southwest: "bottom-subway-stairs",
+      },
+      conditionalExits: [],
+      scenery: ["computer"],
     },
   ];
 
@@ -2620,6 +3031,18 @@
     "fifth-vermont",
     "fifth-sycamore",
     "museum-entrance",
+    "museum-lobby",
+    "geological-display",
+    "marine-life-area",
+    "maintenance-room",
+    "classroom",
+    "vermont-station",
+    "museum-station",
+    "north-south-tunnel",
+    "north-end-tunnel",
+    "top-subway-stairs",
+    "bottom-subway-stairs",
+    "endgame-computer-room",
   ]);
   var itemIds = /* @__PURE__ */ new Set([
     "shovel",
@@ -2642,6 +3065,12 @@
     "floppy",
     "coins",
     "egg",
+    "jar",
+    "bone",
+    "nitric",
+    "glycerine",
+    "ruby",
+    "amethyst",
     "boulder",
     "trees",
     "coconuts",
@@ -2666,6 +3095,13 @@
     "mail",
     "bus",
     "cliff",
+    "skeleton",
+    "fish",
+    "tanks",
+    "switch",
+    "blackboard",
+    "train",
+    "disposal",
     "gate",
   ]);
   var directions = /* @__PURE__ */ new Set([
@@ -3002,6 +3438,9 @@
       inBus: false,
       mailRestricted: false,
       holeOpen: false,
+      blackLight: false,
+      jarContents: [],
+      endgame: false,
     };
   }
   function parseInitialRoomItems(value, path) {
@@ -3115,6 +3554,7 @@
     "fourth-oaktree",
     "fourth-vermont",
   ];
+  var jarItemIds = ["paper", "diamond", "emerald", "license", "coins", "egg", "nitric", "glycerine"];
   var directionAliases = {
     n: "north",
     north: "north",
@@ -3214,6 +3654,9 @@
       inBus: initialGameState.inBus,
       mailRestricted: initialGameState.mailRestricted,
       holeOpen: initialGameState.holeOpen,
+      blackLight: initialGameState.blackLight,
+      jarContents: [...initialGameState.jarContents],
+      endgame: initialGameState.endgame,
       lifecycle: "playing",
     };
   }
@@ -3514,6 +3957,9 @@
     if (state2.currentRoom === "bathroom" && state2.roomObjects["urinal-room"].length > 0) {
       return `${roomDescription2} ${gameMessages.urinalContentsPrefix}${state2.roomObjects["urinal-room"].map((itemId) => getItem(itemId).name).join(", ")}.`;
     }
+    if (state2.currentRoom === "marine-life-area" && state2.blackLight) {
+      return `${roomDescription2} ${gameMessages.blackLightDescription}`;
+    }
     return state2.inBus ? `${roomDescription2} ${gameMessages.onBusDescription}` : roomDescription2;
   }
   function createGameView(stateOrResult, messages2 = []) {
@@ -3521,7 +3967,7 @@
     const state2 = isResult ? stateOrResult.state : stateOrResult;
     const viewMessages = isResult ? stateOrResult.messages : messages2;
     const room = getRoom(state2.currentRoom);
-    const carriedWeight2 = state2.inventory.reduce((total, itemId) => total + getItem(itemId).weight, 0);
+    const totalCarriedWeight = carriedWeight(state2);
     const actions2 = createActions(state2);
     const locationSegments = createLocationSegments(state2, actions2);
     const locationRows2 = locationSegments.map((row) => row.map((segment) => segment.text).join(""));
@@ -3545,6 +3991,18 @@
           glyph: item.glyph,
           name: item.name,
           weight: item.weight,
+          contents:
+            item.id === "jar"
+              ? state2.jarContents.map((itemId2) => {
+                  const contained = getItem(itemId2);
+                  return {
+                    id: contained.id,
+                    glyph: contained.glyph,
+                    name: contained.name,
+                    weight: contained.weight,
+                  };
+                })
+              : [],
           actions: actions2.filter(
             (action) =>
               action.category === "object" && action.targetScope === "inventory" && action.targetId === item.id,
@@ -3558,7 +4016,7 @@
         score: state2.score,
         maximumScore: 90,
         turn: state2.turn,
-        carriedWeight: carriedWeight2,
+        carriedWeight: totalCarriedWeight,
         capacity: state2.capacity,
         dead: state2.lifecycle === "dead",
       },
@@ -3606,6 +4064,22 @@
       }
       if (state2.inBus && !isTownRoom(nextRoom)) {
         return result(state2, [gameMessages.busCannotGo]);
+      }
+      if (nextRoom === "fourth-vermont" && state2.holeOpen) {
+        if (state2.inBus) {
+          return result(
+            {
+              ...state2,
+              lifecycle: "dead",
+            },
+            [gameMessages.deathByBusHole],
+          );
+        }
+        const fall = enterRoom(state2, "vermont-station", direction);
+        return {
+          ...fall,
+          messages: [gameMessages.fellThroughHole, ...fall.messages],
+        };
       }
       if (state2.inBus) {
         state2 = moveBus(state2, nextRoom);
@@ -3754,6 +4228,12 @@
     if (room.id === "museum-entrance" && direction === "north") {
       return result(state2, [gameMessages.scopeBoundary]);
     }
+    if (room.id === "classroom" && direction === "east") {
+      return result(state2, [gameMessages.classroomLocked]);
+    }
+    if (room.id === "vermont-station" && direction === "in") {
+      return enterRoom(state2, "museum-station", direction);
+    }
     return result(state2, [gameMessages.cannotGo]);
   }
   function enterRoom(state2, roomId, direction) {
@@ -3786,6 +4266,16 @@
     const item = itemsByAlias.get(target);
     if (item === void 0) {
       return result(state2, [gameMessages.unknownObject]);
+    }
+    if (state2.inventory.includes("jar") && state2.jarContents.includes(item.id)) {
+      return result(
+        {
+          ...state2,
+          inventory: [...state2.inventory, item.id],
+          jarContents: removeOne(state2.jarContents, item.id),
+        },
+        [gameMessages.jarRemoved],
+      );
     }
     const room = getRoom(state2.currentRoom);
     const itemIsHere = state2.roomObjects[state2.currentRoom].includes(item.id) || room.scenery.includes(item.id);
@@ -3834,6 +4324,23 @@
   function dropCarriedItem(state2, itemId) {
     const withoutItem = removeOne(state2.inventory, itemId);
     const roomObjects = [...state2.roomObjects[state2.currentRoom], itemId];
+    if (itemId === "jar" && state2.jarContents.includes("nitric") && state2.jarContents.includes("glycerine")) {
+      const exploded = {
+        ...state2,
+        inventory: withoutItem,
+        jarContents: [],
+        roomObjects: withRoomObjects(state2.roomObjects, state2.currentRoom, removeOne(roomObjects, "jar")),
+        holeOpen: state2.holeOpen || state2.currentRoom === "fourth-vermont",
+      };
+      if (state2.currentRoom === "fourth-vermont") {
+        const fall = enterRoom(exploded, "vermont-station", "down");
+        return {
+          ...fall,
+          messages: [gameMessages.jarExploded, gameMessages.fellThroughHole, ...fall.messages],
+        };
+      }
+      return result(exploded, [gameMessages.jarExploded]);
+    }
     if (itemId === "food" && state2.currentRoom === "bear-hangout" && roomObjects.includes("bear")) {
       return result(
         {
@@ -3914,9 +4421,20 @@
     if (!visibleItems(state2).includes(item.id)) {
       return result(state2, [gameMessages.nothingHere]);
     }
-    return item.id === "button"
-      ? result(state2, [gameMessages.mazeButtonPressed])
-      : result(state2, [gameMessages.cannotPress]);
+    if (item.id === "button") {
+      return result(state2, [gameMessages.mazeButtonPressed]);
+    }
+    if (item.id === "switch") {
+      const blackLight = !state2.blackLight;
+      return result(
+        {
+          ...state2,
+          blackLight,
+        },
+        [blackLight ? gameMessages.blackLightOn : gameMessages.blackLightOff],
+      );
+    }
+    return result(state2, [gameMessages.cannotPress]);
   }
   function swim(state2) {
     if (state2.currentRoom !== "lakefront-north" && state2.currentRoom !== "lakefront-south") {
@@ -4126,6 +4644,9 @@
     if (destination.id === "chute" && state2.currentRoom === "cave-entrance") {
       return depositTreasure(state2, object.id);
     }
+    if (destination.id === "disposal" && state2.currentRoom === "north-end-tunnel") {
+      return depositTreasure(state2, object.id);
+    }
     if (destination.id === "urinal" && state2.currentRoom === "bathroom") {
       return result(
         {
@@ -4171,6 +4692,19 @@
           floppyInserted: true,
         },
         [gameMessages.floppyInserted],
+      );
+    }
+    if (destination.id === "jar" && state2.inventory.includes("jar")) {
+      if (!jarItemIds.includes(object.id)) {
+        return result(state2, [gameMessages.jarDoesNotFit]);
+      }
+      return result(
+        {
+          ...state2,
+          inventory: removeOne(state2.inventory, object.id),
+          jarContents: [...state2.jarContents, object.id],
+        },
+        [gameMessages.dropped],
       );
     }
     return result(state2, [gameMessages.cannotCombine]);
@@ -4304,6 +4838,25 @@
         },
         [gameMessages.rloginPrompt],
       );
+    }
+    if (command === "rlogin endgame") {
+      if (regularScore(state2) < 90) {
+        return result(state2, [gameMessages.notEnoughPoints]);
+      }
+      const entered = enterRoom(
+        {
+          ...state2,
+          mode: "dungeon",
+          pendingPrompt: null,
+          endgame: true,
+        },
+        "treasure-room",
+        "in",
+      );
+      return {
+        ...entered,
+        messages: [gameMessages.endgameWelcome, ...entered.messages],
+      };
     }
     return state2.sentUnixCommands.includes(command)
       ? result(state2, [gameMessages.commandTransferred])
@@ -4566,6 +5119,9 @@
     if (item.id === "computer" && state2.computerRepaired) {
       return result(state2, [gameMessages.computerRunningExamination]);
     }
+    if (item.id === "bone" && state2.currentRoom === "marine-life-area" && state2.blackLight) {
+      return result(state2, [gameMessages.boneClue]);
+    }
     return visibleItems(state2).includes(item.id)
       ? result(state2, [item.examination])
       : result(state2, [gameMessages.nothingHere]);
@@ -4679,6 +5235,9 @@
           ),
         );
       }
+      if (item.id === "switch") {
+        actions2.push(roomObjectAction("Toggle black light", "press switch", item.id));
+      }
       if (item.id === "lake") {
         actions2.push(
           roomObjectAction(
@@ -4743,6 +5302,27 @@
       if (item.id === "food") {
         actions2.push(inventoryObjectAction("Eat food", "eat food", item.id));
       }
+      if (state2.inventory.includes("jar") && item.id !== "jar" && jarItemIds.includes(item.id)) {
+        actions2.push(
+          inventoryObjectAction(
+            `Put ${item.name.toLowerCase()} in jar`,
+            `put ${primaryAlias(item.id)} in jar`,
+            item.id,
+          ),
+        );
+      }
+      if (item.id === "jar") {
+        for (const containedId of state2.jarContents) {
+          const contained = getItem(containedId);
+          actions2.push(
+            inventoryObjectAction(
+              `Take ${contained.name.toLowerCase()} from jar`,
+              `take ${primaryAlias(containedId)}`,
+              "jar",
+            ),
+          );
+        }
+      }
       if (room.scenery.includes("chute")) {
         actions2.push(
           inventoryObjectAction(
@@ -4768,6 +5348,15 @@
             `put ${primaryAlias(item.id)} in drop`,
             item.id,
             state2.mailRestricted ? "Mail service is unavailable after boarding the bus" : null,
+          ),
+        );
+      }
+      if (room.scenery.includes("disposal")) {
+        actions2.push(
+          inventoryObjectAction(
+            `Put ${item.name.toLowerCase()} in disposal`,
+            `put ${primaryAlias(item.id)} in disposal`,
+            item.id,
           ),
         );
       }
@@ -4830,6 +5419,11 @@
       promptAction("Rooms directory", "cd rooms"),
       promptAction("FTP to Gamma", "ftp gamma", state2.ethernetConnected ? null : "Network unavailable"),
       promptAction("Remote login to Gamma", "rlogin gamma", state2.ethernetConnected ? null : "Network unavailable"),
+      promptAction(
+        "Remote login to endgame",
+        "rlogin endgame",
+        regularScore(state2) === 90 ? null : "Requires 90 points",
+      ),
       promptAction("Help", "help"),
       promptAction("Exit console", "exit"),
     ];
@@ -4951,6 +5545,28 @@
     }
     if (state2.currentRoom === "museum-entrance" && direction === "north") {
       return scopeBoundaryAction(state2, direction);
+    }
+    if (state2.currentRoom === "classroom" && direction === "east") {
+      return {
+        label: "East exit (locked)",
+        command: direction,
+        spokenAction: "You try the classroom exit.",
+        category: "movement",
+        targetScope: "movement",
+        targetId: null,
+        disabledReason: "The door is locked",
+      };
+    }
+    if (state2.currentRoom === "vermont-station" && direction === "in") {
+      return {
+        label: "Board subway train",
+        command: direction,
+        spokenAction: "You board the train.",
+        category: "movement",
+        targetScope: "movement",
+        targetId: "museum-station",
+        disabledReason: null,
+      };
     }
     if (isTownRoom(state2.currentRoom) && direction === "in") {
       const busHere = roomHasObject(state2, "bus");
@@ -5151,7 +5767,11 @@
                               ? `You put the ${itemName} in the treasure chute.`
                               : command.startsWith("put ") && command.endsWith(" in urinal")
                                 ? `You put the ${itemName} in the urinal.`
-                                : `You ${verb} the ${itemName}.${dangerWarning}`;
+                                : command.startsWith("put ") && command.endsWith(" in jar")
+                                  ? `You put the ${itemName} in the jar.`
+                                  : label.includes("from jar")
+                                    ? `You ${label.toLowerCase()}.`
+                                    : `You ${verb} the ${itemName}.${dangerWarning}`;
     return {
       label,
       command,
@@ -5516,7 +6136,10 @@ ${fogPreviewArtRows.join("\n")}`,
     };
   }
   function carriedWeight(state2) {
-    return state2.inventory.reduce((total, itemId) => total + getItem(itemId).weight, 0);
+    const inventoryWeight = state2.inventory.reduce((total, itemId) => total + getItem(itemId).weight, 0);
+    return state2.inventory.includes("jar")
+      ? inventoryWeight + state2.jarContents.reduce((total, itemId) => total + getItem(itemId).weight, 0)
+      : inventoryWeight;
   }
   function regularScore(state2) {
     if (state2.roomObjects["treasure-room"].includes("urine")) {
@@ -5738,8 +6361,8 @@ ${fogPreviewArtRows.join("\n")}`,
   // src/persistence.ts
   var gameKey = "dunnet.game.v1";
   var speechKey = "dunnet.speech.v1";
-  var saveVersion = 9;
-  var previousSaveVersion = 8;
+  var saveVersion = 10;
+  var previousSaveVersion = 9;
   var roomIds2 = new Set(roomDefinitions.map((room) => room.id));
   var itemIds2 = new Set(itemDefinitions.map((item) => item.id));
   var portableItemIds = new Set(itemDefinitions.filter((item) => item.portable).map((item) => item.id));
@@ -5781,6 +6404,7 @@ ${fogPreviewArtRows.join("\n")}`,
       version === 5 ||
       version === 6 ||
       version === 7 ||
+      version === 8 ||
       version === previousSaveVersion
     ) {
       return migratePreviousGameState(envelope["state"], version, "saved game state");
@@ -5849,6 +6473,9 @@ ${fogPreviewArtRows.join("\n")}`,
       inBus: expectBoolean2(record["inBus"], `${path}.inBus`),
       mailRestricted: expectBoolean2(record["mailRestricted"], `${path}.mailRestricted`),
       holeOpen: expectBoolean2(record["holeOpen"], `${path}.holeOpen`),
+      blackLight: expectBoolean2(record["blackLight"], `${path}.blackLight`),
+      jarContents: parseItemArray2(record["jarContents"], `${path}.jarContents`),
+      endgame: expectBoolean2(record["endgame"], `${path}.endgame`),
       lifecycle: expectLifecycle(record["lifecycle"], `${path}.lifecycle`),
     };
     validateGameState(state2, path);
@@ -5885,6 +6512,9 @@ ${fogPreviewArtRows.join("\n")}`,
       if (!portableItemIds.has(itemId)) {
         throw new Error(`${path}.inventory contains non-portable item "${itemId}".`);
       }
+      if (state2.jarContents.length > 0 && !state2.inventory.includes("jar")) {
+        throw new Error(`${path}.jarContents requires a carried jar.`);
+      }
     }
     for (const items of Object.values(state2.diggables)) {
       for (const itemId of items ?? []) {
@@ -5918,6 +6548,7 @@ ${fogPreviewArtRows.join("\n")}`,
     }
     const placements = [
       ...state2.inventory,
+      ...state2.jarContents,
       ...Object.values(state2.roomObjects).flat(),
       ...Object.values(state2.diggables).flatMap((items) => items ?? []),
     ];
@@ -6007,6 +6638,9 @@ ${fogPreviewArtRows.join("\n")}`,
         inBus: previousStateValue(previousState, "inBus", initialGameState.inBus),
         mailRestricted: previousStateValue(previousState, "mailRestricted", initialGameState.mailRestricted),
         holeOpen: previousStateValue(previousState, "holeOpen", initialGameState.holeOpen),
+        blackLight: previousStateValue(previousState, "blackLight", initialGameState.blackLight),
+        jarContents: previousStateValue(previousState, "jarContents", initialGameState.jarContents),
+        endgame: previousStateValue(previousState, "endgame", initialGameState.endgame),
       },
       path,
     );
@@ -6538,12 +7172,18 @@ ${fogPreviewArtRows.join("\n")}`,
       const entry = document.createElement("li");
       const name = document.createElement("span");
       const weight = document.createElement("small");
+      const contents = document.createElement("small");
       name.textContent = `${item.glyph} ${item.name}`;
       weight.textContent = `[${String(item.weight)} lb]`;
+      contents.textContent =
+        item.contents.length === 0 ? "" : `[Contains: ${item.contents.map((content) => content.name).join(", ")}]`;
       if (item.actions.length === 0) {
         const staticEntry = document.createElement("span");
         staticEntry.className = "inventory-item-static";
         staticEntry.append(name, weight);
+        if (contents.textContent.length > 0) {
+          staticEntry.append(contents);
+        }
         entry.append(staticEntry);
         return entry;
       }
@@ -6555,6 +7195,9 @@ ${fogPreviewArtRows.join("\n")}`,
       button.setAttribute("aria-expanded", "false");
       button.setAttribute("aria-label", `${item.name}, ${String(item.weight)} lb. Choose an action.`);
       button.append(name, weight);
+      if (contents.textContent.length > 0) {
+        button.append(contents);
+      }
       button.addEventListener("click", () => {
         openItemMenuFor(button, item);
       });

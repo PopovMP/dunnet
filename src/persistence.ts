@@ -3,8 +3,8 @@ import type { Direction, GameState, ItemId, RoomId } from "./types.ts";
 
 const gameKey = "dunnet.game.v1";
 const speechKey = "dunnet.speech.v1";
-const saveVersion = 9;
-const previousSaveVersion = 8;
+const saveVersion = 10;
+const previousSaveVersion = 9;
 const roomIds = new Set<string>(roomDefinitions.map((room) => room.id));
 const itemIds = new Set<string>(itemDefinitions.map((item) => item.id));
 const portableItemIds = new Set<string>(itemDefinitions.filter((item) => item.portable).map((item) => item.id));
@@ -54,6 +54,7 @@ export function loadGameState(storage: PersistenceStorage): GameState | null {
     version === 5 ||
     version === 6 ||
     version === 7 ||
+    version === 8 ||
     version === previousSaveVersion
   ) {
     return migratePreviousGameState(envelope["state"], version, "saved game state");
@@ -127,6 +128,9 @@ function parseGameState(value: unknown, path: string): GameState {
     inBus: expectBoolean(record["inBus"], `${path}.inBus`),
     mailRestricted: expectBoolean(record["mailRestricted"], `${path}.mailRestricted`),
     holeOpen: expectBoolean(record["holeOpen"], `${path}.holeOpen`),
+    blackLight: expectBoolean(record["blackLight"], `${path}.blackLight`),
+    jarContents: parseItemArray(record["jarContents"], `${path}.jarContents`),
+    endgame: expectBoolean(record["endgame"], `${path}.endgame`),
     lifecycle: expectLifecycle(record["lifecycle"], `${path}.lifecycle`),
   };
   validateGameState(state, path);
@@ -163,6 +167,9 @@ function validateGameState(state: GameState, path: string): void {
     if (!portableItemIds.has(itemId)) {
       throw new Error(`${path}.inventory contains non-portable item "${itemId}".`);
     }
+    if (state.jarContents.length > 0 && !state.inventory.includes("jar")) {
+      throw new Error(`${path}.jarContents requires a carried jar.`);
+    }
   }
 
   for (const items of Object.values(state.diggables)) {
@@ -197,6 +204,7 @@ function validateGameState(state: GameState, path: string): void {
 
   const placements = [
     ...state.inventory,
+    ...state.jarContents,
     ...Object.values(state.roomObjects).flat(),
     ...Object.values(state.diggables).flatMap((items) => items ?? []),
   ];
@@ -256,7 +264,7 @@ function emptyRoomSnapshots(): GameState["roomSnapshots"] {
   return createRoomRecord(() => null);
 }
 
-function migratePreviousGameState(value: unknown, version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8, path: string): GameState {
+function migratePreviousGameState(value: unknown, version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9, path: string): GameState {
   const previousState = expectRecord(value, path);
   const roomObjects = expectRecord(previousState["roomObjects"], `${path}.roomObjects`);
   const diggables = expectRecord(previousState["diggables"], `${path}.diggables`);
@@ -293,6 +301,9 @@ function migratePreviousGameState(value: unknown, version: 1 | 2 | 3 | 4 | 5 | 6
       inBus: previousStateValue(previousState, "inBus", initialGameState.inBus),
       mailRestricted: previousStateValue(previousState, "mailRestricted", initialGameState.mailRestricted),
       holeOpen: previousStateValue(previousState, "holeOpen", initialGameState.holeOpen),
+      blackLight: previousStateValue(previousState, "blackLight", initialGameState.blackLight),
+      jarContents: previousStateValue(previousState, "jarContents", initialGameState.jarContents),
+      endgame: previousStateValue(previousState, "endgame", initialGameState.endgame),
     },
     path,
   );

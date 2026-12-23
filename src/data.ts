@@ -136,6 +136,18 @@ const roomIds = new Set<string>([
   "fifth-vermont",
   "fifth-sycamore",
   "museum-entrance",
+  "museum-lobby",
+  "geological-display",
+  "marine-life-area",
+  "maintenance-room",
+  "classroom",
+  "vermont-station",
+  "museum-station",
+  "north-south-tunnel",
+  "north-end-tunnel",
+  "top-subway-stairs",
+  "bottom-subway-stairs",
+  "endgame-computer-room",
 ]);
 const itemIds = new Set<string>([
   "shovel",
@@ -158,6 +170,12 @@ const itemIds = new Set<string>([
   "floppy",
   "coins",
   "egg",
+  "jar",
+  "bone",
+  "nitric",
+  "glycerine",
+  "ruby",
+  "amethyst",
   "boulder",
   "trees",
   "coconuts",
@@ -182,6 +200,13 @@ const itemIds = new Set<string>([
   "mail",
   "bus",
   "cliff",
+  "skeleton",
+  "fish",
+  "tanks",
+  "switch",
+  "blackboard",
+  "train",
+  "disposal",
   "gate",
 ]);
 const directions = new Set<string>([
@@ -241,6 +266,9 @@ export const initialGameState: {
   readonly inBus: boolean;
   readonly mailRestricted: boolean;
   readonly holeOpen: boolean;
+  readonly blackLight: boolean;
+  readonly jarContents: readonly ItemId[];
+  readonly endgame: boolean;
 } = parseInitialState(initialState);
 
 validateResources();
@@ -571,6 +599,9 @@ function parseInitialState(value: unknown) {
     inBus: false,
     mailRestricted: false,
     holeOpen: false,
+    blackLight: false,
+    jarContents: [],
+    endgame: false,
   };
 }
 

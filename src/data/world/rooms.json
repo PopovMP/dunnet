@@ -1565,9 +1565,223 @@
     },
     "naturallyLit": true,
     "exits": {
+      "north": "museum-lobby",
       "southeast": "main-maple"
     },
-    "conditionalExits": ["north", "in", "out"],
+    "conditionalExits": ["in", "out"],
     "scenery": []
+  },
+  {
+    "id": "museum-lobby",
+    "legacyId": 84,
+    "name": "Museum lobby",
+    "description": "You are in the main lobby of the Museum of Natural History. A huge dinosaur skeleton fills the center. Doors lead south and east.",
+    "region": "Museum",
+    "layout": {
+      "x": 64,
+      "y": -6
+    },
+    "naturallyLit": false,
+    "exits": {
+      "south": "museum-entrance",
+      "east": "geological-display"
+    },
+    "conditionalExits": [],
+    "scenery": ["skeleton"]
+  },
+  {
+    "id": "geological-display",
+    "legacyId": 85,
+    "name": "Geological display",
+    "description": "You are in the geological display. The objects are gone. There are rooms to the north, east, and west.",
+    "region": "Museum",
+    "layout": {
+      "x": 65,
+      "y": -6
+    },
+    "naturallyLit": false,
+    "exits": {
+      "north": "marine-life-area",
+      "east": "maintenance-room",
+      "west": "museum-lobby"
+    },
+    "conditionalExits": [],
+    "scenery": []
+  },
+  {
+    "id": "marine-life-area",
+    "legacyId": 86,
+    "name": "Marine life area",
+    "description": "The room is filled with tanks of dead fish. Doors lead south and east.",
+    "region": "Museum",
+    "layout": {
+      "x": 65,
+      "y": -7
+    },
+    "naturallyLit": false,
+    "exits": {
+      "south": "geological-display",
+      "east": "classroom"
+    },
+    "conditionalExits": [],
+    "scenery": ["fish", "tanks"]
+  },
+  {
+    "id": "maintenance-room",
+    "legacyId": 87,
+    "name": "Maintenance room",
+    "description": "You are in a museum maintenance room. A switch marked BL is on the wall. Doors lead west and north.",
+    "region": "Museum",
+    "layout": {
+      "x": 66,
+      "y": -6
+    },
+    "naturallyLit": false,
+    "exits": {
+      "north": "classroom",
+      "west": "geological-display"
+    },
+    "conditionalExits": [],
+    "scenery": ["switch"]
+  },
+  {
+    "id": "classroom",
+    "legacyId": 88,
+    "name": "Classroom",
+    "description": "A blackboard says, No children allowed downstairs. There is an exit door to the east and another door west.",
+    "region": "Museum",
+    "layout": {
+      "x": 66,
+      "y": -7
+    },
+    "naturallyLit": false,
+    "exits": {
+      "south": "maintenance-room",
+      "west": "marine-life-area"
+    },
+    "conditionalExits": ["east"],
+    "scenery": ["blackboard"]
+  },
+  {
+    "id": "vermont-station",
+    "legacyId": 89,
+    "name": "Vermont station",
+    "description": "You are at the Vermont Street subway station. A train is waiting.",
+    "region": "Subway",
+    "layout": {
+      "x": 68,
+      "y": -6
+    },
+    "naturallyLit": false,
+    "exits": {},
+    "conditionalExits": ["in"],
+    "scenery": ["train"]
+  },
+  {
+    "id": "museum-station",
+    "legacyId": 90,
+    "name": "Museum station",
+    "description": "You are at the Museum subway stop. A passage leads north.",
+    "region": "Subway",
+    "layout": {
+      "x": 68,
+      "y": -7
+    },
+    "naturallyLit": false,
+    "exits": {
+      "north": "north-south-tunnel"
+    },
+    "conditionalExits": [],
+    "scenery": []
+  },
+  {
+    "id": "north-south-tunnel",
+    "legacyId": 91,
+    "name": "N/S tunnel",
+    "description": "You are in a north/south tunnel.",
+    "region": "Subway",
+    "layout": {
+      "x": 68,
+      "y": -8
+    },
+    "naturallyLit": false,
+    "exits": {
+      "north": "north-end-tunnel",
+      "south": "museum-station"
+    },
+    "conditionalExits": [],
+    "scenery": []
+  },
+  {
+    "id": "north-end-tunnel",
+    "legacyId": 92,
+    "name": "North end of N/S tunnel",
+    "description": "You are at the north end of the tunnel. Stairs lead up and down beside a garbage disposal.",
+    "region": "Subway",
+    "layout": {
+      "x": 68,
+      "y": -9
+    },
+    "naturallyLit": false,
+    "exits": {
+      "south": "north-south-tunnel",
+      "up": "top-subway-stairs",
+      "down": "bottom-subway-stairs"
+    },
+    "conditionalExits": [],
+    "scenery": ["disposal"]
+  },
+  {
+    "id": "top-subway-stairs",
+    "legacyId": 93,
+    "name": "Top of subway stairs",
+    "description": "You are at the top of stairs near the subway station. There is a door to the west.",
+    "region": "Subway",
+    "layout": {
+      "x": 67,
+      "y": -9
+    },
+    "naturallyLit": false,
+    "exits": {
+      "west": "classroom",
+      "down": "north-end-tunnel"
+    },
+    "conditionalExits": [],
+    "scenery": []
+  },
+  {
+    "id": "bottom-subway-stairs",
+    "legacyId": 94,
+    "name": "Bottom of subway stairs",
+    "description": "You are at the bottom of stairs near the subway station. A room is to the northeast.",
+    "region": "Endgame Approach",
+    "layout": {
+      "x": 68,
+      "y": -10
+    },
+    "naturallyLit": false,
+    "exits": {
+      "northeast": "endgame-computer-room",
+      "up": "north-end-tunnel"
+    },
+    "conditionalExits": [],
+    "scenery": []
+  },
+  {
+    "id": "endgame-computer-room",
+    "legacyId": 95,
+    "name": "Endgame computer room",
+    "description": "A computer larger than any you have seen fills the room. A sign names it endgame. The exit is southwest.",
+    "region": "Endgame Approach",
+    "layout": {
+      "x": 69,
+      "y": -11
+    },
+    "naturallyLit": false,
+    "exits": {
+      "southwest": "bottom-subway-stairs"
+    },
+    "conditionalExits": [],
+    "scenery": ["computer"]
   }
 ]

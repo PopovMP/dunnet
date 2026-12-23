@@ -148,6 +148,18 @@
   "deathByBusCliff": "The bus flies off the cliff and explodes at the bottom. You are dead.",
   "mailLocked": "The mail chute is locked.",
   "onBusDescription": "You are driving the bus.",
+  "jarRemoved": "You remove it from the jar.",
+  "jarDoesNotFit": "That will not fit in the jar.",
+  "jarExploded": "As the jar impacts the ground, it explodes into many pieces.",
+  "fellThroughHole": "The explosion opens a hole in the ground, and you fall through.",
+  "deathByBusHole": "The bus falls down the hole and explodes. You are dead.",
+  "blackLightOn": "The switch is now in the on position.",
+  "blackLightOff": "The switch is now in the off position.",
+  "blackLightDescription": "Black light causes the fish and some of your objects to glow eerily.",
+  "boneClue": "The black light reveals writing on the bone: For an explosive time, go to Fourth Street and Vermont.",
+  "classroomLocked": "The classroom door is locked.",
+  "notEnoughPoints": "You have not achieved enough points to connect to endgame.",
+  "endgameWelcome": "Welcome to the endgame. You are a truly noble adventurer.",
   "help": [
     "Choose an action below to move, inspect the room, manage your inventory, dig, check your score, or ask for help.",
     "The action list changes to reflect the current room and your inventory."

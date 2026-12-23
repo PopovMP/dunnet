@@ -96,7 +96,19 @@ export type RoomId =
   | "fifth-oaktree"
   | "fifth-vermont"
   | "fifth-sycamore"
-  | "museum-entrance";
+  | "museum-entrance"
+  | "museum-lobby"
+  | "geological-display"
+  | "marine-life-area"
+  | "maintenance-room"
+  | "classroom"
+  | "vermont-station"
+  | "museum-station"
+  | "north-south-tunnel"
+  | "north-end-tunnel"
+  | "top-subway-stairs"
+  | "bottom-subway-stairs"
+  | "endgame-computer-room";
 export type ItemId =
   | "shovel"
   | "lamp"
@@ -118,6 +130,12 @@ export type ItemId =
   | "floppy"
   | "coins"
   | "egg"
+  | "jar"
+  | "bone"
+  | "nitric"
+  | "glycerine"
+  | "ruby"
+  | "amethyst"
   | "boulder"
   | "trees"
   | "coconuts"
@@ -142,6 +160,13 @@ export type ItemId =
   | "mail"
   | "bus"
   | "cliff"
+  | "skeleton"
+  | "fish"
+  | "tanks"
+  | "switch"
+  | "blackboard"
+  | "train"
+  | "disposal"
   | "gate";
 export type ActionCategory = "movement" | "object" | "utility" | "prompt";
 export type ActionTargetScope = "movement" | "room" | "inventory" | "utility";
@@ -207,6 +232,9 @@ export interface GameState {
   readonly inBus: boolean;
   readonly mailRestricted: boolean;
   readonly holeOpen: boolean;
+  readonly blackLight: boolean;
+  readonly jarContents: readonly ItemId[];
+  readonly endgame: boolean;
   readonly lifecycle: "playing" | "dead";
 }
 
@@ -226,6 +254,12 @@ export interface InventoryEntry {
   readonly glyph: string;
   readonly name: string;
   readonly weight: number;
+  readonly contents: readonly {
+    readonly id: ItemId;
+    readonly glyph: string;
+    readonly name: string;
+    readonly weight: number;
+  }[];
   readonly actions: readonly ViewAction[];
 }
 

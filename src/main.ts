@@ -407,13 +407,19 @@ function renderInventory(view: GameView): void {
     const entry = document.createElement("li");
     const name = document.createElement("span");
     const weight = document.createElement("small");
+    const contents = document.createElement("small");
     name.textContent = `${item.glyph} ${item.name}`;
     weight.textContent = `[${String(item.weight)} lb]`;
+    contents.textContent =
+      item.contents.length === 0 ? "" : `[Contains: ${item.contents.map((content) => content.name).join(", ")}]`;
 
     if (item.actions.length === 0) {
       const staticEntry = document.createElement("span");
       staticEntry.className = "inventory-item-static";
       staticEntry.append(name, weight);
+      if (contents.textContent.length > 0) {
+        staticEntry.append(contents);
+      }
       entry.append(staticEntry);
       return entry;
     }
@@ -426,6 +432,9 @@ function renderInventory(view: GameView): void {
     button.setAttribute("aria-expanded", "false");
     button.setAttribute("aria-label", `${item.name}, ${String(item.weight)} lb. Choose an action.`);
     button.append(name, weight);
+    if (contents.textContent.length > 0) {
+      button.append(contents);
+    }
     button.addEventListener("click", () => {
       openItemMenuFor(button, item);
     });
