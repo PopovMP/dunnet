@@ -53,7 +53,8 @@ The visible room drawing presents one spatial link when the legacy map assigns s
 destination, such as `northeast`/`in` at the building gate or `south`/`southwest`/`out` in the building hallway.
 All original command aliases remain accepted by the engine; they are not drawn as separate physical doors.
 The hallway description is clarified to match the `uiLayout` direction: its outside door is southwest. Maze exits are
-excluded from this presentation rule so every directional choice remains visible.
+excluded from this presentation rule so every directional choice remains visible. Town `in`/`out` bus commands are
+also retained as separate interaction aliases rather than physical room exits.
 
 ## Development
 

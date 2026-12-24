@@ -2398,7 +2398,7 @@ function conditionalAction(state: GameState, direction: Direction): ViewAction {
           spokenAction: "You try the north endgame door.",
           category: "movement",
           targetScope: "movement",
-          targetId: null,
+          targetId: "endgame-hallway-one",
           disabledReason: "Requires 90-point endgame access",
         };
   }
@@ -2417,7 +2417,7 @@ function conditionalAction(state: GameState, direction: Direction): ViewAction {
           : `You try the key in the gate to the ${direction}.`,
       category: "movement",
       targetScope: "movement",
-      targetId: state.buildingGateOpen ? "old-building-hallway" : state.currentRoom,
+      targetId: "old-building-hallway",
       disabledReason: state.inventory.includes("key") ? null : "Requires brass key",
     };
   }
@@ -2592,7 +2592,7 @@ function conditionalAction(state: GameState, direction: Direction): ViewAction {
       spokenAction: "You approach the locked computing-center door.",
       category: "movement",
       targetScope: "movement",
-      targetId: null,
+      targetId: "gamma-computing-center",
       disabledReason: null,
     };
   }
@@ -2604,7 +2604,7 @@ function conditionalAction(state: GameState, direction: Direction): ViewAction {
         spokenAction: "You try to move through the hidden hole.",
         category: "movement",
         targetScope: "movement",
-        targetId: null,
+        targetId: "long-hallway-middle",
         disabledReason: "Take the towel to reveal the passage",
       };
     }

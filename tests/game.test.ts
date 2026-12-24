@@ -6,7 +6,7 @@ import { gameMessages, roomDefinitions } from "../src/data.ts";
 import { selectFocusAction } from "../src/focus.ts";
 import { createGameState, createGameView, describeRoom, dispatchCommand, runCommand } from "../src/game.ts";
 import { createCommandNarration, expandSpokenDirections } from "../src/speech.ts";
-import type { CommandResult, GameState } from "../src/game.ts";
+import type { CommandResult, GameState, RoomId } from "../src/game.ts";
 
 void test("creates the opening slice with a persistent lamp inventory", () => {
   const state = createGameState();
@@ -247,29 +247,50 @@ void test("main-map neighbor previews use the snapshot from leaving that room", 
 });
 
 void test("main-map conditional exits preview previously visited destinations", () => {
-  const state = createGameState();
-  const atBuildingFront: GameState = {
-    ...state,
-    currentRoom: "building-front",
-    visitedRooms: [...state.visitedRooms, "building-front", "old-building-hallway"],
-    inventory: ["lamp", "key"],
-    buildingGateOpen: true,
-    roomObjects: {
-      ...state.roomObjects,
-      "weight-room": ["weight", "life-preserver"],
-    },
-    roomSnapshots: {
-      ...state.roomSnapshots,
-      "old-building-hallway": ["@ OLD BUILDING HALLWAY"],
-    },
-  };
+  const scenarios: readonly {
+    readonly currentRoom: RoomId;
+    readonly direction: string;
+    readonly destination: RoomId;
+  }[] = [
+    { currentRoom: "building-front", direction: "northeast", destination: "old-building-hallway" },
+    { currentRoom: "treasure-room", direction: "north", destination: "endgame-hallway-one" },
+    { currentRoom: "north-end-cave-passage", direction: "west", destination: "gamma-computing-center" },
+    { currentRoom: "red-room", direction: "down", destination: "long-hallway-middle" },
+  ];
 
-  const preview = findMovementSegment(createGameView(atBuildingFront), "northeast").preview;
+  for (const scenario of scenarios) {
+    const base = createGameState();
+    const destinationRows = [`@ ${scenario.destination.toUpperCase()}`];
+    const explored: GameState = {
+      ...base,
+      currentRoom: scenario.currentRoom,
+      visitedRooms: [...base.visitedRooms, scenario.currentRoom, scenario.destination],
+      buildingGateOpen: true,
+      inventory: ["lamp", "key"],
+      roomSnapshots: {
+        ...base.roomSnapshots,
+        [scenario.destination]: destinationRows,
+      },
+    };
+    const unexplored: GameState = {
+      ...explored,
+      visitedRooms: ["dead-end", scenario.currentRoom],
+      roomSnapshots: {
+        ...explored.roomSnapshots,
+        [scenario.destination]: null,
+      },
+    };
 
-  assert.equal(preview.explored, true);
-  assert.equal(preview.roomId, "old-building-hallway");
-  assert.match(preview.tooltip, /Old Building hallway/);
-  assert.match(preview.tooltip, /@ OLD BUILDING HALLWAY/);
+    const visitedPreview = findMovementSegment(createGameView(explored), scenario.direction).preview;
+    assert.equal(visitedPreview.explored, true, scenario.currentRoom);
+    assert.equal(visitedPreview.roomId, scenario.destination, scenario.currentRoom);
+    assert.deepEqual(visitedPreview.artRows, destinationRows, scenario.currentRoom);
+
+    const fogPreview = findMovementSegment(createGameView(unexplored), scenario.direction).preview;
+    assert.equal(fogPreview.explored, false, scenario.currentRoom);
+    assert.equal(fogPreview.roomId, null, scenario.currentRoom);
+    assert.match(fogPreview.tooltip, /Unexplored location/, scenario.currentRoom);
+  }
 });
 
 void test("draws the current room, local items, and roads separately from the minimap", () => {

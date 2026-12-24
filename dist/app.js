@@ -1540,8 +1540,8 @@
       description: "You are in the treasure room. A door leads out to the north.",
       region: "Scoring",
       layout: {
-        x: 0,
-        y: 4,
+        x: 80,
+        y: 1,
       },
       naturallyLit: true,
       exits: {},
@@ -2641,7 +2641,7 @@
         "You are near the remains of a post office. A mail drop is set into the face of the building, though you cannot see where it leads. A path leads east and a road leads north.",
       region: "Town",
       layout: {
-        x: 30,
+        x: -10,
         y: -3,
       },
       naturallyLit: true,
@@ -2660,7 +2660,7 @@
         "You are at the intersection of Main Street and Maple Avenue. Main Street runs north and south, and Maple Avenue runs east into the abandoned town. A road leads northwest to a gate that guards a building.",
       region: "Town",
       layout: {
-        x: 30,
+        x: -10,
         y: -4,
       },
       naturallyLit: true,
@@ -2679,7 +2679,7 @@
       description: "You are at Main Street and the west end of Oaktree Avenue.",
       region: "Town",
       layout: {
-        x: 30,
+        x: -10,
         y: -5,
       },
       naturallyLit: true,
@@ -2698,7 +2698,7 @@
       description: "You are at Main Street and the west end of Vermont Avenue.",
       region: "Town",
       layout: {
-        x: 30,
+        x: -10,
         y: -6,
       },
       naturallyLit: true,
@@ -2717,7 +2717,7 @@
       description: "You are at the north end of Main Street and the west end of Sycamore Avenue.",
       region: "Town",
       layout: {
-        x: 30,
+        x: -10,
         y: -7,
       },
       naturallyLit: true,
@@ -2735,7 +2735,7 @@
       description: "You are at the south end of First Street at Maple Avenue.",
       region: "Town",
       layout: {
-        x: 34,
+        x: -6,
         y: -4,
       },
       naturallyLit: true,
@@ -2754,7 +2754,7 @@
       description: "You are at First Street and Oaktree Avenue.",
       region: "Town",
       layout: {
-        x: 34,
+        x: -6,
         y: -5,
       },
       naturallyLit: true,
@@ -2774,7 +2774,7 @@
       description: "You are at First Street and Vermont Avenue.",
       region: "Town",
       layout: {
-        x: 34,
+        x: -6,
         y: -6,
       },
       naturallyLit: true,
@@ -2794,7 +2794,7 @@
       description: "You are at the north end of First Street at Sycamore Avenue.",
       region: "Town",
       layout: {
-        x: 34,
+        x: -6,
         y: -7,
       },
       naturallyLit: true,
@@ -2813,7 +2813,7 @@
       description: "You are at the south end of Second Street at Maple Avenue.",
       region: "Town",
       layout: {
-        x: 38,
+        x: -2,
         y: -4,
       },
       naturallyLit: true,
@@ -2832,7 +2832,7 @@
       description: "You are at Second Street and Oaktree Avenue.",
       region: "Town",
       layout: {
-        x: 38,
+        x: -2,
         y: -5,
       },
       naturallyLit: true,
@@ -2852,7 +2852,7 @@
       description: "You are at Second Street and Vermont Avenue.",
       region: "Town",
       layout: {
-        x: 38,
+        x: -2,
         y: -6,
       },
       naturallyLit: true,
@@ -2872,7 +2872,7 @@
       description: "You are at the north end of Second Street at Sycamore Avenue.",
       region: "Town",
       layout: {
-        x: 38,
+        x: -2,
         y: -7,
       },
       naturallyLit: true,
@@ -2891,7 +2891,7 @@
       description: "You are at the south end of Third Street at Maple Avenue.",
       region: "Town",
       layout: {
-        x: 42,
+        x: 2,
         y: -4,
       },
       naturallyLit: true,
@@ -2910,7 +2910,7 @@
       description: "You are at Third Street and Oaktree Avenue.",
       region: "Town",
       layout: {
-        x: 42,
+        x: 2,
         y: -5,
       },
       naturallyLit: true,
@@ -2930,7 +2930,7 @@
       description: "You are at Third Street and Vermont Avenue.",
       region: "Town",
       layout: {
-        x: 42,
+        x: 2,
         y: -6,
       },
       naturallyLit: true,
@@ -2950,7 +2950,7 @@
       description: "You are at the north end of Third Street at Sycamore Avenue.",
       region: "Town",
       layout: {
-        x: 42,
+        x: 2,
         y: -7,
       },
       naturallyLit: true,
@@ -2969,7 +2969,7 @@
       description: "You are at the south end of Fourth Street at Maple Avenue.",
       region: "Town",
       layout: {
-        x: 46,
+        x: 6,
         y: -4,
       },
       naturallyLit: true,
@@ -2988,7 +2988,7 @@
       description: "You are at Fourth Street and Oaktree Avenue.",
       region: "Town",
       layout: {
-        x: 46,
+        x: 6,
         y: -5,
       },
       naturallyLit: true,
@@ -3008,7 +3008,7 @@
       description: "You are at Fourth Street and Vermont Avenue.",
       region: "Town",
       layout: {
-        x: 46,
+        x: 6,
         y: -6,
       },
       naturallyLit: true,
@@ -3028,7 +3028,7 @@
       description: "You are at the north end of Fourth Street at Sycamore Avenue.",
       region: "Town",
       layout: {
-        x: 46,
+        x: 6,
         y: -7,
       },
       naturallyLit: true,
@@ -3047,7 +3047,7 @@
       description: "You are at Fifth Street and the east end of Maple Avenue.",
       region: "Town",
       layout: {
-        x: 50,
+        x: 13,
         y: -4,
       },
       naturallyLit: true,
@@ -3065,7 +3065,7 @@
       description: "You are at Fifth Street and the east end of Oaktree Avenue. A cliff lies to the east.",
       region: "Town",
       layout: {
-        x: 50,
+        x: 13,
         y: -5,
       },
       naturallyLit: true,
@@ -3084,7 +3084,7 @@
       description: "You are at Fifth Street and the east end of Vermont Avenue.",
       region: "Town",
       layout: {
-        x: 50,
+        x: 13,
         y: -6,
       },
       naturallyLit: true,
@@ -3103,7 +3103,7 @@
       description: "You are at Fifth Street and the east end of Sycamore Avenue.",
       region: "Town",
       layout: {
-        x: 50,
+        x: 13,
         y: -7,
       },
       naturallyLit: true,
@@ -3121,7 +3121,7 @@
       description: "You are in front of the Museum of Natural History. A door leads north and a road goes southeast.",
       region: "Town",
       layout: {
-        x: 29,
+        x: -14,
         y: -5,
       },
       naturallyLit: true,
@@ -3140,7 +3140,7 @@
         "You are in the main lobby of the Museum of Natural History. A huge dinosaur skeleton fills the center. Doors lead south and east.",
       region: "Museum",
       layout: {
-        x: 64,
+        x: -14,
         y: -6,
       },
       naturallyLit: false,
@@ -3159,7 +3159,7 @@
         "You are in the geological display. All of the objects that used to be on display are missing. There are rooms to the north, east, and west.",
       region: "Museum",
       layout: {
-        x: 65,
+        x: -13,
         y: -6,
       },
       naturallyLit: false,
@@ -3179,7 +3179,7 @@
         "You are in the marine life area. The room is filled with tanks of dead fish that appear to have starved. Doors lead south and east.",
       region: "Museum",
       layout: {
-        x: 65,
+        x: -13,
         y: -7,
       },
       naturallyLit: false,
@@ -3198,7 +3198,7 @@
         "You are in a museum maintenance room. There is a switch on the wall labeled 'BL'. Doors lead west and north.",
       region: "Museum",
       layout: {
-        x: 66,
+        x: -12,
         y: -6,
       },
       naturallyLit: false,
@@ -3217,7 +3217,7 @@
         "You are in a classroom where school children were taught about natural history. On the blackboard is written: No children allowed downstairs. There is a door to the east marked exit, and another door to the west.",
       region: "Museum",
       layout: {
-        x: 66,
+        x: -12,
         y: -7,
       },
       naturallyLit: false,
@@ -3235,8 +3235,8 @@
       description: "You are at the Vermont Street subway station. A train is waiting.",
       region: "Subway",
       layout: {
-        x: 68,
-        y: -6,
+        x: -11,
+        y: -3,
       },
       naturallyLit: false,
       exits: {},
@@ -3250,8 +3250,8 @@
       description: "You are at the Museum subway stop. A passage leads north.",
       region: "Subway",
       layout: {
-        x: 68,
-        y: -7,
+        x: -11,
+        y: -4,
       },
       naturallyLit: false,
       exits: {
@@ -3267,8 +3267,8 @@
       description: "You are in a north/south tunnel.",
       region: "Subway",
       layout: {
-        x: 68,
-        y: -8,
+        x: -11,
+        y: -5,
       },
       naturallyLit: false,
       exits: {
@@ -3285,8 +3285,8 @@
       description: "You are at the north end of the tunnel. Stairs lead up and down beside a garbage disposal.",
       region: "Subway",
       layout: {
-        x: 68,
-        y: -9,
+        x: -11,
+        y: -6,
       },
       naturallyLit: false,
       exits: {
@@ -3304,8 +3304,8 @@
       description: "You are at the top of stairs near the subway station. There is a door to the west.",
       region: "Subway",
       layout: {
-        x: 67,
-        y: -9,
+        x: -11,
+        y: -7,
       },
       naturallyLit: false,
       exits: {
@@ -3322,8 +3322,8 @@
       description: "You are at the bottom of stairs near the subway station. A room is to the northeast.",
       region: "Endgame Approach",
       layout: {
-        x: 68,
-        y: -10,
+        x: -8,
+        y: -5,
       },
       naturallyLit: false,
       exits: {
@@ -3341,8 +3341,8 @@
         "You are in another computer room. A computer larger than any you have ever seen fills the room. A sign on the machine reads: This machine's name is 'endgame'. There is no console here on which you could type. The exit is to the southwest.",
       region: "Endgame Approach",
       layout: {
-        x: 69,
-        y: -11,
+        x: -7,
+        y: -6,
       },
       naturallyLit: false,
       exits: {
@@ -6547,7 +6547,7 @@
             spokenAction: "You try the north endgame door.",
             category: "movement",
             targetScope: "movement",
-            targetId: null,
+            targetId: "endgame-hallway-one",
             disabledReason: "Requires 90-point endgame access",
           };
     }
@@ -6566,7 +6566,7 @@
             : `You try the key in the gate to the ${direction}.`,
         category: "movement",
         targetScope: "movement",
-        targetId: state2.buildingGateOpen ? "old-building-hallway" : state2.currentRoom,
+        targetId: "old-building-hallway",
         disabledReason: state2.inventory.includes("key") ? null : "Requires brass key",
       };
     }
@@ -6740,7 +6740,7 @@
         spokenAction: "You approach the locked computing-center door.",
         category: "movement",
         targetScope: "movement",
-        targetId: null,
+        targetId: "gamma-computing-center",
         disabledReason: null,
       };
     }
@@ -6752,7 +6752,7 @@
           spokenAction: "You try to move through the hidden hole.",
           category: "movement",
           targetScope: "movement",
-          targetId: null,
+          targetId: "long-hallway-middle",
           disabledReason: "Take the towel to reveal the passage",
         };
       }
