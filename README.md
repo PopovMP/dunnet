@@ -52,7 +52,8 @@ their maze weight as a floor placement. The player can take it and put it on the
 The visible room drawing presents one spatial link when the legacy map assigns several commands to the same
 destination, such as `northeast`/`in` at the building gate or `south`/`southwest`/`out` in the building hallway.
 All original command aliases remain accepted by the engine; they are not drawn as separate physical doors.
-Maze exits are excluded from this presentation rule so every directional choice remains visible.
+The hallway description is clarified to match the `uiLayout` direction: its outside door is southwest. Maze exits are
+excluded from this presentation rule so every directional choice remains visible.
 
 ## Development
 
