@@ -117,6 +117,34 @@ void test("building entry and the meadow's upgraded-key door report their requir
   assert.equal(dispatchCommand(accessibleHallway, "north").state.currentRoom, "meadow");
 });
 
+void test("building exit aliases stay playable without duplicate location links", () => {
+  const building = stateAt("building-front", ["lamp", "key"]);
+  const buildingView = createGameView(building);
+  assert.deepEqual(
+    buildingView.actions.filter((candidate) => candidate.targetScope === "movement").map((action) => action.command),
+    ["northeast", "southwest", "in"],
+  );
+  assert.deepEqual(
+    buildingView.locationSegments
+      .flat()
+      .filter((segment) => segment.kind === "movement")
+      .map((segment) => segment.action.command),
+    ["northeast", "southwest"],
+  );
+
+  const hallway = stateAt("old-building-hallway", ["lamp", "key"]);
+  for (const command of ["south", "southwest", "out"]) {
+    assert.equal(dispatchCommand(hallway, command).state.currentRoom, "building-front");
+  }
+  assert.deepEqual(
+    createGameView(hallway)
+      .locationSegments.flat()
+      .filter((segment) => segment.kind === "movement")
+      .map((segment) => segment.action.command),
+    ["north", "west", "east", "southwest"],
+  );
+});
+
 void test("the CPU board installation changes computer state and consumes one copy", () => {
   const state = stateAt("computer-room", ["lamp", "cpu"]);
   const install = dispatchCommand(state, "put cpu in computer");

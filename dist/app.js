@@ -4781,6 +4781,7 @@
     const room = getRoom(state2.currentRoom);
     const totalCarriedWeight = carriedWeight(state2);
     const actions2 = createActions(state2);
+    const displayedMovementActions = displayMovementActions(state2, actions2);
     const locationSegments = createLocationSegments(state2, actions2);
     const locationRows2 = locationSegments.map((row) => row.map((segment) => segment.text).join(""));
     const minimap = createMinimap(state2, locationRows2);
@@ -4788,7 +4789,7 @@
     if (atmosphere === void 0) {
       throw new Error(`Region "${room.region}" is missing an atmosphere.`);
     }
-    const blockedExits2 = actions2.flatMap((action) =>
+    const blockedExits2 = displayedMovementActions.flatMap((action) =>
       action.category === "movement" && action.disabledReason !== null
         ? [{ label: action.label, reason: action.disabledReason }]
         : [],
@@ -6855,7 +6856,10 @@
   }
   function createLocationSegments(state2, actions2) {
     const room = getRoom(state2.currentRoom);
-    const roomDirections = /* @__PURE__ */ new Set([...Object.keys(room.exits), ...room.conditionalExits]);
+    const displayedMovementActions = displayMovementActions(state2, actions2);
+    const roomDirections = new Set(
+      directions2.filter((direction) => displayedMovementActions.some((action) => action.command === direction)),
+    );
     const movementActions = /* @__PURE__ */ new Map();
     const movementPreviews = /* @__PURE__ */ new Map();
     for (const direction of roomDirections) {
@@ -6958,6 +6962,55 @@
       rows.push(row);
     }
     return rows.map((row) => trimTrailingSpaces(row));
+  }
+  function displayMovementActions(state2, actions2) {
+    const room = getRoom(state2.currentRoom);
+    const movementActions = actions2.filter((action) => action.category === "movement");
+    if (room.region === "Maze" || isTownRoom(room.id)) {
+      return movementActions;
+    }
+    const preferredByDestination = /* @__PURE__ */ new Map();
+    for (const action of movementActions) {
+      if (action.targetId === null) {
+        continue;
+      }
+      const current = preferredByDestination.get(action.targetId);
+      if (current === void 0 || movementDisplayPriority(room, action) < movementDisplayPriority(room, current)) {
+        preferredByDestination.set(action.targetId, action);
+      }
+    }
+    return movementActions.filter(
+      (action) => action.targetId === null || preferredByDestination.get(action.targetId) === action,
+    );
+  }
+  function movementDisplayPriority(room, action) {
+    const destination = roomDefinitions.find((candidate) => candidate.id === action.targetId);
+    if (destination !== void 0 && destination.id !== room.id) {
+      const horizontal = Math.sign(destination.layout.x - room.layout.x);
+      const vertical = Math.sign(destination.layout.y - room.layout.y);
+      const layoutDirection =
+        vertical < 0
+          ? horizontal < 0
+            ? "northwest"
+            : horizontal > 0
+              ? "northeast"
+              : "north"
+          : vertical > 0
+            ? horizontal < 0
+              ? "southwest"
+              : horizontal > 0
+                ? "southeast"
+                : "south"
+            : horizontal < 0
+              ? "west"
+              : horizontal > 0
+                ? "east"
+                : null;
+      if (layoutDirection === action.command) {
+        return 0;
+      }
+    }
+    return action.command === "in" || action.command === "out" ? 2 : 1;
   }
   function createCompassRows(side, roomDirections, movementActions, movementPreviews, sideWidth, boxWidth) {
     const definitions =
@@ -7499,7 +7552,7 @@ ${fogPreviewArtRows.join("\n")}`,
         representedActions.add(action);
       }
     }
-    return view.actions.filter((action) => !representedActions.has(action));
+    return view.actions.filter((action) => action.category !== "movement" && !representedActions.has(action));
   }
 
   // src/action-button.ts

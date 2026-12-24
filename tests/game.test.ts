@@ -357,7 +357,7 @@ void test("exposes interactive road and item segments derived from actions", () 
   }
 
   const gateView = createGameView(runCommands(createGameState(), "east", "east", "ne", "ne"));
-  assert.equal(findMovementSegment(gateView, "in").action.disabledReason, "Requires brass key");
+  assert.equal(findMovementSegment(gateView, "northeast").action.disabledReason, "Requires brass key");
   assert.ok(startView.locationRows.some((row) => row.trimStart().startsWith(`+${"-".repeat(40)}+`)));
 });
 
@@ -461,10 +461,7 @@ void test("movement reports a first visit once and exposes inline blocked-exit g
   assert.ok(!eastAgain.messages.includes("New location discovered and added to your minimap."));
 
   const atGate = createGameView(runCommands(createGameState(), "east", "east", "northeast", "northeast"));
-  assert.deepEqual(atGate.blockedExits, [
-    { label: "Unlock gate (northeast)", reason: "Requires brass key" },
-    { label: "Unlock gate (in)", reason: "Requires brass key" },
-  ]);
+  assert.deepEqual(atGate.blockedExits, [{ label: "Unlock gate (northeast)", reason: "Requires brass key" }]);
 });
 
 void test("take and drop messages identify the item", () => {

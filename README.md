@@ -49,6 +49,11 @@ the northwest passage closed, and the ladder up available. The button is held on
 the weight releases it. Older saves cannot recover that placement distinction, so migration conservatively restores
 their maze weight as a floor placement. The player can take it and put it on the button to reactivate the passage.
 
+The visible room drawing presents one spatial link when the legacy map assigns several commands to the same
+destination, such as `northeast`/`in` at the building gate or `south`/`southwest`/`out` in the building hallway.
+All original command aliases remain accepted by the engine; they are not drawn as separate physical doors.
+Maze exits are excluded from this presentation rule so every directional choice remains visible.
+
 ## Development
 
 ```sh

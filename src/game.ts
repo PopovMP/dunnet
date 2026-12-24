@@ -597,6 +597,7 @@ export function createGameView(stateOrResult: GameState | CommandResult, message
   const room = getRoom(state.currentRoom);
   const totalCarriedWeight = carriedWeight(state);
   const actions = createActions(state);
+  const displayedMovementActions = displayMovementActions(state, actions);
   const locationSegments = createLocationSegments(state, actions);
   const locationRows = locationSegments.map((row) => row.map((segment) => segment.text).join(""));
   const minimap = createMinimap(state, locationRows);
@@ -604,7 +605,7 @@ export function createGameView(stateOrResult: GameState | CommandResult, message
   if (atmosphere === undefined) {
     throw new Error(`Region "${room.region}" is missing an atmosphere.`);
   }
-  const blockedExits = actions.flatMap((action) =>
+  const blockedExits = displayedMovementActions.flatMap((action) =>
     action.category === "movement" && action.disabledReason !== null
       ? [{ label: action.label, reason: action.disabledReason }]
       : [],
@@ -2733,7 +2734,10 @@ function promptAction(label: string, command: string, disabledReason: string | n
 
 function createLocationSegments(state: GameState, actions: readonly ViewAction[]): readonly LocationRow[] {
   const room = getRoom(state.currentRoom);
-  const roomDirections = new Set<Direction>([...(Object.keys(room.exits) as Direction[]), ...room.conditionalExits]);
+  const displayedMovementActions = displayMovementActions(state, actions);
+  const roomDirections = new Set<Direction>(
+    directions.filter((direction) => displayedMovementActions.some((action) => action.command === direction)),
+  );
   const movementActions = new Map<Direction, ViewAction>();
   const movementPreviews = new Map<Direction, LocationPreview>();
   for (const direction of roomDirections) {
@@ -2838,6 +2842,58 @@ function createLocationSegments(state: GameState, actions: readonly ViewAction[]
   }
 
   return rows.map((row) => trimTrailingSpaces(row));
+}
+
+function displayMovementActions(state: GameState, actions: readonly ViewAction[]): readonly ViewAction[] {
+  const room = getRoom(state.currentRoom);
+  const movementActions = actions.filter((action) => action.category === "movement");
+  if (room.region === "Maze" || isTownRoom(room.id)) {
+    return movementActions;
+  }
+
+  const preferredByDestination = new Map<string, ViewAction>();
+  for (const action of movementActions) {
+    if (action.targetId === null) {
+      continue;
+    }
+    const current = preferredByDestination.get(action.targetId);
+    if (current === undefined || movementDisplayPriority(room, action) < movementDisplayPriority(room, current)) {
+      preferredByDestination.set(action.targetId, action);
+    }
+  }
+  return movementActions.filter(
+    (action) => action.targetId === null || preferredByDestination.get(action.targetId) === action,
+  );
+}
+
+function movementDisplayPriority(room: ReturnType<typeof getRoom>, action: ViewAction): number {
+  const destination = roomDefinitions.find((candidate) => candidate.id === action.targetId);
+  if (destination !== undefined && destination.id !== room.id) {
+    const horizontal = Math.sign(destination.layout.x - room.layout.x);
+    const vertical = Math.sign(destination.layout.y - room.layout.y);
+    const layoutDirection =
+      vertical < 0
+        ? horizontal < 0
+          ? "northwest"
+          : horizontal > 0
+            ? "northeast"
+            : "north"
+        : vertical > 0
+          ? horizontal < 0
+            ? "southwest"
+            : horizontal > 0
+              ? "southeast"
+              : "south"
+          : horizontal < 0
+            ? "west"
+            : horizontal > 0
+              ? "east"
+              : null;
+    if (layoutDirection === action.command) {
+      return 0;
+    }
+  }
+  return action.command === "in" || action.command === "out" ? 2 : 1;
 }
 
 function createCompassRows(
