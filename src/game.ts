@@ -2745,7 +2745,8 @@ function createLocationSegments(state: GameState, actions: readonly ViewAction[]
     if (action !== undefined) {
       movementActions.set(direction, action);
     }
-    const destination = room.exits[direction];
+    const actionDestination = roomDefinitions.find((candidate) => candidate.id === action?.targetId)?.id;
+    const destination = room.exits[direction] ?? (actionDestination === room.id ? undefined : actionDestination);
     movementPreviews.set(
       direction,
       destination !== undefined && state.visitedRooms.includes(destination)

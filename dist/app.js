@@ -6867,7 +6867,8 @@
       if (action !== void 0) {
         movementActions.set(direction, action);
       }
-      const destination = room.exits[direction];
+      const actionDestination = roomDefinitions.find((candidate) => candidate.id === action?.targetId)?.id;
+      const destination = room.exits[direction] ?? (actionDestination === room.id ? void 0 : actionDestination);
       movementPreviews.set(
         direction,
         destination !== void 0 && state2.visitedRooms.includes(destination)

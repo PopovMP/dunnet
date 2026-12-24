@@ -246,6 +246,32 @@ void test("main-map neighbor previews use the snapshot from leaving that room", 
   assert.match(forkPreview.tooltip, /~ Soft ground/);
 });
 
+void test("main-map conditional exits preview previously visited destinations", () => {
+  const state = createGameState();
+  const atBuildingFront: GameState = {
+    ...state,
+    currentRoom: "building-front",
+    visitedRooms: [...state.visitedRooms, "building-front", "old-building-hallway"],
+    inventory: ["lamp", "key"],
+    buildingGateOpen: true,
+    roomObjects: {
+      ...state.roomObjects,
+      "weight-room": ["weight", "life-preserver"],
+    },
+    roomSnapshots: {
+      ...state.roomSnapshots,
+      "old-building-hallway": ["@ OLD BUILDING HALLWAY"],
+    },
+  };
+
+  const preview = findMovementSegment(createGameView(atBuildingFront), "northeast").preview;
+
+  assert.equal(preview.explored, true);
+  assert.equal(preview.roomId, "old-building-hallway");
+  assert.match(preview.tooltip, /Old Building hallway/);
+  assert.match(preview.tooltip, /@ OLD BUILDING HALLWAY/);
+});
+
 void test("draws the current room, local items, and roads separately from the minimap", () => {
   const start = createGameView(createGameState());
   const dirtRoad = createGameView(dispatchCommand(createGameState(), "east"));
