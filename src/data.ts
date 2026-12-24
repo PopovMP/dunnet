@@ -341,6 +341,7 @@ export const initialGameState: {
   readonly score: number;
   readonly capacity: number;
   readonly buildingGateOpen: boolean;
+  readonly mazeWeightOnButton: boolean;
   readonly computerRepaired: boolean;
   readonly saunaLevel: number;
   readonly keyLevel: number;
@@ -844,6 +845,7 @@ function parseInitialState(value: unknown) {
     score: expectNumber(state["score"], "initial-state.score"),
     capacity: expectNumber(state["capacity"], "initial-state.capacity"),
     buildingGateOpen: expectBoolean(state["buildingGateOpen"], "initial-state.buildingGateOpen"),
+    mazeWeightOnButton: expectBoolean(state["mazeWeightOnButton"], "initial-state.mazeWeightOnButton"),
     computerRepaired: expectBoolean(state["computerRepaired"], "initial-state.computerRepaired"),
     saunaLevel: expectNumber(state["saunaLevel"], "initial-state.saunaLevel"),
     keyLevel: expectNumber(state["keyLevel"], "initial-state.keyLevel"),

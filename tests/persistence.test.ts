@@ -121,6 +121,35 @@ void test("migrates version-11 saves with empty UX history defaults", () => {
   assert.deepEqual(loaded.discoveredClues, []);
 });
 
+void test("migrates version-12 maze weights as floor placements", () => {
+  const storage = new MemoryStorage();
+  const state: ReturnType<typeof createGameState> = {
+    ...createGameState(),
+    currentRoom: "maze-button-room",
+    visitedRooms: ["dead-end", "maze-button-room"],
+    turn: 20,
+    roomObjects: {
+      ...createGameState().roomObjects,
+      "weight-room": ["life-preserver"],
+      "maze-button-room": ["weight"],
+    },
+  };
+  saveGameState(storage, state);
+  const envelope = JSON.parse(storage.values.get("dunnet.game.v1") ?? "") as {
+    version: number;
+    state: Record<string, unknown>;
+  };
+  envelope.version = 12;
+  delete envelope.state["mazeWeightOnButton"];
+  storage.setItem("dunnet.game.v1", JSON.stringify(envelope));
+
+  const loaded = loadGameState(storage);
+
+  assert.ok(loaded);
+  assert.equal(loaded.mazeWeightOnButton, false);
+  assert.equal(createGameView(loaded).actions.find((action) => action.command === "up")?.disabledReason, null);
+});
+
 void test("rejects malformed saved state and persists the speech preference", () => {
   const storage = new MemoryStorage();
   storage.setItem("dunnet.game.v1", "{bad json");
@@ -172,6 +201,14 @@ void test("rejects saves with inconsistent movement and overloaded inventory", (
 
   assert.throws(() => loadGameState(inconsistentMovement), /inconsistent previous movement/);
   assert.throws(() => loadGameState(overloaded), /exceeds its carrying capacity/);
+});
+
+void test("rejects saves that claim the maze weight is on its button without the weight", () => {
+  const missingWeight = saveWithState(createGameState(), (state) => {
+    state.mazeWeightOnButton = true;
+  });
+
+  assert.throws(() => loadGameState(missingWeight), /requires the weight in the maze button room/);
 });
 
 void test("rejects invalid recent messages and clue journal entries", () => {
@@ -260,6 +297,7 @@ interface MutableGameState {
   score: number;
   capacity: number;
   buildingGateOpen: boolean;
+  mazeWeightOnButton: boolean;
   lifecycle: "playing" | "dead" | "won";
   computerRepaired: boolean;
   saunaLevel: number;

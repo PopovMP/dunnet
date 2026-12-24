@@ -4,7 +4,7 @@ import type { ClueId, Direction, GameState, ItemId, RoomId } from "./types.ts";
 
 const gameKey = "dunnet.game.v1";
 const speechKey = "dunnet.speech.v1";
-const saveVersion = 12;
+const saveVersion = 13;
 const minimumSaveVersion = 1;
 const roomIds = new Set<string>(roomDefinitions.map((room) => room.id));
 const itemIds = new Set<string>(itemDefinitions.map((item) => item.id));
@@ -105,6 +105,7 @@ function parseGameState(value: unknown, path: string): GameState {
     score: expectScore(record["score"], `${path}.score`),
     capacity: expectPositiveInteger(record["capacity"], `${path}.capacity`),
     buildingGateOpen: expectBoolean(record["buildingGateOpen"], `${path}.buildingGateOpen`),
+    mazeWeightOnButton: expectBoolean(record["mazeWeightOnButton"], `${path}.mazeWeightOnButton`),
     computerRepaired: expectBoolean(record["computerRepaired"], `${path}.computerRepaired`),
     saunaLevel: expectSaunaLevel(record["saunaLevel"], `${path}.saunaLevel`),
     keyLevel: expectNonNegativeInteger(record["keyLevel"], `${path}.keyLevel`),
@@ -192,6 +193,9 @@ function validateGameState(state: GameState, path: string): void {
   }
   if (state.jarContents.length > 0 && !state.inventory.includes("jar")) {
     throw new Error(`${path}.jarContents requires a carried jar.`);
+  }
+  if (state.mazeWeightOnButton && !state.roomObjects["maze-button-room"].includes("weight")) {
+    throw new Error(`${path}.mazeWeightOnButton requires the weight in the maze button room.`);
   }
 
   for (const items of Object.values(state.diggables)) {
@@ -348,6 +352,7 @@ function migratePreviousGameState(value: unknown, version: number, path: string)
       roomObjects: { ...initialGameState.roomObjects, ...roomObjects },
       diggables: { ...initialGameState.diggables, ...diggables },
       roomSnapshots,
+      mazeWeightOnButton: previousStateValue(previousState, "mazeWeightOnButton", initialGameState.mazeWeightOnButton),
       computerRepaired: previousStateValue(previousState, "computerRepaired", initialGameState.computerRepaired),
       saunaLevel: previousStateValue(previousState, "saunaLevel", initialGameState.saunaLevel),
       keyLevel: previousStateValue(previousState, "keyLevel", initialGameState.keyLevel),

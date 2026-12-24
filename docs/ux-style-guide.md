@@ -27,8 +27,9 @@ The semantic panels remain, in order:
 2. Current location
 3. Minimap
 4. Inventory
-5. Available actions
-6. Message
+5. Discovered clues
+6. Available actions
+7. Message
 
 On narrow screens the reading order is unchanged. ASCII regions scroll
 independently instead of collapsing coordinates or creating page-level

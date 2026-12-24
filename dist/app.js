@@ -426,8 +426,8 @@
   // src/data/ui-symbols.json
   var ui_symbols_default = [
     { id: "player", glyph: "@", label: "player" },
-    { id: "location", glyph: "#", label: "discovered location" },
-    { id: "connection", glyph: ". / \\", label: "discovered connection" },
+    { id: "location", glyph: "#", label: "visited" },
+    { id: "connection", glyph: ". / \\", label: "route" },
   ];
 
   // src/data/ui-classification.json
@@ -737,6 +737,7 @@
     score: 0,
     capacity: 11,
     buildingGateOpen: false,
+    mazeWeightOnButton: false,
     computerRepaired: false,
     saunaLevel: 0,
     keyLevel: 0,
@@ -4150,6 +4151,7 @@
       score: expectNumber(state2["score"], "initial-state.score"),
       capacity: expectNumber(state2["capacity"], "initial-state.capacity"),
       buildingGateOpen: expectBoolean(state2["buildingGateOpen"], "initial-state.buildingGateOpen"),
+      mazeWeightOnButton: expectBoolean(state2["mazeWeightOnButton"], "initial-state.mazeWeightOnButton"),
       computerRepaired: expectBoolean(state2["computerRepaired"], "initial-state.computerRepaired"),
       saunaLevel: expectNumber(state2["saunaLevel"], "initial-state.saunaLevel"),
       keyLevel: expectNumber(state2["keyLevel"], "initial-state.keyLevel"),
@@ -4394,6 +4396,7 @@
       score: initialGameState.score,
       capacity: initialGameState.capacity,
       buildingGateOpen: initialGameState.buildingGateOpen,
+      mazeWeightOnButton: initialGameState.mazeWeightOnButton,
       computerRepaired: initialGameState.computerRepaired,
       saunaLevel: initialGameState.saunaLevel,
       keyLevel: initialGameState.keyLevel,
@@ -4983,12 +4986,12 @@
     }
     if (room.id === "maze-button-room") {
       if (direction === "northwest") {
-        return roomHasObject(state2, "weight")
+        return state2.mazeWeightOnButton
           ? enterRoom(state2, "maze-northwest", direction)
           : result(state2, [gameMessages.cannotGo]);
       }
       if (direction === "up") {
-        return roomHasObject(state2, "weight")
+        return state2.mazeWeightOnButton
           ? result(state2, [gameMessages.cannotGo])
           : enterRoom(state2, "weight-room", direction);
       }
@@ -5180,6 +5183,7 @@
     const nextState = {
       ...state2,
       inventory: [...state2.inventory, item.id],
+      mazeWeightOnButton: item.id === "weight" ? false : state2.mazeWeightOnButton,
       roomObjects: withRoomObjects(
         state2.roomObjects,
         state2.currentRoom,
@@ -5227,7 +5231,7 @@
     }
     return dropCarriedItem(state2, item.id);
   }
-  function dropCarriedItem(state2, itemId) {
+  function dropCarriedItem(state2, itemId, weightOnMazeButton = false) {
     const withoutItem = removeOne(state2.inventory, itemId);
     const roomObjects = [...state2.roomObjects[state2.currentRoom], itemId];
     if (itemId === "jar" && state2.jarContents.includes("nitric") && state2.jarContents.includes("glycerine")) {
@@ -5267,7 +5271,7 @@
     const messages2 = spillsJarContents
       ? []
       : [gameMessages.dropped.replace("{item}", getItem(itemId).name.toLowerCase())];
-    if (itemId === "weight" && state2.currentRoom === "maze-button-room") {
+    if (itemId === "weight" && weightOnMazeButton) {
       messages2.push(gameMessages.mazePassageOpened);
     }
     if (spillsJarContents) {
@@ -5279,6 +5283,7 @@
     const droppedState = {
       ...state2,
       inventory: withoutItem,
+      mazeWeightOnButton: itemId === "weight" ? weightOnMazeButton : state2.mazeWeightOnButton,
       roomObjects: droppedRoomObjects,
       jarContents,
     };
@@ -5576,7 +5581,7 @@
       );
     }
     if (object.id === "weight" && destinationId === "button" && state2.currentRoom === "maze-button-room") {
-      return dropCarriedItem(state2, "weight");
+      return dropCarriedItem(state2, "weight", true);
     }
     if (destinationId === "chute" && state2.currentRoom === "cave-entrance") {
       return depositTreasure(state2, object.id, "chute");
@@ -6666,7 +6671,6 @@
     }
     if (state2.currentRoom === "maze-button-room") {
       if (direction === "northwest") {
-        const hasWeight = roomHasObject(state2, "weight");
         return {
           label: "Northwest passage",
           command: direction,
@@ -6674,11 +6678,10 @@
           category: "movement",
           targetScope: "movement",
           targetId: "maze-northwest",
-          disabledReason: hasWeight ? null : "Requires weight on button",
+          disabledReason: state2.mazeWeightOnButton ? null : "Requires weight on button",
         };
       }
       if (direction === "up") {
-        const hasWeight = roomHasObject(state2, "weight");
         return {
           label: "Up the ladder",
           command: direction,
@@ -6686,7 +6689,7 @@
           category: "movement",
           targetScope: "movement",
           targetId: "weight-room",
-          disabledReason: hasWeight ? "Weight is holding the passage open" : null,
+          disabledReason: state2.mazeWeightOnButton ? "Weight is holding the passage open" : null,
         };
       }
     }
@@ -7585,7 +7588,7 @@ ${fogPreviewArtRows.join("\n")}`,
   // src/persistence.ts
   var gameKey = "dunnet.game.v1";
   var speechKey = "dunnet.speech.v1";
-  var saveVersion = 12;
+  var saveVersion = 13;
   var minimumSaveVersion = 1;
   var roomIds2 = new Set(roomDefinitions.map((room) => room.id));
   var itemIds2 = new Set(itemDefinitions.map((item) => item.id));
@@ -7673,6 +7676,7 @@ ${fogPreviewArtRows.join("\n")}`,
       score: expectScore(record["score"], `${path}.score`),
       capacity: expectPositiveInteger(record["capacity"], `${path}.capacity`),
       buildingGateOpen: expectBoolean2(record["buildingGateOpen"], `${path}.buildingGateOpen`),
+      mazeWeightOnButton: expectBoolean2(record["mazeWeightOnButton"], `${path}.mazeWeightOnButton`),
       computerRepaired: expectBoolean2(record["computerRepaired"], `${path}.computerRepaired`),
       saunaLevel: expectSaunaLevel(record["saunaLevel"], `${path}.saunaLevel`),
       keyLevel: expectNonNegativeInteger(record["keyLevel"], `${path}.keyLevel`),
@@ -7760,6 +7764,9 @@ ${fogPreviewArtRows.join("\n")}`,
     }
     if (state2.jarContents.length > 0 && !state2.inventory.includes("jar")) {
       throw new Error(`${path}.jarContents requires a carried jar.`);
+    }
+    if (state2.mazeWeightOnButton && !state2.roomObjects["maze-button-room"].includes("weight")) {
+      throw new Error(`${path}.mazeWeightOnButton requires the weight in the maze button room.`);
     }
     for (const items of Object.values(state2.diggables)) {
       for (const itemId of items ?? []) {
@@ -7906,6 +7913,11 @@ ${fogPreviewArtRows.join("\n")}`,
         roomObjects: { ...initialGameState.roomObjects, ...roomObjects },
         diggables: { ...initialGameState.diggables, ...diggables },
         roomSnapshots,
+        mazeWeightOnButton: previousStateValue(
+          previousState,
+          "mazeWeightOnButton",
+          initialGameState.mazeWeightOnButton,
+        ),
         computerRepaired: previousStateValue(previousState, "computerRepaired", initialGameState.computerRepaired),
         saunaLevel: previousStateValue(previousState, "saunaLevel", initialGameState.saunaLevel),
         keyLevel: previousStateValue(previousState, "keyLevel", initialGameState.keyLevel),
@@ -8743,28 +8755,32 @@ ${fogPreviewArtRows.join("\n")}`,
         : view.highlights.includes("first-visit")
           ? "first-visit"
           : "";
-    const paragraphs = view.messages.map((message) => {
+    const latestStart = Math.max(view.messages.length - view.latestMessages.length, 0);
+    const entries = view.messages.map((message, index) => {
+      const latest = index >= latestStart;
       if (isTerminalMessage(message, view.status.mode)) {
         const block = document.createElement("pre");
-        block.className = "terminal-output";
+        block.className = latest ? "terminal-output latest-message" : "terminal-output older-message";
         block.textContent = message;
         return block;
       }
       const paragraph = document.createElement("p");
+      paragraph.className = latest ? "latest-message" : "older-message";
       paragraph.textContent = message;
       return paragraph;
     });
-    if (paragraphs.length === 0) {
+    entries.reverse();
+    if (entries.length === 0) {
       const empty = document.createElement("p");
       empty.className = "muted-message";
       empty.textContent = "No new message.";
-      paragraphs.push(empty);
+      entries.push(empty);
     }
-    messages.replaceChildren(...paragraphs);
+    messages.replaceChildren(...entries);
     messageAnnouncement.textContent = view.latestMessages.map(formatMessageForSpeech).join(" ");
   }
   function isTerminalMessage(message, mode) {
-    return mode !== "Dungeon" || /[\n\t]| {2,}/.test(message);
+    return mode !== "Dungeon" && /[\n\t]| {2,}/.test(message);
   }
   function renderVictory(view) {
     if (view.victory === null) {

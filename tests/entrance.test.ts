@@ -139,9 +139,33 @@ void test("the weight holds the maze button and opens the northwest passage", ()
 
   const placed = dispatchCommand(state, "put weight on button");
   assert.ok(placed.state.roomObjects["maze-button-room"].includes("weight"));
+  assert.equal(placed.state.mazeWeightOnButton, true);
   assert.equal(action(createGameView(placed), "northwest").disabledReason, null);
   assert.equal(action(createGameView(placed), "up").disabledReason, "Weight is holding the passage open");
   assert.equal(dispatchCommand(placed.state, "northwest").state.currentRoom, "maze-northwest");
+});
+
+void test("a weight dropped on the maze floor leaves the button inactive", () => {
+  let state = stateAt("weight-room");
+  state = dispatchCommand(state, "take weight").state;
+  state = dispatchCommand(state, "down").state;
+
+  const dropped = dispatchCommand(state, "drop weight");
+  assert.ok(dropped.state.roomObjects["maze-button-room"].includes("weight"));
+  assert.equal(dropped.state.mazeWeightOnButton, false);
+  assert.equal(action(createGameView(dropped), "northwest").disabledReason, "Requires weight on button");
+  assert.equal(action(createGameView(dropped), "up").disabledReason, null);
+  assert.equal(dispatchCommand(dropped.state, "up").state.currentRoom, "weight-room");
+
+  const recovered = dispatchCommand(dropped.state, "take weight").state;
+  const placed = dispatchCommand(recovered, "put weight on button").state;
+  assert.equal(placed.mazeWeightOnButton, true);
+  assert.equal(action(createGameView(placed), "up").disabledReason, "Weight is holding the passage open");
+
+  const removed = dispatchCommand(placed, "take weight").state;
+  assert.equal(removed.mazeWeightOnButton, false);
+  assert.equal(action(createGameView(removed), "northwest").disabledReason, "Requires weight on button");
+  assert.equal(action(createGameView(removed), "up").disabledReason, null);
 });
 
 void test("lake crossings require a life preserver", () => {

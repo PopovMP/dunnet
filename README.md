@@ -37,6 +37,18 @@ Interaction and styling conventions are documented in [`docs/ux-style-guide.md`]
 must reuse those patterns: item action menus, current-location previews, minimap departure previews, fog for
 unexplored destinations, and versioned persistence migrations.
 
+## Compatibility deviations
+
+The maze weight puzzle deliberately fixes a placement bug in the frozen Elisp implementation. Original Dunnet stores
+the weight only as an object in the maze button room; `put weight on button` delegates to the generic drop command,
+and both dropping the weight on the floor and placing it on the button therefore open the northwest passage and
+block the ladder up.
+
+This browser version tracks whether the weight is actually on the button. A floor drop leaves the button inactive,
+the northwest passage closed, and the ladder up available. The button is held only by `put weight on button`; taking
+the weight releases it. Older saves cannot recover that placement distinction, so migration conservatively restores
+their maze weight as a floor placement. The player can take it and put it on the button to reactivate the passage.
+
 ## Development
 
 ```sh
@@ -48,6 +60,8 @@ The build writes readable, non-minified JavaScript and CSS to `dist`. The projec
 removed by type erasure.
 
 ## Play
+
+[Play online](https://popovmp.github.io/dunnet/)
 
 Build once, then open [`index.html`](./index.html) directly in a browser:
 

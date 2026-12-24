@@ -50,26 +50,35 @@
           <p id="room-description" class="room-description"></p>
         </section>
 
-        <section class="game-panel map-panel" aria-labelledby="map-heading">
-          <div class="panel-heading">
-            <h2 id="map-heading">Minimap</h2>
-            <span id="map-region"></span>
-          </div>
-          <div id="map" class="ascii-map" tabindex="0">
-            <pre id="map-rows"></pre>
-            <p id="map-description" class="visually-hidden"></p>
-          </div>
-          <div id="legend" class="legend" aria-label="Map legend"></div>
-        </section>
+        <div class="right-column">
+          <section class="game-panel map-panel" aria-labelledby="map-heading">
+            <div class="panel-heading">
+              <h2 id="map-heading">Minimap</h2>
+              <span id="map-region"></span>
+            </div>
+            <div id="map" class="ascii-map" tabindex="0">
+              <pre id="map-rows"></pre>
+              <p id="map-description" class="visually-hidden"></p>
+            </div>
+            <div id="legend" class="legend map-legend" aria-label="Map legend"></div>
+          </section>
 
-        <section class="game-panel inventory-panel" aria-labelledby="inventory-heading">
-          <div class="panel-heading">
-            <h2 id="inventory-heading">Inventory</h2>
-            <span id="capacity"></span>
-          </div>
-          <progress id="capacity-progress" class="capacity-progress" max="11" value="0"></progress>
-          <ul id="inventory" class="inventory-list"></ul>
-        </section>
+          <section class="game-panel inventory-panel" aria-labelledby="inventory-heading">
+            <div class="panel-heading">
+              <h2 id="inventory-heading">Inventory</h2>
+              <span id="capacity"></span>
+            </div>
+            <progress id="capacity-progress" class="capacity-progress" max="11" value="0"></progress>
+            <ul id="inventory" class="inventory-list"></ul>
+          </section>
+
+          <section class="game-panel clue-panel" aria-labelledby="clue-heading">
+            <div class="panel-heading">
+              <h2 id="clue-heading">Discovered clues</h2>
+            </div>
+            <ul id="clue-journal" class="clue-journal"></ul>
+          </section>
+        </div>
 
         <section class="game-panel actions-panel" aria-labelledby="actions-heading">
           <div class="panel-heading">
@@ -82,10 +91,6 @@
           <h2 id="message-heading">Message</h2>
           <section id="victory-summary" class="victory-summary" aria-labelledby="victory-heading" hidden></section>
           <div id="messages" class="messages"></div>
-          <section class="clue-journal" aria-labelledby="clue-heading">
-            <h3 id="clue-heading">Discovered clues</h3>
-            <ul id="clue-journal"></ul>
-          </section>
           <div id="message-announcement" class="visually-hidden" role="status" aria-live="polite"></div>
         </section>
       </article>

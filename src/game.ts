@@ -190,6 +190,7 @@ export function createGameState(random: () => number = () => 0.501): GameState {
     score: initialGameState.score,
     capacity: initialGameState.capacity,
     buildingGateOpen: initialGameState.buildingGateOpen,
+    mazeWeightOnButton: initialGameState.mazeWeightOnButton,
     computerRepaired: initialGameState.computerRepaired,
     saunaLevel: initialGameState.saunaLevel,
     keyLevel: initialGameState.keyLevel,
@@ -803,12 +804,12 @@ function move(state: GameState, direction: Direction): CommandResult {
   }
   if (room.id === "maze-button-room") {
     if (direction === "northwest") {
-      return roomHasObject(state, "weight")
+      return state.mazeWeightOnButton
         ? enterRoom(state, "maze-northwest", direction)
         : result(state, [gameMessages.cannotGo]);
     }
     if (direction === "up") {
-      return roomHasObject(state, "weight")
+      return state.mazeWeightOnButton
         ? result(state, [gameMessages.cannotGo])
         : enterRoom(state, "weight-room", direction);
     }
@@ -1005,6 +1006,7 @@ function take(state: GameState, target: string): CommandResult {
   const nextState: GameState = {
     ...state,
     inventory: [...state.inventory, item.id],
+    mazeWeightOnButton: item.id === "weight" ? false : state.mazeWeightOnButton,
     roomObjects: withRoomObjects(
       state.roomObjects,
       state.currentRoom,
@@ -1057,7 +1059,7 @@ function drop(state: GameState, target: string): CommandResult {
   return dropCarriedItem(state, item.id);
 }
 
-function dropCarriedItem(state: GameState, itemId: ItemId): CommandResult {
+function dropCarriedItem(state: GameState, itemId: ItemId, weightOnMazeButton = false): CommandResult {
   const withoutItem = removeOne(state.inventory, itemId);
   const roomObjects = [...state.roomObjects[state.currentRoom], itemId];
   if (itemId === "jar" && state.jarContents.includes("nitric") && state.jarContents.includes("glycerine")) {
@@ -1098,7 +1100,7 @@ function dropCarriedItem(state: GameState, itemId: ItemId): CommandResult {
   const messages = spillsJarContents
     ? []
     : [gameMessages.dropped.replace("{item}", getItem(itemId).name.toLowerCase())];
-  if (itemId === "weight" && state.currentRoom === "maze-button-room") {
+  if (itemId === "weight" && weightOnMazeButton) {
     messages.push(gameMessages.mazePassageOpened);
   }
   if (spillsJarContents) {
@@ -1110,6 +1112,7 @@ function dropCarriedItem(state: GameState, itemId: ItemId): CommandResult {
   const droppedState: GameState = {
     ...state,
     inventory: withoutItem,
+    mazeWeightOnButton: itemId === "weight" ? weightOnMazeButton : state.mazeWeightOnButton,
     roomObjects: droppedRoomObjects,
     jarContents,
   };
@@ -1420,7 +1423,7 @@ function put(state: GameState, argumentWords: readonly string[]): CommandResult 
     );
   }
   if (object.id === "weight" && destinationId === "button" && state.currentRoom === "maze-button-room") {
-    return dropCarriedItem(state, "weight");
+    return dropCarriedItem(state, "weight", true);
   }
   if (destinationId === "chute" && state.currentRoom === "cave-entrance") {
     return depositTreasure(state, object.id, "chute");
@@ -2520,7 +2523,6 @@ function conditionalAction(state: GameState, direction: Direction): ViewAction {
   }
   if (state.currentRoom === "maze-button-room") {
     if (direction === "northwest") {
-      const hasWeight = roomHasObject(state, "weight");
       return {
         label: "Northwest passage",
         command: direction,
@@ -2528,11 +2530,10 @@ function conditionalAction(state: GameState, direction: Direction): ViewAction {
         category: "movement",
         targetScope: "movement",
         targetId: "maze-northwest",
-        disabledReason: hasWeight ? null : "Requires weight on button",
+        disabledReason: state.mazeWeightOnButton ? null : "Requires weight on button",
       };
     }
     if (direction === "up") {
-      const hasWeight = roomHasObject(state, "weight");
       return {
         label: "Up the ladder",
         command: direction,
@@ -2540,7 +2541,7 @@ function conditionalAction(state: GameState, direction: Direction): ViewAction {
         category: "movement",
         targetScope: "movement",
         targetId: "weight-room",
-        disabledReason: hasWeight ? "Weight is holding the passage open" : null,
+        disabledReason: state.mazeWeightOnButton ? "Weight is holding the passage open" : null,
       };
     }
   }

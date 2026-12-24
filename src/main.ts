@@ -697,31 +697,35 @@ function renderMessages(view: GameView): void {
       : view.highlights.includes("first-visit")
         ? "first-visit"
         : "";
-  const paragraphs = view.messages.map((message) => {
+  const latestStart = Math.max(view.messages.length - view.latestMessages.length, 0);
+  const entries = view.messages.map((message, index) => {
+    const latest = index >= latestStart;
     if (isTerminalMessage(message, view.status.mode)) {
       const block = document.createElement("pre");
-      block.className = "terminal-output";
+      block.className = latest ? "terminal-output latest-message" : "terminal-output older-message";
       block.textContent = message;
       return block;
     }
     const paragraph = document.createElement("p");
+    paragraph.className = latest ? "latest-message" : "older-message";
     paragraph.textContent = message;
     return paragraph;
   });
+  entries.reverse();
 
-  if (paragraphs.length === 0) {
+  if (entries.length === 0) {
     const empty = document.createElement("p");
     empty.className = "muted-message";
     empty.textContent = "No new message.";
-    paragraphs.push(empty);
+    entries.push(empty);
   }
 
-  messages.replaceChildren(...paragraphs);
+  messages.replaceChildren(...entries);
   messageAnnouncement.textContent = view.latestMessages.map(formatMessageForSpeech).join(" ");
 }
 
 function isTerminalMessage(message: string, mode: GameView["status"]["mode"]): boolean {
-  return mode !== "Dungeon" || /[\n\t]| {2,}/.test(message);
+  return mode !== "Dungeon" && /[\n\t]| {2,}/.test(message);
 }
 
 function renderVictory(view: GameView): void {

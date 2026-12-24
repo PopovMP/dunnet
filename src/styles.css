@@ -63,7 +63,7 @@ button[aria-disabled="true"]:focus-visible {
 }
 
 .game-shell {
-  width: min(72rem, calc(100% - 2rem));
+  width: min(104rem, calc(100% - 2rem));
   margin: 0 auto;
   padding: clamp(0.75rem, 2vw, 1.5rem) 0 1rem;
 }
@@ -497,10 +497,14 @@ button[aria-disabled="true"]:focus-visible {
 .legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.55rem 1.1rem;
+  gap: 0.55rem 0.9rem;
   margin: 0.8rem 0;
   color: #a7b5ab;
   font-size: 0.75rem;
+}
+
+.legend > span {
+  white-space: nowrap;
 }
 
 .legend b {
@@ -508,7 +512,8 @@ button[aria-disabled="true"]:focus-visible {
   font-weight: 700;
 }
 
-.location-legend {
+.location-legend,
+.map-legend {
   border-block: 1px solid #243b2d;
   padding: 0.55rem 0;
 }
@@ -801,13 +806,15 @@ button[aria-disabled="true"]:focus-visible {
 
 .messages p {
   margin: 0 0 0.45rem;
-  color: #d7e5da;
   line-height: 1.5;
 }
 
-.messages p:not(.muted-message):last-child,
-.messages pre:last-child {
+.messages .latest-message {
   color: #ecf7ef;
+}
+
+.messages .older-message {
+  color: #829087;
 }
 
 .messages pre.terminal-output {
@@ -824,8 +831,13 @@ button[aria-disabled="true"]:focus-visible {
   white-space: pre;
 }
 
-.messages pre.terminal-output:last-child {
+.messages pre.terminal-output.latest-message {
   border-color: #2c513b;
+}
+
+.messages pre.terminal-output.older-message {
+  border-color: #19281f;
+  background: #080e0a;
 }
 
 .messages .muted-message {
@@ -877,17 +889,6 @@ button[aria-disabled="true"]:focus-visible {
 }
 
 .clue-journal {
-  margin-top: 0.9rem;
-  border-top: 1px solid #243b2d;
-  padding-top: 0.8rem;
-}
-
-.clue-journal h3 {
-  margin: 0 0 0.55rem;
-  color: #9fc8aa;
-}
-
-.clue-journal ul {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
   gap: 0.55rem;
@@ -943,12 +944,13 @@ footer {
 @media (min-width: 60rem) {
   .game-terminal {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) clamp(19rem, 30%, 26rem);
+    grid-template-columns: minmax(0, 1fr) clamp(24rem, 32%, 30rem);
+    grid-template-rows: auto max-content max-content minmax(0, 1fr);
     grid-template-areas:
       "status status"
-      "location map"
-      "actions inventory"
-      "messages messages";
+      "location right"
+      "actions right"
+      "messages right";
   }
 
   .status-bar {
@@ -956,31 +958,30 @@ footer {
   }
 
   .location-panel {
+    align-self: start;
     grid-area: location;
   }
 
-  .map-panel {
-    grid-area: map;
-    border-left: 1px solid #243b2d;
-  }
-
-  .inventory-panel {
-    grid-area: inventory;
+  .right-column {
+    min-width: 0;
+    grid-area: right;
     border-left: 1px solid #243b2d;
   }
 
   .actions-panel {
+    align-self: start;
     grid-area: actions;
   }
 
   .message-panel {
+    align-self: start;
     grid-area: messages;
   }
 }
 
 @media (max-width: 42rem) {
   .game-shell {
-    width: min(100% - 0.75rem, 72rem);
+    width: min(100% - 0.75rem, 104rem);
     padding-top: 0.6rem;
   }
 

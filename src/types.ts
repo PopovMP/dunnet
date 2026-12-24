@@ -244,6 +244,7 @@ export interface GameState {
   readonly score: number;
   readonly capacity: number;
   readonly buildingGateOpen: boolean;
+  readonly mazeWeightOnButton: boolean;
   readonly computerRepaired: boolean;
   readonly saunaLevel: number;
   readonly keyLevel: number;
