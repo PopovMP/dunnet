@@ -1,5 +1,5 @@
 [
   { "id": "player", "glyph": "@", "label": "player" },
   { "id": "location", "glyph": "#", "label": "visited" },
-  { "id": "connection", "glyph": ". / \\", "label": "route" }
+  { "id": "connection", "glyph": "- / \\", "label": "route" }
 ]

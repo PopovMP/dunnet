@@ -2808,23 +2808,23 @@ function createLocationSegments(state: GameState, actions: readonly ViewAction[]
     [textSegment(border)],
   ];
 
-  const sideRoadWidth = 7;
+  const sideRoadWidth = 4;
   const rows: LocationRow[] = [];
   rows.push(...createCompassRows("top", roomDirections, movementActions, movementPreviews, sideRoadWidth, boxWidth));
   boxRows.forEach((line, index) => {
     const isRoadRow = index === 1;
     const row: LocationSegment[] = [];
-    row.push(
-      isRoadRow && roomDirections.has("west")
-        ? directionalSegment("W .... ", "west", movementActions, movementPreviews)
-        : textSegment(" ".repeat(sideRoadWidth)),
-    );
+    if (isRoadRow && roomDirections.has("west")) {
+      row.push(directionalSegment("W", "west", movementActions, movementPreviews), textSegment(" - "));
+    } else {
+      row.push(textSegment(" ".repeat(sideRoadWidth)));
+    }
     row.push(...line);
-    row.push(
-      isRoadRow && roomDirections.has("east")
-        ? directionalSegment(" .... E", "east", movementActions, movementPreviews)
-        : textSegment(" ".repeat(sideRoadWidth)),
-    );
+    if (isRoadRow && roomDirections.has("east")) {
+      row.push(textSegment(" - "), directionalSegment("E", "east", movementActions, movementPreviews));
+    } else {
+      row.push(textSegment(" ".repeat(sideRoadWidth)));
+    }
     rows.push(row);
   });
   rows.push(...createCompassRows("bottom", roomDirections, movementActions, movementPreviews, sideRoadWidth, boxWidth));
@@ -2935,14 +2935,20 @@ function createCompassRows(
     if (position === undefined) {
       return;
     }
+    const labelPosition =
+      direction === "northwest" || direction === "southwest"
+        ? position - 2
+        : direction === "northeast" || direction === "southeast"
+          ? position + 2
+          : position;
     for (let offset = 0; offset < label.length; offset += 1) {
       const character = label.charAt(offset);
-      if (position + offset < labels.length) {
-        labels[position + offset] = character;
+      if (labelPosition + offset >= 0 && labelPosition + offset < labels.length) {
+        labels[labelPosition + offset] = character;
       }
     }
     roads[position] = road;
-    labelRanges.push({ start: position, end: position + label.length, direction });
+    labelRanges.push({ start: labelPosition, end: labelPosition + label.length, direction });
   });
 
   const labelRow = segmentTextWithActions(labels.join(""), labelRanges, movementActions, movementPreviews);
@@ -3021,7 +3027,7 @@ interface MinimapProjection {
 const minimapNearbyRoomLimit = 6;
 
 function createMinimap(state: GameState, currentLocationRows: readonly string[]): MinimapProjection {
-  const xSpacing = 4;
+  const xSpacing = 2;
   const ySpacing = 2;
   const discoveredRooms = roomDefinitions.filter((room) => state.visitedRooms.includes(room.id));
   const currentRoom = getRoom(state.currentRoom);
@@ -3154,9 +3160,7 @@ function drawConnection(
   }
 
   if (deltaY === 0) {
-    for (let x = left.x + 1; x < right.x; x += 1) {
-      setMapCell(grid, x, left.y, ".");
-    }
+    setMapCell(grid, left.x + deltaX / 2, left.y, "-");
     return;
   }
 

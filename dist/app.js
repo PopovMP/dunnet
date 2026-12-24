@@ -427,7 +427,7 @@
   var ui_symbols_default = [
     { id: "player", glyph: "@", label: "player" },
     { id: "location", glyph: "#", label: "visited" },
-    { id: "connection", glyph: ". / \\", label: "route" },
+    { id: "connection", glyph: "- / \\", label: "route" },
   ];
 
   // src/data/ui-classification.json
@@ -6928,23 +6928,23 @@
       ]),
       [textSegment(border)],
     ];
-    const sideRoadWidth = 7;
+    const sideRoadWidth = 4;
     const rows = [];
     rows.push(...createCompassRows("top", roomDirections, movementActions, movementPreviews, sideRoadWidth, boxWidth));
     boxRows.forEach((line, index) => {
       const isRoadRow = index === 1;
       const row = [];
-      row.push(
-        isRoadRow && roomDirections.has("west")
-          ? directionalSegment("W .... ", "west", movementActions, movementPreviews)
-          : textSegment(" ".repeat(sideRoadWidth)),
-      );
+      if (isRoadRow && roomDirections.has("west")) {
+        row.push(directionalSegment("W", "west", movementActions, movementPreviews), textSegment(" - "));
+      } else {
+        row.push(textSegment(" ".repeat(sideRoadWidth)));
+      }
       row.push(...line);
-      row.push(
-        isRoadRow && roomDirections.has("east")
-          ? directionalSegment(" .... E", "east", movementActions, movementPreviews)
-          : textSegment(" ".repeat(sideRoadWidth)),
-      );
+      if (isRoadRow && roomDirections.has("east")) {
+        row.push(textSegment(" - "), directionalSegment("E", "east", movementActions, movementPreviews));
+      } else {
+        row.push(textSegment(" ".repeat(sideRoadWidth)));
+      }
       rows.push(row);
     });
     rows.push(
@@ -7042,14 +7042,20 @@
       if (position === void 0) {
         return;
       }
+      const labelPosition =
+        direction === "northwest" || direction === "southwest"
+          ? position - 2
+          : direction === "northeast" || direction === "southeast"
+            ? position + 2
+            : position;
       for (let offset = 0; offset < label.length; offset += 1) {
         const character = label.charAt(offset);
-        if (position + offset < labels.length) {
-          labels[position + offset] = character;
+        if (labelPosition + offset >= 0 && labelPosition + offset < labels.length) {
+          labels[labelPosition + offset] = character;
         }
       }
       roads[position] = road;
-      labelRanges.push({ start: position, end: position + label.length, direction });
+      labelRanges.push({ start: labelPosition, end: labelPosition + label.length, direction });
     });
     const labelRow = segmentTextWithActions(labels.join(""), labelRanges, movementActions, movementPreviews);
     const roadRow = [textSegment(roads.join(""))];
@@ -7103,7 +7109,7 @@
   }
   var minimapNearbyRoomLimit = 6;
   function createMinimap(state2, currentLocationRows) {
-    const xSpacing = 4;
+    const xSpacing = 2;
     const ySpacing = 2;
     const discoveredRooms = roomDefinitions.filter((room) => state2.visitedRooms.includes(room.id));
     const currentRoom = getRoom(state2.currentRoom);
@@ -7222,9 +7228,7 @@ ${fogPreviewArtRows.join("\n")}`,
       return;
     }
     if (deltaY === 0) {
-      for (let x = left.x + 1; x < right.x; x += 1) {
-        setMapCell(grid, x, left.y, ".");
-      }
+      setMapCell(grid, left.x + deltaX / 2, left.y, "-");
       return;
     }
     setMapCell(grid, left.x + deltaX / 2, (left.y + right.y) / 2, deltaY < 0 ? "/" : "\\");

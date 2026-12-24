@@ -62,8 +62,8 @@ void test("projects only discovered locations as a spoiler-free minimap", () => 
   const diagonalMap = createGameView(runCommands(createGameState(), "east", "east", "northeast")).mapRows.join("\n");
 
   assert.equal(startMap, "@");
-  assert.equal(roadMap, "#...@");
-  assert.equal(forkMap, "#...#...@");
+  assert.equal(roadMap, "#-@");
+  assert.equal(forkMap, "#-#-@");
   assert.doesNotMatch(forkMap, /fork|dirt|building|bear|food|boulder/i);
   assert.match(diagonalMap, /@/);
   assert.match(diagonalMap, /\//);
@@ -150,7 +150,7 @@ void test("records each room's location art when leaving it", () => {
   const art = deadEndSnapshot.join("\n");
   assert.match(art, /@ DEAD END/);
   assert.match(art, /\* Shovel/);
-  assert.match(art, /\.{4} E/);
+  assert.match(art, / - E/);
   assert.equal(leftDeadEnd.roomSnapshots["dirt-road"], null);
   assert.equal(art, createGameView(createGameState()).locationRows.join("\n"));
 
@@ -255,7 +255,7 @@ void test("draws the current room, local items, and roads separately from the mi
   assert.match(start.locationRows.join("\n"), /\* Shovel/);
   assert.match(start.locationRows.join("\n"), /\^ Royal palms/);
   assert.doesNotMatch(start.locationRows.join("\n"), /# Boulder/);
-  assert.match(start.locationRows.join("\n"), /\.{4} E/);
+  assert.match(start.locationRows.join("\n"), / - E/);
   assert.doesNotMatch(start.locationRows.join("\n"), /Fork|Building front/);
   assert.match(dirtRoad.locationRows.join("\n"), /# Boulder/);
   assert.match(atFood.locationRows.join("\n"), /@ SE\/NW ROAD/);
@@ -292,6 +292,31 @@ void test("aligns room borders across every current-location projection", () => 
       const borderColumn = Math.max(row.lastIndexOf("|"), row.lastIndexOf("+"));
       assert.equal(borderColumn, expectedColumn, `${room.id} has a misaligned border`);
     }
+  }
+});
+
+void test("aligns diagonal labels outward from their roads", () => {
+  const scenarios = [
+    { roomId: "southeast-road" as const, road: "\\", label: "NW", labelOffset: -2 },
+    { roomId: "fork" as const, road: "/", label: "NE", labelOffset: 2 },
+    { roomId: "old-building-hallway" as const, road: "/", label: "SW", labelOffset: -2 },
+    { roomId: "fork" as const, road: "\\", label: "SE", labelOffset: 2 },
+  ];
+
+  for (const scenario of scenarios) {
+    const view = createGameView({
+      ...createGameState(),
+      currentRoom: scenario.roomId,
+      visitedRooms: ["dead-end", scenario.roomId],
+    });
+    const roadRowIndex = view.locationRows.findIndex(
+      (row) => row.includes(scenario.road) && !row.includes(scenario.label),
+    );
+    const labelRowIndex = scenario.label.startsWith("N") ? roadRowIndex - 1 : roadRowIndex + 1;
+    const roadColumn = view.locationRows[roadRowIndex]?.indexOf(scenario.road) ?? -1;
+    const labelColumn = view.locationRows[labelRowIndex]?.indexOf(scenario.label) ?? -1;
+
+    assert.equal(labelColumn - roadColumn, scenario.labelOffset, scenario.label);
   }
 });
 
@@ -333,7 +358,7 @@ void test("inventory entries preserve category and nested container details", ()
 void test("exposes interactive road and item segments derived from actions", () => {
   const startView = createGameView(createGameState());
   const eastSegment = findMovementSegment(startView, "east");
-  assert.equal(eastSegment.text, " .... E");
+  assert.equal(eastSegment.text, "E");
   assert.equal(eastSegment.action.targetId, "dirt-road");
   assert.deepEqual(
     eastSegment.action,
@@ -348,7 +373,7 @@ void test("exposes interactive road and item segments derived from actions", () 
   assert.ok(!startView.locationSegments.flat().some((segment) => segment.kind === "item" && segment.itemId === "lamp"));
 
   const dirtRoadView = createGameView(dispatchCommand(createGameState(), "east"));
-  assert.equal(findMovementSegment(dirtRoadView, "west").text, "W .... ");
+  assert.equal(findMovementSegment(dirtRoadView, "west").text, "W");
   for (const view of [startView, dirtRoadView]) {
     assert.deepEqual(
       view.locationRows,
