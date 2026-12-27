@@ -44,6 +44,7 @@
           <div id="location-map" class="ascii-map location-art" tabindex="0">
             <pre id="location-rows"></pre>
           </div>
+          <p id="latest-result" class="location-result" hidden></p>
           <p id="location-hint" class="interaction-hint"></p>
           <ul id="blocked-exits" class="blocked-exits" aria-label="Blocked exits"></ul>
           <p id="room-description" class="room-description"></p>
@@ -70,7 +71,7 @@
             <ul id="inventory" class="inventory-list"></ul>
           </section>
 
-          <section class="game-panel clue-panel" aria-labelledby="clue-heading">
+          <section id="clue-panel" class="game-panel clue-panel" aria-labelledby="clue-heading" hidden>
             <div class="panel-heading">
               <h2 id="clue-heading">Discovered clues</h2>
             </div>

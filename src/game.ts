@@ -634,7 +634,6 @@ export function createGameView(stateOrResult: GameState | CommandResult, message
         name: item.name,
         weight: item.weight,
         category: item.category,
-        categoryGlyph: getItemCategory(item.category).glyph,
         categoryLabel: getItemCategory(item.category).label,
         contents:
           item.id === "jar"

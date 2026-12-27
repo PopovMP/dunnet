@@ -4819,7 +4819,6 @@
           name: item.name,
           weight: item.weight,
           category: item.category,
-          categoryGlyph: getItemCategory(item.category).glyph,
           categoryLabel: getItemCategory(item.category).label,
           contents:
             item.id === "jar"
@@ -8189,6 +8188,7 @@ ${fogPreviewArtRows.join("\n")}`,
   var mapRows = requireElement("#map-rows");
   var locationMap = requireElement("#location-map");
   var locationRows = requireElement("#location-rows");
+  var latestResult = requireElement("#latest-result");
   var locationName = requireElement("#location-name");
   var mapRegion = requireElement("#map-region");
   var mapDescription = requireElement("#map-description");
@@ -8200,6 +8200,7 @@ ${fogPreviewArtRows.join("\n")}`,
   var capacityProgressElement = requireElement("#capacity-progress");
   var actions = requireElement("#actions");
   var messages = requireElement("#messages");
+  var cluePanel = requireElement("#clue-panel");
   var journal = requireElement("#clue-journal");
   var messageAnnouncement = requireElement("#message-announcement");
   var victorySummary = requireElement("#victory-summary");
@@ -8436,6 +8437,7 @@ ${fogPreviewArtRows.join("\n")}`,
     renderMinimap(view);
     locationName.textContent = view.currentRoom.name;
     renderLocation(view);
+    renderLatestResult(view);
     locationMap.setAttribute(
       "aria-label",
       `Current location: ${view.currentRoom.name}. ${view.currentRoom.description}`,
@@ -8451,6 +8453,7 @@ ${fogPreviewArtRows.join("\n")}`,
     ].join(" ");
     roomDescription.textContent = view.currentRoom.description;
     locationHint.textContent = view.locationHint;
+    locationHint.hidden = view.status.turn > 0 && view.locationHint === gameMessages.locationHint;
     renderBlockedExits(view);
     renderInventory(view);
     renderActions(view);
@@ -8603,12 +8606,9 @@ ${fogPreviewArtRows.join("\n")}`,
       entry.className = `inventory-entry item-category-${item.category}`;
       const name = document.createElement("span");
       name.className = "inventory-item-name";
-      const category = document.createElement("small");
       const weight = document.createElement("small");
       const contents = document.createElement("span");
       name.textContent = `${item.glyph} ${item.name}`;
-      category.className = "inventory-category";
-      category.textContent = `${item.categoryGlyph} ${item.categoryLabel}`;
       weight.textContent = `[${String(item.weight)} lb]`;
       contents.className = "inventory-contents";
       if (item.contents.length > 0) {
@@ -8626,7 +8626,7 @@ ${fogPreviewArtRows.join("\n")}`,
       if (item.actions.length === 0) {
         const staticEntry = document.createElement("span");
         staticEntry.className = `inventory-item-static item-category-${item.category}`;
-        staticEntry.append(name, category, weight);
+        staticEntry.append(name, weight);
         if (item.contents.length > 0) {
           staticEntry.append(contents);
         }
@@ -8643,7 +8643,7 @@ ${fogPreviewArtRows.join("\n")}`,
         "aria-label",
         `${item.name}, ${item.categoryLabel}, ${String(item.weight)} lb. Choose an action.`,
       );
-      button.append(name, category, weight);
+      button.append(name, weight);
       if (item.contents.length > 0) {
         button.append(contents);
       }
@@ -8812,6 +8812,7 @@ ${fogPreviewArtRows.join("\n")}`,
       entries.push(empty);
     }
     messages.replaceChildren(...entries);
+    messages.scrollTop = 0;
     messageAnnouncement.textContent = view.latestMessages.map(formatMessageForSpeech).join(" ");
   }
   function isTerminalMessage(message, mode) {
@@ -8838,12 +8839,11 @@ ${fogPreviewArtRows.join("\n")}`,
   }
   function renderJournal(view) {
     if (view.journal.length === 0) {
-      const empty = document.createElement("li");
-      empty.className = "muted-message";
-      empty.textContent = "No clues discovered yet.";
-      journal.replaceChildren(empty);
+      cluePanel.hidden = true;
+      journal.replaceChildren();
       return;
     }
+    cluePanel.hidden = false;
     journal.replaceChildren(
       ...view.journal.map((clue) => {
         const item = document.createElement("li");
@@ -8889,6 +8889,24 @@ ${fogPreviewArtRows.join("\n")}`,
       return line;
     });
     locationRows.replaceChildren(...rows);
+  }
+  function renderLatestResult(view) {
+    const duplicateMessages = /* @__PURE__ */ new Set([
+      view.currentRoom.name,
+      view.currentRoom.description,
+      gameMessages.onboarding,
+    ]);
+    const message = [...view.latestMessages]
+      .reverse()
+      .find((candidate) => candidate.trim().length > 0 && !duplicateMessages.has(candidate));
+    if (message === void 0) {
+      latestResult.hidden = true;
+      latestResult.replaceChildren();
+      return;
+    }
+    const compact = message.replace(/\s+/g, " ").trim();
+    latestResult.textContent = compact.length > 160 ? `${compact.slice(0, 157)}...` : compact;
+    latestResult.hidden = false;
   }
   function setupActionButton(button, action, accessibleName) {
     button.type = "button";

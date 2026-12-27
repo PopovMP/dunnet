@@ -35,6 +35,10 @@ On narrow screens the reading order is unchanged. ASCII regions scroll
 independently instead of collapsing coordinates or creating page-level
 horizontal overflow.
 
+Hide the clue section while no clues have been discovered. Repeated onboarding
+text should disappear after the first turn unless the active mode or prompt
+requires more specific guidance.
+
 ## Current-location drawing
 
 The current-location panel is the primary spatial view.
@@ -48,6 +52,8 @@ The current-location panel is the primary spatial view.
 - Movement segments carry both a `ViewAction` and a `LocationPreview`.
 - Item segments carry the item's available `ViewAction` list. Do not infer
   actions from room prose in the renderer.
+- A short latest-result callout appears near the drawing. Keep the complete
+  transcript in the Message panel, newest first, with bounded visual height.
 
 ## Item action dropdown menus
 
@@ -156,6 +162,7 @@ Keep behavior classes stable and reuse them:
 | `.minimap-marker`           | Focusable minimap room marker; previews history |
 | `.location-tooltip`         | Fixed monospace location preview                |
 | `.location-tooltip-fog`     | Spoiler-free unexplored preview styling         |
+| `.location-result`          | Compact latest command feedback                 |
 | `.item-action-menu`         | Shared item dropdown menu                       |
 | `.item-action-title`        | Item menu heading                               |
 | `.item-action-button`       | Item menu action button                         |

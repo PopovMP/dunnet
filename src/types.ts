@@ -287,7 +287,6 @@ export interface InventoryEntry {
   readonly name: string;
   readonly weight: number;
   readonly category: ItemCategory;
-  readonly categoryGlyph: string;
   readonly categoryLabel: string;
   readonly contents: readonly {
     readonly id: ItemId;

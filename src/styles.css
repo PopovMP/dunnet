@@ -99,6 +99,10 @@ button[aria-disabled="true"]:focus-visible {
 }
 
 .game-options a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2rem;
+  padding: 0.2rem 0.3rem;
   color: #9bc9a9;
   font-size: 0.78rem;
   text-decoration: underline;
@@ -123,6 +127,7 @@ button[aria-disabled="true"]:focus-visible {
 .speech-toggle {
   display: inline-flex;
   align-items: center;
+  min-height: 2rem;
   gap: 0.55rem;
   color: #c7e4d0;
   cursor: pointer;
@@ -313,6 +318,16 @@ button[aria-disabled="true"]:focus-visible {
   display: block;
 }
 
+.location-result {
+  margin: 0.65rem 0 0;
+  border-left: 3px solid #63b983;
+  padding: 0.5rem 0.7rem;
+  background: rgb(17 48 29 / 72%);
+  color: #e5f5e9;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
 .minimap-line {
   display: block;
 }
@@ -373,6 +388,7 @@ button[aria-disabled="true"]:focus-visible {
 }
 
 .map-token {
+  position: relative;
   display: inline;
   margin: 0;
   padding: 0;
@@ -383,6 +399,12 @@ button[aria-disabled="true"]:focus-visible {
   line-height: inherit;
   white-space: pre;
   vertical-align: baseline;
+}
+
+.map-token::after {
+  position: absolute;
+  inset: -0.2rem -0.55rem;
+  content: "";
 }
 
 .map-token.movement-token {
@@ -586,13 +608,6 @@ button[aria-disabled="true"]:focus-visible {
   color: #9aaca0;
 }
 
-.inventory-category {
-  color: var(--item-category-color) !important;
-  font-size: 0.64rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
 .inventory-contents {
   display: flex;
   flex-basis: 100%;
@@ -743,8 +758,11 @@ button[aria-disabled="true"]:focus-visible {
 }
 
 .messages {
+  max-height: 14rem;
+  overflow-y: auto;
   border-left: 3px solid transparent;
   padding-left: 0.85rem;
+  scrollbar-color: #375947 #0b130f;
 }
 
 .messages p {
@@ -938,11 +956,11 @@ footer {
   }
 
   .game-title h1 {
-    font-size: 1.7rem;
+    font-size: 1.9rem;
   }
 
   .eyebrow {
-    font-size: 0.48rem;
+    font-size: 0.72rem;
     letter-spacing: 0.04em;
   }
 
@@ -953,7 +971,7 @@ footer {
 
   .game-options a,
   .speech-toggle {
-    font-size: 0.62rem;
+    font-size: 0.75rem;
   }
 
   .speech-toggle {

@@ -20,6 +20,7 @@ const map = requireElement("#map");
 const mapRows = requireElement("#map-rows");
 const locationMap = requireElement("#location-map");
 const locationRows = requireElement("#location-rows");
+const latestResult = requireElement("#latest-result");
 const locationName = requireElement("#location-name");
 const mapRegion = requireElement("#map-region");
 const mapDescription = requireElement("#map-description");
@@ -31,6 +32,7 @@ const capacity = requireElement("#capacity");
 const capacityProgressElement = requireElement("#capacity-progress");
 const actions = requireElement("#actions");
 const messages = requireElement("#messages");
+const cluePanel = requireElement("#clue-panel");
 const journal = requireElement("#clue-journal");
 const messageAnnouncement = requireElement("#message-announcement");
 const victorySummary = requireElement("#victory-summary");
@@ -292,6 +294,7 @@ function render(view: GameView): void {
   renderMinimap(view);
   locationName.textContent = view.currentRoom.name;
   renderLocation(view);
+  renderLatestResult(view);
   locationMap.setAttribute("aria-label", `Current location: ${view.currentRoom.name}. ${view.currentRoom.description}`);
   map.setAttribute(
     "aria-label",
@@ -304,6 +307,7 @@ function render(view: GameView): void {
   ].join(" ");
   roomDescription.textContent = view.currentRoom.description;
   locationHint.textContent = view.locationHint;
+  locationHint.hidden = view.status.turn > 0 && view.locationHint === gameMessages.locationHint;
   renderBlockedExits(view);
 
   renderInventory(view);
@@ -472,12 +476,9 @@ function renderInventory(view: GameView): void {
     entry.className = `inventory-entry item-category-${item.category}`;
     const name = document.createElement("span");
     name.className = "inventory-item-name";
-    const category = document.createElement("small");
     const weight = document.createElement("small");
     const contents = document.createElement("span");
     name.textContent = `${item.glyph} ${item.name}`;
-    category.className = "inventory-category";
-    category.textContent = `${item.categoryGlyph} ${item.categoryLabel}`;
     weight.textContent = `[${String(item.weight)} lb]`;
     contents.className = "inventory-contents";
     if (item.contents.length > 0) {
@@ -496,7 +497,7 @@ function renderInventory(view: GameView): void {
     if (item.actions.length === 0) {
       const staticEntry = document.createElement("span");
       staticEntry.className = `inventory-item-static item-category-${item.category}`;
-      staticEntry.append(name, category, weight);
+      staticEntry.append(name, weight);
       if (item.contents.length > 0) {
         staticEntry.append(contents);
       }
@@ -514,7 +515,7 @@ function renderInventory(view: GameView): void {
       "aria-label",
       `${item.name}, ${item.categoryLabel}, ${String(item.weight)} lb. Choose an action.`,
     );
-    button.append(name, category, weight);
+    button.append(name, weight);
     if (item.contents.length > 0) {
       button.append(contents);
     }
@@ -701,6 +702,7 @@ function renderMessages(view: GameView): void {
   }
 
   messages.replaceChildren(...entries);
+  messages.scrollTop = 0;
   messageAnnouncement.textContent = view.latestMessages.map(formatMessageForSpeech).join(" ");
 }
 
@@ -731,13 +733,12 @@ function renderVictory(view: GameView): void {
 
 function renderJournal(view: GameView): void {
   if (view.journal.length === 0) {
-    const empty = document.createElement("li");
-    empty.className = "muted-message";
-    empty.textContent = "No clues discovered yet.";
-    journal.replaceChildren(empty);
+    cluePanel.hidden = true;
+    journal.replaceChildren();
     return;
   }
 
+  cluePanel.hidden = false;
   journal.replaceChildren(
     ...view.journal.map((clue) => {
       const item = document.createElement("li");
@@ -784,6 +785,21 @@ function renderLocation(view: GameView): void {
     return line;
   });
   locationRows.replaceChildren(...rows);
+}
+
+function renderLatestResult(view: GameView): void {
+  const duplicateMessages = new Set([view.currentRoom.name, view.currentRoom.description, gameMessages.onboarding]);
+  const message = [...view.latestMessages]
+    .reverse()
+    .find((candidate) => candidate.trim().length > 0 && !duplicateMessages.has(candidate));
+  if (message === undefined) {
+    latestResult.hidden = true;
+    latestResult.replaceChildren();
+    return;
+  }
+  const compact = message.replace(/\s+/g, " ").trim();
+  latestResult.textContent = compact.length > 160 ? `${compact.slice(0, 157)}...` : compact;
+  latestResult.hidden = false;
 }
 
 function setupActionButton(button: HTMLButtonElement, action: ViewAction, accessibleName: string): void {
