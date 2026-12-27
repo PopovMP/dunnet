@@ -144,7 +144,7 @@ Prefer several focused files over one large generated blob.
 | `messages.json`          | Reusable command failures, death text, puzzle narration, scoring, help, and system messages                                |
 | `clues.json`             | Readable clue sources, examined text, and journal entries                                                                  |
 | `questions.json`         | Endgame questions and accepted normalized answers                                                                          |
-| `ui-symbols.json`        | Stable ASCII glyphs, labels, and legend entries for the player, discovered locations, and connections                      |
+| `ui-symbols.json`        | Stable ASCII glyphs and labels for the player, discovered locations, and connections                                       |
 | `ui-classification.json` | Item categories, glyphs, labels, region atmospheres, and visual classification metadata                                    |
 
 JSON is for **declarative content**, not a second programming language. Keep
@@ -264,8 +264,8 @@ Use a layout equivalent to this wireframe:
 - The current-room panel explains darkness, blocked exits, or inaccessible
   transitions when they affect movement. Unavailable actions remain visible
   only when doing so aids understanding and include a disabled reason.
-- Legends are generated from `ui-symbols.json`; glyph meaning must never exist
-  only in CSS or TypeScript.
+- Glyph meaning must be available through semantic labels even when the visual
+  map uses symbols.
 - Use text glyphs first and avoid downloaded image/icon dependencies. Add small
   SVG or icon assets only if they improve recognition without making the
   offline page, test suite, or ASCII presentation more complicated.
@@ -304,7 +304,6 @@ GameView
   activeRegion
   locationRows[]        # current room, local items, and visible road glyphs
   mapRows[]             # discovered-only minimap; no unvisited content
-  legend[]              # minimap symbol descriptions
   inventory[]           # name, alias, glyph, weight, container contents
   actions[]             # label, command/spoken text, category, target, reason
   status                # mode, score, turn, capacity, death/win

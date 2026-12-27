@@ -4811,11 +4811,6 @@
       locationSegments,
       mapRows: minimap.rows,
       mapMarkers: minimap.markers,
-      legend: symbolDefinitions.map(({ id, glyph, label }) => ({ id, glyph, label })),
-      locationLegend: [
-        ...exitStateDefinitions.map(({ id, glyph, label }) => ({ id, glyph, label })),
-        ...itemCategoryDefinitions.map(({ id, glyph, label }) => ({ id, glyph, label })),
-      ],
       inventory: state2.inventory.map((itemId) => {
         const item = getItem(itemId);
         return {
@@ -8200,8 +8195,6 @@ ${fogPreviewArtRows.join("\n")}`,
   var roomDescription = requireElement("#room-description");
   var locationHint = requireElement("#location-hint");
   var blockedExits = requireElement("#blocked-exits");
-  var legend = requireElement("#legend");
-  var locationLegend = requireElement("#location-legend");
   var inventory = requireElement("#inventory");
   var capacity = requireElement("#capacity");
   var capacityProgressElement = requireElement("#capacity-progress");
@@ -8459,7 +8452,6 @@ ${fogPreviewArtRows.join("\n")}`,
     roomDescription.textContent = view.currentRoom.description;
     locationHint.textContent = view.locationHint;
     renderBlockedExits(view);
-    renderLegend(view);
     renderInventory(view);
     renderActions(view);
     renderVictory(view);
@@ -8476,21 +8468,6 @@ ${fogPreviewArtRows.join("\n")}`,
     });
     blockedExits.replaceChildren(...entries);
     blockedExits.toggleAttribute("hidden", entries.length === 0);
-  }
-  function renderLegend(view) {
-    renderLegendEntries(view.legend, legend);
-    renderLegendEntries(view.locationLegend, locationLegend);
-  }
-  function renderLegendEntries(entries, target) {
-    const items = entries.map((entry) => {
-      const item = document.createElement("span");
-      item.dataset["legendId"] = entry.id;
-      const glyph = document.createElement("b");
-      glyph.textContent = entry.glyph;
-      item.append(glyph, document.createTextNode(` ${entry.label}`));
-      return item;
-    });
-    target.replaceChildren(...items);
   }
   function renderMinimap(view) {
     closeLocationTooltip();

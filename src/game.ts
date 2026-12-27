@@ -1,6 +1,5 @@
 import {
   clueDefinitions,
-  exitStateDefinitions,
   gameMessages,
   initialGameState,
   itemCategoryDefinitions,
@@ -10,7 +9,6 @@ import {
   regionAtmosphereByRegion,
   roomDefinitions,
   roomsById,
-  symbolDefinitions,
   unixCommandDefinitions,
 } from "./data.ts";
 import { recentMessageLimit } from "./types.ts";
@@ -628,11 +626,6 @@ export function createGameView(stateOrResult: GameState | CommandResult, message
     locationSegments,
     mapRows: minimap.rows,
     mapMarkers: minimap.markers,
-    legend: symbolDefinitions.map(({ id, glyph, label }) => ({ id, glyph, label })),
-    locationLegend: [
-      ...exitStateDefinitions.map(({ id, glyph, label }) => ({ id, glyph, label })),
-      ...itemCategoryDefinitions.map(({ id, glyph, label }) => ({ id, glyph, label })),
-    ],
     inventory: state.inventory.map((itemId) => {
       const item = getItem(itemId);
       return {

@@ -494,63 +494,6 @@ button[aria-disabled="true"]:focus-visible {
   text-align: left;
 }
 
-.legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.55rem 0.9rem;
-  margin: 0.8rem 0;
-  color: #a7b5ab;
-  font-size: 0.75rem;
-}
-
-.legend > span {
-  white-space: nowrap;
-}
-
-.legend b {
-  color: #f4d37f;
-  font-weight: 700;
-}
-
-.location-legend,
-.map-legend {
-  border-block: 1px solid #243b2d;
-  padding: 0.55rem 0;
-}
-
-[data-legend-id="available"] b {
-  color: #f4d37f;
-}
-
-[data-legend-id="blocked"] b {
-  color: #91a097;
-  text-decoration: line-through;
-}
-
-[data-legend-id="treasure"] b {
-  color: #f4d37f;
-}
-
-[data-legend-id="tool"] b {
-  color: #9cd9af;
-}
-
-[data-legend-id="container"] b {
-  color: #8fc6d9;
-}
-
-[data-legend-id="clue"] b {
-  color: #d4ace7;
-}
-
-[data-legend-id="hazard"] b {
-  color: #ef8e78;
-}
-
-[data-legend-id="scenery"] b {
-  color: #aab6ad;
-}
-
 .room-description {
   margin: 0;
   color: #b8c5bc;

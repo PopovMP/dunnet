@@ -281,12 +281,6 @@ export interface CommandResult {
   readonly highlights?: readonly ViewHighlight[];
 }
 
-export interface LegendEntry {
-  readonly id: string;
-  readonly glyph: string;
-  readonly label: string;
-}
-
 export interface InventoryEntry {
   readonly id: ItemId;
   readonly glyph: string;
@@ -372,8 +366,6 @@ export interface GameView {
   readonly locationSegments: readonly LocationRow[];
   readonly mapRows: readonly string[];
   readonly mapMarkers: readonly MapMarker[];
-  readonly legend: readonly LegendEntry[];
-  readonly locationLegend: readonly LegendEntry[];
   readonly inventory: readonly InventoryEntry[];
   readonly actions: readonly ViewAction[];
   readonly journal: readonly {

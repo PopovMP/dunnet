@@ -26,8 +26,6 @@ const mapDescription = requireElement("#map-description");
 const roomDescription = requireElement("#room-description");
 const locationHint = requireElement("#location-hint");
 const blockedExits = requireElement("#blocked-exits");
-const legend = requireElement("#legend");
-const locationLegend = requireElement("#location-legend");
 const inventory = requireElement("#inventory");
 const capacity = requireElement("#capacity");
 const capacityProgressElement = requireElement("#capacity-progress");
@@ -308,7 +306,6 @@ function render(view: GameView): void {
   locationHint.textContent = view.locationHint;
   renderBlockedExits(view);
 
-  renderLegend(view);
   renderInventory(view);
   renderActions(view);
   renderVictory(view);
@@ -326,23 +323,6 @@ function renderBlockedExits(view: GameView): void {
   });
   blockedExits.replaceChildren(...entries);
   blockedExits.toggleAttribute("hidden", entries.length === 0);
-}
-
-function renderLegend(view: GameView): void {
-  renderLegendEntries(view.legend, legend);
-  renderLegendEntries(view.locationLegend, locationLegend);
-}
-
-function renderLegendEntries(entries: GameView["legend"], target: HTMLElement): void {
-  const items = entries.map((entry) => {
-    const item = document.createElement("span");
-    item.dataset["legendId"] = entry.id;
-    const glyph = document.createElement("b");
-    glyph.textContent = entry.glyph;
-    item.append(glyph, document.createTextNode(` ${entry.label}`));
-    return item;
-  });
-  target.replaceChildren(...items);
 }
 
 function renderMinimap(view: GameView): void {

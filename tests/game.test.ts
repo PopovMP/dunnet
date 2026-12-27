@@ -367,7 +367,7 @@ void test("aligns diagonal labels outward from their roads", () => {
   }
 });
 
-void test("projects data-driven item categories, interaction legends, and atmosphere", () => {
+void test("projects data-driven item categories and atmosphere", () => {
   const view = createGameView(createGameState());
   const shovel = findItemSegment(view, "shovel");
   const coconut = findItemSegment(view, "coconuts");
@@ -377,9 +377,6 @@ void test("projects data-driven item categories, interaction legends, and atmosp
   assert.equal(shovel.category, "tool");
   assert.equal(coconut.category, "hazard");
   assert.equal(lamp?.category, "tool");
-  assert.ok(view.locationLegend.some((entry) => entry.id === "available"));
-  assert.ok(view.locationLegend.some((entry) => entry.id === "blocked"));
-  assert.ok(view.locationLegend.some((entry) => entry.id === "treasure"));
 });
 
 void test("inventory entries preserve category and nested container details", () => {
