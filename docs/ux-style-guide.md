@@ -18,9 +18,9 @@ creating one-off DOM interactions.
   `dispatchCommand` path as engine tests.
 - Prefer text glyphs and CSS. Do not add downloaded icons, fonts, images, or
   network requests.
-- Header persistence controls stay compact: Restart, Save, Load, then Read
-  aloud. Manual saves are separate from auto-saved progress and are named from
-  turn, score, and room.
+- Header persistence controls stay compact: Restart, Save, Load, Read aloud,
+  then the GitHub source link at the far right. Manual saves are separate from
+  auto-saved progress and are named from turn, score, and room.
 
 ## Manual saves
 

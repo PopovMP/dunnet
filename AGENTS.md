@@ -224,7 +224,7 @@ confirmation, restores the initial state, and preserves the voice preference.
 Use a layout equivalent to this wireframe:
 
 ```text
-+- Dunnet  Classic text adventure ----- Restart - Save - Load - Read aloud -+
++- Dunnet  Classic text adventure -- Restart - Save - Load - Read aloud - GH -+
 | STATUS: Meadow       MODE: Dungeon       TURNS: 014  SCORE: 0|
 +- CURRENT LOCATION -----------------------------------------+
 | W ........+----------------------+........ E               |
@@ -272,7 +272,7 @@ Use a layout equivalent to this wireframe:
   SVG or icon assets only if they improve recognition without making the
   offline page, test suite, or ASCII presentation more complicated.
 - Keep the header compact and single-line where practical. The game identity,
-  Restart, Save, Load, and Read aloud controls must not force page-level
+  Restart, Save, Load, Read aloud, and GitHub link must not force page-level
   horizontal overflow at narrow widths.
 - The button list is the primary and only player input surface. Tests may call
   `dispatchCommand` directly, but no browser text-command path should be added
