@@ -16,6 +16,13 @@
         </div>
         <div class="game-options">
           <a id="restart-link" href="#restart-game">Restart</a>
+          <button id="save-button" class="header-action" type="button">Save</button>
+          <div id="load-control" class="load-control">
+            <button id="load-button" class="header-action" type="button" aria-haspopup="menu" aria-expanded="false">
+              Load
+            </button>
+            <div id="load-menu" class="load-menu" role="menu" aria-label="Saved games" hidden></div>
+          </div>
           <label class="speech-toggle" for="speech-toggle">
             <input id="speech-toggle" type="checkbox" role="switch" />
             <span aria-hidden="true" class="speech-switch"></span>

@@ -7640,7 +7640,9 @@ ${fogPreviewArtRows.join("\n")}`,
   // src/persistence.ts
   var gameKey = "dunnet.game.v1";
   var speechKey = "dunnet.speech.v1";
+  var gameSavesKey = "dunnet.game-saves.v1";
   var saveVersion = 13;
+  var gameSavesVersion = 1;
   var minimumSaveVersion = 1;
   var roomIds2 = new Set(roomDefinitions.map((room) => room.id));
   var itemIds2 = new Set(itemDefinitions.map((item) => item.id));
@@ -7662,20 +7664,109 @@ ${fogPreviewArtRows.join("\n")}`,
   var questionIds = new Set(questionDefinitions.map((question) => question.id));
   var clueIds2 = new Set(clueDefinitions.map((clue) => clue.id));
   function saveGameState(storage2, state2) {
-    storage2.setItem(
-      gameKey,
-      JSON.stringify({
-        version: saveVersion,
-        state: state2,
-      }),
-    );
+    storage2.setItem(gameKey, JSON.stringify(createGameStateEnvelope(state2)));
   }
   function loadGameState(storage2) {
     const serialized = storage2.getItem(gameKey);
     if (serialized === null) {
       return null;
     }
-    const envelope = expectRecord2(parseJson(serialized, "saved game"), "saved game");
+    return parseGameStateEnvelope(parseJson(serialized, "saved game"), "saved game");
+  }
+  function saveGameSnapshot(storage2, state2, options = {}) {
+    const id = options.id ?? `${String(Date.now())}-${Math.random().toString(36).slice(2, 8)}`;
+    const savedAt = options.savedAt ?? /* @__PURE__ */ new Date().toISOString();
+    expectSaveId(id, "saved game.id");
+    expectSavedAt(savedAt, "saved game.savedAt");
+    const saves = listGameSaves(storage2).filter((save2) => save2.id !== id);
+    const save = {
+      id,
+      savedAt,
+      label: formatGameSaveLabel(state2),
+      state: state2,
+    };
+    storage2.setItem(
+      gameSavesKey,
+      JSON.stringify({
+        version: gameSavesVersion,
+        saves: [save, ...saves].map(({ id: saveId, savedAt: saveTime, state: savedState }) => ({
+          id: saveId,
+          savedAt: saveTime,
+          game: createGameStateEnvelope(savedState),
+        })),
+      }),
+    );
+    return save;
+  }
+  function listGameSaves(storage2) {
+    const serialized = storage2.getItem(gameSavesKey);
+    if (serialized === null) {
+      return [];
+    }
+    const envelope = expectRecord2(parseJson(serialized, "saved-game list"), "saved-game list");
+    if (envelope["version"] !== gameSavesVersion) {
+      throw new Error(`Unsupported saved-game list version "${String(envelope["version"])}".`);
+    }
+    const saves = expectArray2(envelope["saves"], "saved-game list.saves").map((value, index) => {
+      const path = `saved-game list.saves[${String(index)}]`;
+      const record = expectRecord2(value, path);
+      const id = expectSaveId(record["id"], `${path}.id`);
+      const savedAt = expectSavedAt(record["savedAt"], `${path}.savedAt`);
+      const state2 = parseGameStateEnvelope(record["game"], `${path}.game`);
+      return {
+        id,
+        savedAt,
+        label: formatGameSaveLabel(state2),
+        state: state2,
+      };
+    });
+    if (new Set(saves.map((save) => save.id)).size !== saves.length) {
+      throw new Error("saved-game list contains duplicate IDs.");
+    }
+    return saves.sort((left, right) => Date.parse(right.savedAt) - Date.parse(left.savedAt));
+  }
+  function loadGameSnapshot(storage2, id) {
+    return listGameSaves(storage2).find((save) => save.id === id) ?? null;
+  }
+  function deleteGameSnapshot(storage2, id) {
+    const saves = listGameSaves(storage2);
+    if (!saves.some((save) => save.id === id)) {
+      return false;
+    }
+    storage2.setItem(
+      gameSavesKey,
+      JSON.stringify({
+        version: gameSavesVersion,
+        saves: saves
+          .filter((save) => save.id !== id)
+          .map(({ id: saveId, savedAt, state: state2 }) => ({
+            id: saveId,
+            savedAt,
+            game: createGameStateEnvelope(state2),
+          })),
+      }),
+    );
+    return true;
+  }
+  function formatGameSaveLabel(state2) {
+    const room = roomDefinitions.find((candidate) => candidate.id === state2.currentRoom);
+    if (room === void 0) {
+      throw new Error(`Cannot name a save in unknown room "${state2.currentRoom}".`);
+    }
+    const points = state2.endgame
+      ? state2.roomObjects["endgame-treasure-room"].reduce(
+          (total, itemId) => total + (itemDefinitions.find((item) => item.id === itemId)?.points ?? 0),
+          0,
+        )
+      : state2.score;
+    const maximumScore = state2.endgame ? 110 : 90;
+    return `Turn ${String(state2.turn).padStart(3, "0")} | Score ${String(points)}/${String(maximumScore)} | ${room.name}`;
+  }
+  function createGameStateEnvelope(state2) {
+    return { version: saveVersion, state: state2 };
+  }
+  function parseGameStateEnvelope(value, path) {
+    const envelope = expectRecord2(value, path);
     const version = envelope["version"];
     if (
       typeof version === "number" &&
@@ -7683,12 +7774,12 @@ ${fogPreviewArtRows.join("\n")}`,
       version >= minimumSaveVersion &&
       version < saveVersion
     ) {
-      return migratePreviousGameState(envelope["state"], version, "saved game state");
+      return migratePreviousGameState(envelope["state"], version, `${path}.state`);
     }
     if (version !== saveVersion) {
       throw new Error(`Unsupported saved-game version "${String(version)}".`);
     }
-    return parseGameState(envelope["state"], "saved game state");
+    return parseGameState(envelope["state"], `${path}.state`);
   }
   function saveSpeechPreference(storage2, enabled) {
     storage2.setItem(speechKey, enabled ? "on" : "off");
@@ -8039,6 +8130,21 @@ ${fogPreviewArtRows.join("\n")}`,
     }
     return value;
   }
+  function expectSaveId(value, path) {
+    const id = expectString2(value, path);
+    if (id.length === 0 || id.length > 120) {
+      throw new Error(`${path} must contain between 1 and 120 characters.`);
+    }
+    return id;
+  }
+  function expectSavedAt(value, path) {
+    const savedAt = expectString2(value, path);
+    const timestamp = Date.parse(savedAt);
+    if (!Number.isFinite(timestamp) || new Date(timestamp).toISOString() !== savedAt) {
+      throw new Error(`${path} must be a valid ISO timestamp.`);
+    }
+    return savedAt;
+  }
   function expectRoomId2(value, path) {
     if (typeof value !== "string" || !roomIds2.has(value)) {
       throw new Error(`${path} references an unknown room.`);
@@ -8204,9 +8310,18 @@ ${fogPreviewArtRows.join("\n")}`,
   var journal = requireElement("#clue-journal");
   var messageAnnouncement = requireElement("#message-announcement");
   var victorySummary = requireElement("#victory-summary");
+  var saveButtonElement = requireElement("#save-button");
+  var loadButtonElement = requireElement("#load-button");
+  var loadControlElement = requireElement("#load-control");
+  var loadMenuElement = requireElement("#load-menu");
   var speechToggleElement = document.querySelector("#speech-toggle");
   var restartLink = document.querySelector("#restart-link");
-  if (!(speechToggleElement instanceof HTMLInputElement) || !(restartLink instanceof HTMLAnchorElement)) {
+  if (
+    !(speechToggleElement instanceof HTMLInputElement) ||
+    !(restartLink instanceof HTMLAnchorElement) ||
+    !(saveButtonElement instanceof HTMLButtonElement) ||
+    !(loadButtonElement instanceof HTMLButtonElement)
+  ) {
     throw new Error("The Dunnet interface could not be initialized.");
   }
   if (!(statusProgressElement instanceof HTMLProgressElement)) {
@@ -8218,6 +8333,10 @@ ${fogPreviewArtRows.join("\n")}`,
   var statusProgress = statusProgressElement;
   var capacityProgress = capacityProgressElement;
   var speechToggle = speechToggleElement;
+  var saveButton = saveButtonElement;
+  var loadButton = loadButtonElement;
+  var loadControl = loadControlElement;
+  var loadMenu = loadMenuElement;
   var storage = null;
   var state = createFreshGameState();
   var initialMessages = [gameMessages.onboarding];
@@ -8247,6 +8366,7 @@ ${fogPreviewArtRows.join("\n")}`,
   }
   speechToggle.checked = speechEnabled;
   render(createGameView(state, initialMessages));
+  updateSaveControls();
   var speechAvailable = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
   if (!speechAvailable) {
     speechToggle.disabled = true;
@@ -8286,6 +8406,42 @@ ${fogPreviewArtRows.join("\n")}`,
     speak(restartMessages.join(" "));
     actions.querySelector("button:not([aria-disabled='true'])")?.focus();
   });
+  saveButton.addEventListener("click", () => {
+    if (storage === null) {
+      renderMessage("Local storage is unavailable, so this game cannot be saved.");
+      return;
+    }
+    try {
+      const save = saveGameSnapshot(storage, state);
+      renderMessage(`Saved: ${save.label}.`);
+    } catch (error) {
+      renderMessage(`The game could not be saved. ${errorMessage(error)}`);
+    }
+  });
+  loadButton.addEventListener("click", () => {
+    if (loadMenu.hidden) {
+      openLoadMenu();
+    } else {
+      closeLoadMenu();
+    }
+  });
+  loadMenu.addEventListener("click", (event) => {
+    const target = event.target;
+    if (!(target instanceof Element)) {
+      return;
+    }
+    const button = target.closest("button[data-save-id]");
+    const saveId = button?.dataset["saveId"];
+    if (button === null || saveId === void 0 || storage === null) {
+      return;
+    }
+    event.stopPropagation();
+    if (button.dataset["saveAction"] === "delete") {
+      deleteSave(saveId);
+    } else if (button.dataset["saveAction"] === "load") {
+      loadSave(saveId);
+    }
+  });
   actions.addEventListener("click", (event) => {
     const button = resolveActionButton(event.target);
     if (button === null || isActionDisabled(button)) {
@@ -8301,16 +8457,44 @@ ${fogPreviewArtRows.join("\n")}`,
     dispatchFromButton(button, event.detail > 0);
   });
   document.addEventListener("click", (event) => {
-    if (openItemMenu === null) {
-      return;
-    }
     const target = event.target;
-    if (target instanceof Node && (openItemMenu.menu.contains(target) || openItemMenu.anchor.contains(target))) {
-      return;
+    if (
+      openItemMenu !== null &&
+      target instanceof Node &&
+      !openItemMenu.menu.contains(target) &&
+      !openItemMenu.anchor.contains(target)
+    ) {
+      closeItemMenu();
     }
-    closeItemMenu();
+    if (!loadMenu.hidden && target instanceof Node && !loadControl.contains(target)) {
+      closeLoadMenu();
+    }
   });
   document.addEventListener("keydown", (event) => {
+    if (!loadMenu.hidden) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeLoadMenu();
+        loadButton.focus();
+        return;
+      }
+      const menuItems2 = Array.from(loadMenu.querySelectorAll("button[data-save-id]"));
+      if (menuItems2.length > 0 && ["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) {
+        event.preventDefault();
+        const activeIndex2 =
+          document.activeElement instanceof HTMLButtonElement ? menuItems2.indexOf(document.activeElement) : -1;
+        if (event.key === "Home") {
+          menuItems2[0]?.focus();
+        } else if (event.key === "End") {
+          menuItems2[menuItems2.length - 1]?.focus();
+        } else if (event.key === "ArrowDown") {
+          menuItems2[(activeIndex2 + 1) % menuItems2.length]?.focus();
+        } else {
+          menuItems2[(activeIndex2 - 1 + menuItems2.length) % menuItems2.length]?.focus();
+        }
+        return;
+      }
+    }
     if (openItemMenu === null) {
       return;
     }
@@ -8344,6 +8528,7 @@ ${fogPreviewArtRows.join("\n")}`,
   window.addEventListener("resize", () => {
     closeItemMenu();
     closeLocationTooltip();
+    closeLoadMenu();
   });
   document.addEventListener(
     "scroll",
@@ -8353,6 +8538,7 @@ ${fogPreviewArtRows.join("\n")}`,
         return;
       }
       closeItemMenu();
+      closeLoadMenu();
     },
     true,
   );
@@ -8993,6 +9179,120 @@ ${fogPreviewArtRows.join("\n")}`,
     openItemMenu.menu.remove();
     openItemMenu.anchor.setAttribute("aria-expanded", "false");
     openItemMenu = null;
+  }
+  function updateSaveControls() {
+    saveButton.disabled = storage === null;
+    loadButton.disabled = storage === null;
+    saveButton.title = storage === null ? "Local storage is unavailable." : "Save current progress";
+    loadButton.title = storage === null ? "Local storage is unavailable." : "Load saved progress";
+  }
+  function openLoadMenu() {
+    if (storage === null) {
+      renderMessage("Local storage is unavailable, so saved games cannot be loaded.");
+      return;
+    }
+    try {
+      renderLoadMenu(storage);
+    } catch (error) {
+      renderMessage(`Saved games could not be loaded. ${errorMessage(error)}`);
+      return;
+    }
+    loadMenu.hidden = false;
+    loadButton.setAttribute("aria-expanded", "true");
+    loadMenu.querySelector("button[data-save-action='load']")?.focus();
+  }
+  function closeLoadMenu() {
+    loadMenu.hidden = true;
+    loadButton.setAttribute("aria-expanded", "false");
+  }
+  function renderLoadMenu(targetStorage) {
+    const saves = listGameSaves(targetStorage);
+    if (saves.length === 0) {
+      const empty = document.createElement("p");
+      empty.className = "load-menu-empty";
+      empty.textContent = "No saved games yet.";
+      loadMenu.replaceChildren(empty);
+      return;
+    }
+    loadMenu.replaceChildren(
+      ...saves.map((save) => {
+        const option = document.createElement("div");
+        option.className = "save-option";
+        const load = document.createElement("button");
+        load.type = "button";
+        load.className = "save-load-button";
+        load.dataset["saveId"] = save.id;
+        load.dataset["saveAction"] = "load";
+        load.setAttribute("role", "menuitem");
+        load.textContent = save.label;
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "save-delete-button";
+        remove.dataset["saveId"] = save.id;
+        remove.dataset["saveAction"] = "delete";
+        remove.setAttribute("role", "menuitem");
+        remove.setAttribute("aria-label", `Delete saved game: ${save.label}`);
+        remove.textContent = "x";
+        option.append(load, remove);
+        return option;
+      }),
+    );
+  }
+  function loadSave(saveId) {
+    if (storage === null) {
+      return;
+    }
+    try {
+      const save = loadGameSnapshot(storage, saveId);
+      closeLoadMenu();
+      if (save === null) {
+        renderMessage("That saved game is no longer available.");
+        loadButton.focus();
+        return;
+      }
+      state = save.state;
+      const loadMessages = [`Loaded: ${save.label}.`, createGameView(state).currentRoom.description];
+      const saveError = persistGameState();
+      if (saveError !== null) {
+        loadMessages.push(saveError);
+      }
+      render(createGameView(state, loadMessages));
+      speak(loadMessages.join(" "));
+      loadButton.focus();
+    } catch (error) {
+      closeLoadMenu();
+      renderMessage(`The saved game could not be loaded. ${errorMessage(error)}`);
+      loadButton.focus();
+    }
+  }
+  function deleteSave(saveId) {
+    if (storage === null) {
+      return;
+    }
+    try {
+      const save = loadGameSnapshot(storage, saveId);
+      if (save === null || !deleteGameSnapshot(storage, saveId)) {
+        renderLoadMenu(storage);
+        return;
+      }
+      renderLoadMenu(storage);
+      const nextButton = loadMenu.querySelector("button[data-save-action='load']");
+      if (nextButton === null) {
+        closeLoadMenu();
+        loadButton.focus();
+      } else {
+        nextButton.focus();
+      }
+      renderMessage(`Deleted saved game: ${save.label}.`);
+    } catch (error) {
+      closeLoadMenu();
+      renderMessage(`The saved game could not be deleted. ${errorMessage(error)}`);
+      loadButton.focus();
+    }
+  }
+  function renderMessage(message) {
+    render(createGameView(state, [message]));
+    speak(message);
   }
   function speak(text) {
     if (!speechAvailable || !speechToggle.checked || text.length === 0) {

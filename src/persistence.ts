@@ -4,7 +4,9 @@ import type { ClueId, Direction, GameState, ItemId, RoomId } from "./types.ts";
 
 const gameKey = "dunnet.game.v1";
 const speechKey = "dunnet.speech.v1";
+const gameSavesKey = "dunnet.game-saves.v1";
 const saveVersion = 13;
+const gameSavesVersion = 1;
 const minimumSaveVersion = 1;
 const roomIds = new Set<string>(roomDefinitions.map((room) => room.id));
 const itemIds = new Set<string>(itemDefinitions.map((item) => item.id));
@@ -31,14 +33,15 @@ export interface PersistenceStorage {
   setItem(key: string, value: string): void;
 }
 
+export interface GameSave {
+  readonly id: string;
+  readonly label: string;
+  readonly savedAt: string;
+  readonly state: GameState;
+}
+
 export function saveGameState(storage: PersistenceStorage, state: GameState): void {
-  storage.setItem(
-    gameKey,
-    JSON.stringify({
-      version: saveVersion,
-      state,
-    }),
-  );
+  storage.setItem(gameKey, JSON.stringify(createGameStateEnvelope(state)));
 }
 
 export function loadGameState(storage: PersistenceStorage): GameState | null {
@@ -47,7 +50,114 @@ export function loadGameState(storage: PersistenceStorage): GameState | null {
     return null;
   }
 
-  const envelope = expectRecord(parseJson(serialized, "saved game"), "saved game");
+  return parseGameStateEnvelope(parseJson(serialized, "saved game"), "saved game");
+}
+
+export function saveGameSnapshot(
+  storage: PersistenceStorage,
+  state: GameState,
+  options: { readonly id?: string; readonly savedAt?: string } = {},
+): GameSave {
+  const id = options.id ?? `${String(Date.now())}-${Math.random().toString(36).slice(2, 8)}`;
+  const savedAt = options.savedAt ?? new Date().toISOString();
+  expectSaveId(id, "saved game.id");
+  expectSavedAt(savedAt, "saved game.savedAt");
+  const saves = listGameSaves(storage).filter((save) => save.id !== id);
+  const save: GameSave = {
+    id,
+    savedAt,
+    label: formatGameSaveLabel(state),
+    state,
+  };
+  storage.setItem(
+    gameSavesKey,
+    JSON.stringify({
+      version: gameSavesVersion,
+      saves: [save, ...saves].map(({ id: saveId, savedAt: saveTime, state: savedState }) => ({
+        id: saveId,
+        savedAt: saveTime,
+        game: createGameStateEnvelope(savedState),
+      })),
+    }),
+  );
+  return save;
+}
+
+export function listGameSaves(storage: PersistenceStorage): readonly GameSave[] {
+  const serialized = storage.getItem(gameSavesKey);
+  if (serialized === null) {
+    return [];
+  }
+
+  const envelope = expectRecord(parseJson(serialized, "saved-game list"), "saved-game list");
+  if (envelope["version"] !== gameSavesVersion) {
+    throw new Error(`Unsupported saved-game list version "${String(envelope["version"])}".`);
+  }
+  const saves = expectArray(envelope["saves"], "saved-game list.saves").map((value, index) => {
+    const path = `saved-game list.saves[${String(index)}]`;
+    const record = expectRecord(value, path);
+    const id = expectSaveId(record["id"], `${path}.id`);
+    const savedAt = expectSavedAt(record["savedAt"], `${path}.savedAt`);
+    const state = parseGameStateEnvelope(record["game"], `${path}.game`);
+    return {
+      id,
+      savedAt,
+      label: formatGameSaveLabel(state),
+      state,
+    };
+  });
+  if (new Set(saves.map((save) => save.id)).size !== saves.length) {
+    throw new Error("saved-game list contains duplicate IDs.");
+  }
+  return saves.sort((left, right) => Date.parse(right.savedAt) - Date.parse(left.savedAt));
+}
+
+export function loadGameSnapshot(storage: PersistenceStorage, id: string): GameSave | null {
+  return listGameSaves(storage).find((save) => save.id === id) ?? null;
+}
+
+export function deleteGameSnapshot(storage: PersistenceStorage, id: string): boolean {
+  const saves = listGameSaves(storage);
+  if (!saves.some((save) => save.id === id)) {
+    return false;
+  }
+  storage.setItem(
+    gameSavesKey,
+    JSON.stringify({
+      version: gameSavesVersion,
+      saves: saves
+        .filter((save) => save.id !== id)
+        .map(({ id: saveId, savedAt, state }) => ({
+          id: saveId,
+          savedAt,
+          game: createGameStateEnvelope(state),
+        })),
+    }),
+  );
+  return true;
+}
+
+export function formatGameSaveLabel(state: GameState): string {
+  const room = roomDefinitions.find((candidate) => candidate.id === state.currentRoom);
+  if (room === undefined) {
+    throw new Error(`Cannot name a save in unknown room "${state.currentRoom}".`);
+  }
+  const points = state.endgame
+    ? state.roomObjects["endgame-treasure-room"].reduce(
+        (total, itemId) => total + (itemDefinitions.find((item) => item.id === itemId)?.points ?? 0),
+        0,
+      )
+    : state.score;
+  const maximumScore = state.endgame ? 110 : 90;
+  return `Turn ${String(state.turn).padStart(3, "0")} | Score ${String(points)}/${String(maximumScore)} | ${room.name}`;
+}
+
+function createGameStateEnvelope(state: GameState): { version: number; state: GameState } {
+  return { version: saveVersion, state };
+}
+
+function parseGameStateEnvelope(value: unknown, path: string): GameState {
+  const envelope = expectRecord(value, path);
   const version = envelope["version"];
   if (
     typeof version === "number" &&
@@ -55,13 +165,13 @@ export function loadGameState(storage: PersistenceStorage): GameState | null {
     version >= minimumSaveVersion &&
     version < saveVersion
   ) {
-    return migratePreviousGameState(envelope["state"], version, "saved game state");
+    return migratePreviousGameState(envelope["state"], version, `${path}.state`);
   }
   if (version !== saveVersion) {
     throw new Error(`Unsupported saved-game version "${String(version)}".`);
   }
 
-  return parseGameState(envelope["state"], "saved game state");
+  return parseGameState(envelope["state"], `${path}.state`);
 }
 
 export function saveSpeechPreference(storage: PersistenceStorage, enabled: boolean): void {
@@ -428,6 +538,23 @@ function expectString(value: unknown, path: string): string {
     throw new Error(`${path} must be a string.`);
   }
   return value;
+}
+
+function expectSaveId(value: unknown, path: string): string {
+  const id = expectString(value, path);
+  if (id.length === 0 || id.length > 120) {
+    throw new Error(`${path} must contain between 1 and 120 characters.`);
+  }
+  return id;
+}
+
+function expectSavedAt(value: unknown, path: string): string {
+  const savedAt = expectString(value, path);
+  const timestamp = Date.parse(savedAt);
+  if (!Number.isFinite(timestamp) || new Date(timestamp).toISOString() !== savedAt) {
+    throw new Error(`${path} must be a valid ISO timestamp.`);
+  }
+  return savedAt;
 }
 
 function expectRoomId(value: unknown, path: string): RoomId {

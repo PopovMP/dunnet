@@ -4,7 +4,16 @@ import { selectActionPanelActions } from "./action-panel.ts";
 import { isActionDisabled, resolveActionButton } from "./action-button.ts";
 import { selectFocusAction } from "./focus.ts";
 import { createCommandNarration, formatMessageForSpeech } from "./speech.ts";
-import { loadGameState, loadSpeechPreference, saveGameState, saveSpeechPreference } from "./persistence.ts";
+import {
+  deleteGameSnapshot,
+  listGameSaves,
+  loadGameSnapshot,
+  loadGameState,
+  loadSpeechPreference,
+  saveGameSnapshot,
+  saveGameState,
+  saveSpeechPreference,
+} from "./persistence.ts";
 import { recentMessageLimit } from "./types.ts";
 import type { PersistenceStorage } from "./persistence.ts";
 import type { ActionCategory, GameView, LocationPreview, MapMarker, ViewAction } from "./types.ts";
@@ -36,10 +45,19 @@ const cluePanel = requireElement("#clue-panel");
 const journal = requireElement("#clue-journal");
 const messageAnnouncement = requireElement("#message-announcement");
 const victorySummary = requireElement("#victory-summary");
+const saveButtonElement = requireElement("#save-button");
+const loadButtonElement = requireElement("#load-button");
+const loadControlElement = requireElement("#load-control");
+const loadMenuElement = requireElement("#load-menu");
 const speechToggleElement = document.querySelector("#speech-toggle");
 const restartLink = document.querySelector("#restart-link");
 
-if (!(speechToggleElement instanceof HTMLInputElement) || !(restartLink instanceof HTMLAnchorElement)) {
+if (
+  !(speechToggleElement instanceof HTMLInputElement) ||
+  !(restartLink instanceof HTMLAnchorElement) ||
+  !(saveButtonElement instanceof HTMLButtonElement) ||
+  !(loadButtonElement instanceof HTMLButtonElement)
+) {
   throw new Error("The Dunnet interface could not be initialized.");
 }
 if (!(statusProgressElement instanceof HTMLProgressElement)) {
@@ -52,6 +70,10 @@ const statusProgress = statusProgressElement;
 const capacityProgress = capacityProgressElement;
 
 const speechToggle = speechToggleElement;
+const saveButton = saveButtonElement;
+const loadButton = loadButtonElement;
+const loadControl = loadControlElement;
+const loadMenu = loadMenuElement;
 let storage: PersistenceStorage | null = null;
 let state = createFreshGameState();
 let initialMessages = [gameMessages.onboarding];
@@ -85,6 +107,7 @@ if (storage !== null) {
 
 speechToggle.checked = speechEnabled;
 render(createGameView(state, initialMessages));
+updateSaveControls();
 
 const speechAvailable = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
 
@@ -132,6 +155,46 @@ restartLink.addEventListener("click", (event) => {
   actions.querySelector<HTMLButtonElement>("button:not([aria-disabled='true'])")?.focus();
 });
 
+saveButton.addEventListener("click", () => {
+  if (storage === null) {
+    renderMessage("Local storage is unavailable, so this game cannot be saved.");
+    return;
+  }
+
+  try {
+    const save = saveGameSnapshot(storage, state);
+    renderMessage(`Saved: ${save.label}.`);
+  } catch (error) {
+    renderMessage(`The game could not be saved. ${errorMessage(error)}`);
+  }
+});
+
+loadButton.addEventListener("click", () => {
+  if (loadMenu.hidden) {
+    openLoadMenu();
+  } else {
+    closeLoadMenu();
+  }
+});
+
+loadMenu.addEventListener("click", (event) => {
+  const target = event.target;
+  if (!(target instanceof Element)) {
+    return;
+  }
+  const button = target.closest<HTMLButtonElement>("button[data-save-id]");
+  const saveId = button?.dataset["saveId"];
+  if (button === null || saveId === undefined || storage === null) {
+    return;
+  }
+  event.stopPropagation();
+  if (button.dataset["saveAction"] === "delete") {
+    deleteSave(saveId);
+  } else if (button.dataset["saveAction"] === "load") {
+    loadSave(saveId);
+  }
+});
+
 actions.addEventListener("click", (event) => {
   const button = resolveActionButton(event.target);
   if (button === null || isActionDisabled(button)) {
@@ -151,17 +214,45 @@ locationRows.addEventListener("click", (event) => {
 });
 
 document.addEventListener("click", (event) => {
-  if (openItemMenu === null) {
-    return;
-  }
   const target = event.target;
-  if (target instanceof Node && (openItemMenu.menu.contains(target) || openItemMenu.anchor.contains(target))) {
-    return;
+  if (
+    openItemMenu !== null &&
+    target instanceof Node &&
+    !openItemMenu.menu.contains(target) &&
+    !openItemMenu.anchor.contains(target)
+  ) {
+    closeItemMenu();
   }
-  closeItemMenu();
+  if (!loadMenu.hidden && target instanceof Node && !loadControl.contains(target)) {
+    closeLoadMenu();
+  }
 });
 
 document.addEventListener("keydown", (event) => {
+  if (!loadMenu.hidden) {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      closeLoadMenu();
+      loadButton.focus();
+      return;
+    }
+    const menuItems = Array.from(loadMenu.querySelectorAll<HTMLButtonElement>("button[data-save-id]"));
+    if (menuItems.length > 0 && ["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) {
+      event.preventDefault();
+      const activeIndex =
+        document.activeElement instanceof HTMLButtonElement ? menuItems.indexOf(document.activeElement) : -1;
+      if (event.key === "Home") {
+        menuItems[0]?.focus();
+      } else if (event.key === "End") {
+        menuItems[menuItems.length - 1]?.focus();
+      } else if (event.key === "ArrowDown") {
+        menuItems[(activeIndex + 1) % menuItems.length]?.focus();
+      } else {
+        menuItems[(activeIndex - 1 + menuItems.length) % menuItems.length]?.focus();
+      }
+      return;
+    }
+  }
   if (openItemMenu === null) {
     return;
   }
@@ -196,6 +287,7 @@ document.addEventListener("keydown", (event) => {
 window.addEventListener("resize", () => {
   closeItemMenu();
   closeLocationTooltip();
+  closeLoadMenu();
 });
 document.addEventListener(
   "scroll",
@@ -205,6 +297,7 @@ document.addEventListener(
       return;
     }
     closeItemMenu();
+    closeLoadMenu();
   },
   true,
 );
@@ -902,6 +995,131 @@ function closeItemMenu(): void {
   openItemMenu.menu.remove();
   openItemMenu.anchor.setAttribute("aria-expanded", "false");
   openItemMenu = null;
+}
+
+function updateSaveControls(): void {
+  saveButton.disabled = storage === null;
+  loadButton.disabled = storage === null;
+  saveButton.title = storage === null ? "Local storage is unavailable." : "Save current progress";
+  loadButton.title = storage === null ? "Local storage is unavailable." : "Load saved progress";
+}
+
+function openLoadMenu(): void {
+  if (storage === null) {
+    renderMessage("Local storage is unavailable, so saved games cannot be loaded.");
+    return;
+  }
+  try {
+    renderLoadMenu(storage);
+  } catch (error) {
+    renderMessage(`Saved games could not be loaded. ${errorMessage(error)}`);
+    return;
+  }
+  loadMenu.hidden = false;
+  loadButton.setAttribute("aria-expanded", "true");
+  loadMenu.querySelector<HTMLButtonElement>("button[data-save-action='load']")?.focus();
+}
+
+function closeLoadMenu(): void {
+  loadMenu.hidden = true;
+  loadButton.setAttribute("aria-expanded", "false");
+}
+
+function renderLoadMenu(targetStorage: PersistenceStorage): void {
+  const saves = listGameSaves(targetStorage);
+  if (saves.length === 0) {
+    const empty = document.createElement("p");
+    empty.className = "load-menu-empty";
+    empty.textContent = "No saved games yet.";
+    loadMenu.replaceChildren(empty);
+    return;
+  }
+
+  loadMenu.replaceChildren(
+    ...saves.map((save) => {
+      const option = document.createElement("div");
+      option.className = "save-option";
+
+      const load = document.createElement("button");
+      load.type = "button";
+      load.className = "save-load-button";
+      load.dataset["saveId"] = save.id;
+      load.dataset["saveAction"] = "load";
+      load.setAttribute("role", "menuitem");
+      load.textContent = save.label;
+
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "save-delete-button";
+      remove.dataset["saveId"] = save.id;
+      remove.dataset["saveAction"] = "delete";
+      remove.setAttribute("role", "menuitem");
+      remove.setAttribute("aria-label", `Delete saved game: ${save.label}`);
+      remove.textContent = "x";
+
+      option.append(load, remove);
+      return option;
+    }),
+  );
+}
+
+function loadSave(saveId: string): void {
+  if (storage === null) {
+    return;
+  }
+  try {
+    const save = loadGameSnapshot(storage, saveId);
+    closeLoadMenu();
+    if (save === null) {
+      renderMessage("That saved game is no longer available.");
+      loadButton.focus();
+      return;
+    }
+    state = save.state;
+    const loadMessages = [`Loaded: ${save.label}.`, createGameView(state).currentRoom.description];
+    const saveError = persistGameState();
+    if (saveError !== null) {
+      loadMessages.push(saveError);
+    }
+    render(createGameView(state, loadMessages));
+    speak(loadMessages.join(" "));
+    loadButton.focus();
+  } catch (error) {
+    closeLoadMenu();
+    renderMessage(`The saved game could not be loaded. ${errorMessage(error)}`);
+    loadButton.focus();
+  }
+}
+
+function deleteSave(saveId: string): void {
+  if (storage === null) {
+    return;
+  }
+  try {
+    const save = loadGameSnapshot(storage, saveId);
+    if (save === null || !deleteGameSnapshot(storage, saveId)) {
+      renderLoadMenu(storage);
+      return;
+    }
+    renderLoadMenu(storage);
+    const nextButton = loadMenu.querySelector<HTMLButtonElement>("button[data-save-action='load']");
+    if (nextButton === null) {
+      closeLoadMenu();
+      loadButton.focus();
+    } else {
+      nextButton.focus();
+    }
+    renderMessage(`Deleted saved game: ${save.label}.`);
+  } catch (error) {
+    closeLoadMenu();
+    renderMessage(`The saved game could not be deleted. ${errorMessage(error)}`);
+    loadButton.focus();
+  }
+}
+
+function renderMessage(message: string): void {
+  render(createGameView(state, [message]));
+  speak(message);
 }
 
 function speak(text: string): void {

@@ -18,6 +18,21 @@ creating one-off DOM interactions.
   `dispatchCommand` path as engine tests.
 - Prefer text glyphs and CSS. Do not add downloaded icons, fonts, images, or
   network requests.
+- Header persistence controls stay compact: Restart, Save, Load, then Read
+  aloud. Manual saves are separate from auto-saved progress and are named from
+  turn, score, and room.
+
+## Manual saves
+
+- Save creates an additional versioned local snapshot without changing the game
+  state or turn count.
+- Load opens a keyboard-accessible menu. Each row loads one named snapshot and
+  provides a separate `x` control for deletion.
+- Save labels are derived from validated `GameState`; names and saved states
+  must never be supplied by arbitrary DOM input.
+- Loading persists the selected snapshot as current auto-saved progress.
+- Invalid save collections produce a visible error and never replace the
+  current game with a state that failed validation.
 
 ## Panel order and responsive reading order
 
@@ -194,6 +209,8 @@ Visual direction:
   for visited rooms.
 - Invalid saves produce a user-facing restore message and safe fresh state; never
   silently drop or coerce invalid data.
+- Manual snapshots use their own versioned collection and are validated through
+  the same `GameState` parser as the current auto-save.
 
 ## New content checklist
 

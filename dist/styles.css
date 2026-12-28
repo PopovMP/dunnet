@@ -84,7 +84,8 @@ button[aria-disabled="true"]:focus-visible {
   align-items: center;
   gap: 1rem;
 }
-.game-options a {
+.game-options a,
+.header-action {
   display: inline-flex;
   align-items: center;
   min-height: 2rem;
@@ -94,11 +95,66 @@ button[aria-disabled="true"]:focus-visible {
   text-decoration: underline;
   text-underline-offset: 0.2rem;
 }
+.header-action {
+  border: 0;
+  border-radius: 0;
+  padding: 0.2rem 0.3rem;
+  background: transparent;
+  cursor: pointer;
+  font-size: 0.78rem;
+}
 .game-options a:hover,
-.game-options a:focus-visible {
+.game-options a:focus-visible,
+.header-action:hover:not(:disabled),
+.header-action:focus-visible {
   color: #ddf7e5;
   outline: 2px solid #77d497;
   outline-offset: 3px;
+}
+.load-control {
+  position: relative;
+}
+.load-menu {
+  position: absolute;
+  z-index: 120;
+  top: calc(100% + 0.45rem);
+  right: 0;
+  display: grid;
+  width: min(28rem, calc(100vw - 2rem));
+  max-height: min(24rem, calc(100vh - 2rem));
+  overflow-y: auto;
+  border: 1px solid #4b7a5c;
+  border-radius: 0.2rem;
+  padding: 0.35rem;
+  background: #071009;
+  box-shadow: 0 0.8rem 2.5rem rgb(0 0 0 / 70%);
+}
+.save-option {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 2.25rem;
+  gap: 0.35rem;
+}
+.save-option + .save-option {
+  border-top: 1px solid #243b2d;
+  padding-top: 0.35rem;
+  margin-top: 0.35rem;
+}
+.save-load-button {
+  min-width: 0;
+  padding: 0.55rem 0.65rem;
+  text-align: left;
+}
+.save-delete-button {
+  width: 2.25rem;
+  min-height: 2.25rem;
+  padding: 0;
+  color: #ef8e78;
+}
+.load-menu-empty {
+  margin: 0;
+  padding: 0.75rem;
+  color: #a7b5ab;
+  font-size: 0.78rem;
 }
 .eyebrow {
   margin: 0;
@@ -822,8 +878,14 @@ footer {
     margin-left: auto;
   }
   .game-options a,
+  .header-action,
   .speech-toggle {
     font-size: 0.75rem;
+  }
+  .load-menu {
+    position: fixed;
+    top: 4.75rem;
+    right: 0.5rem;
   }
   .speech-toggle {
     gap: 0.3rem;

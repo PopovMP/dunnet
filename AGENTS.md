@@ -216,13 +216,15 @@ result of every later action in natural language. Compass abbreviations such as
 `E/W`, `NE/SW`, and `SE/NW` must be expanded to spoken direction names.
 
 Current progress and the read-aloud preference are versioned and persisted in
-local storage automatically. A visible Restart link requires confirmation,
-restores the initial state, and preserves the voice preference.
+local storage automatically. Manual Save snapshots are versioned separately
+and named from turns, score, and room. Load presents saved snapshots in an
+accessible menu with per-save deletion. A visible Restart link requires
+confirmation, restores the initial state, and preserves the voice preference.
 
 Use a layout equivalent to this wireframe:
 
 ```text
-+- Dunnet  Classic text adventure ----- Restart - Read aloud  -+
++- Dunnet  Classic text adventure ----- Restart - Save - Load - Read aloud -+
 | STATUS: Meadow       MODE: Dungeon       TURNS: 014  SCORE: 0|
 +- CURRENT LOCATION -----------------------------------------+
 | W ........+----------------------+........ E               |
@@ -270,8 +272,8 @@ Use a layout equivalent to this wireframe:
   SVG or icon assets only if they improve recognition without making the
   offline page, test suite, or ASCII presentation more complicated.
 - Keep the header compact and single-line where practical. The game identity,
-  Restart, and Read aloud controls must not force page-level horizontal
-  overflow at narrow widths.
+  Restart, Save, Load, and Read aloud controls must not force page-level
+  horizontal overflow at narrow widths.
 - The button list is the primary and only player input surface. Tests may call
   `dispatchCommand` directly, but no browser text-command path should be added
   unless the UX contract is deliberately changed again.

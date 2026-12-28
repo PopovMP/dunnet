@@ -2,7 +2,16 @@ import { strict as assert } from "node:assert";
 import { test } from "node:test";
 
 import { createGameState, createGameView, dispatchCommand } from "../src/game.ts";
-import { loadGameState, loadSpeechPreference, saveGameState, saveSpeechPreference } from "../src/persistence.ts";
+import {
+  deleteGameSnapshot,
+  listGameSaves,
+  loadGameSnapshot,
+  loadGameState,
+  loadSpeechPreference,
+  saveGameSnapshot,
+  saveGameState,
+  saveSpeechPreference,
+} from "../src/persistence.ts";
 import type { PersistenceStorage } from "../src/persistence.ts";
 
 class MemoryStorage implements PersistenceStorage {
@@ -24,6 +33,54 @@ void test("round-trips the complete mutable game state", () => {
   saveGameState(storage, state);
 
   assert.deepEqual(loadGameState(storage), state);
+});
+
+void test("creates named save slots, loads them, and deletes them independently", () => {
+  const storage = new MemoryStorage();
+  const firstState = createGameState();
+  const secondState = dispatchCommand(firstState, "east").state;
+
+  const first = saveGameSnapshot(storage, firstState, {
+    id: "save-one",
+    savedAt: "2026-01-01T10:00:00.000Z",
+  });
+  const second = saveGameSnapshot(storage, secondState, {
+    id: "save-two",
+    savedAt: "2026-01-01T11:00:00.000Z",
+  });
+
+  assert.equal(first.label, "Turn 000 | Score 0/90 | Dead end");
+  assert.equal(second.label, "Turn 001 | Score 0/90 | E/W Dirt road");
+  assert.deepEqual(
+    listGameSaves(storage).map((save) => save.id),
+    ["save-two", "save-one"],
+  );
+  assert.deepEqual(loadGameSnapshot(storage, "save-one")?.state, firstState);
+  assert.equal(deleteGameSnapshot(storage, "save-two"), true);
+  assert.equal(deleteGameSnapshot(storage, "save-two"), false);
+  assert.deepEqual(
+    listGameSaves(storage).map((save) => save.id),
+    ["save-one"],
+  );
+});
+
+void test("rejects malformed manual save collections without inventing a snapshot", () => {
+  const storage = new MemoryStorage();
+  saveGameSnapshot(storage, createGameState(), {
+    id: "valid-save",
+    savedAt: "2026-01-01T10:00:00.000Z",
+  });
+  const collection = JSON.parse(storage.values.get("dunnet.game-saves.v1") ?? "") as {
+    version: number;
+    saves: { id: string; savedAt: string; game: { version: number; state: Record<string, unknown> } }[];
+  };
+  const firstSave = collection.saves[0];
+  assert.ok(firstSave);
+  firstSave.game.state["currentRoom"] = "missing-room";
+  storage.setItem("dunnet.game-saves.v1", JSON.stringify(collection));
+
+  assert.throws(() => listGameSaves(storage), /unknown room/);
+  assert.throws(() => loadGameSnapshot(storage, "valid-save"), /unknown room/);
 });
 
 void test("rejects unsupported save versions without inventing a fallback", () => {
