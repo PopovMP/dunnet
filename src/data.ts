@@ -88,7 +88,18 @@ export interface ClueDefinition {
 }
 
 type ClueTrigger =
-  { readonly kind: "room"; readonly roomId: RoomId } | { readonly kind: "message"; readonly text: string };
+  | { readonly kind: "room"; readonly roomId: RoomId }
+  | { readonly kind: "message"; readonly text: string }
+  | { readonly kind: "rule"; readonly ruleId: ClueRuleId };
+
+export type ClueRuleId =
+  | "combination-known"
+  | "logged-in"
+  | "ftp-connected"
+  | "fork-dug"
+  | "horseshoe-dug"
+  | "treasure-locations-visited"
+  | "town-explored";
 
 const roomIds = new Set<string>([
   "treasure-room",
@@ -276,16 +287,42 @@ const directions = new Set<string>([
 const symbolIds = new Set<string>(["player", "location", "connection"]);
 const clueIds = new Set<string>([
   "pokey-name",
+  "vax-login",
   "mailroom-names",
   "paper-password",
   "cave-dream",
   "towel-character",
+  "shovel-price",
+  "rms-author",
+  "cpu-memory",
+  "bus-company",
+  "bear-type",
+  "weight-pounds",
   "treasure-chute",
+  "treasure-places",
   "pc-instructions",
+  "dos-combination",
   "bone-writing",
   "museum-gate",
   "classroom-rule",
+  "key-upgrade",
+  "network-protocol",
+  "ftp-identity",
+  "dug-cpu",
+  "dug-platinum",
+  "state-street",
+  "subway-street",
+  "town-corners",
   "endgame-name",
+]);
+const clueRuleIds = new Set<string>([
+  "combination-known",
+  "logged-in",
+  "ftp-connected",
+  "fork-dug",
+  "horseshoe-dug",
+  "treasure-locations-visited",
+  "town-explored",
 ]);
 const itemCategoryIds = new Set<string>(["treasure", "tool", "container", "clue", "hazard", "scenery"]);
 const regionAtmosphereIds = new Set<string>(["outdoors", "building", "cave", "town", "museum", "endgame"]);
@@ -828,7 +865,13 @@ function parseClueTrigger(value: unknown, path: string): ClueTrigger {
     const text = expectString(message, `${path}.id`);
     return { kind: "message", text };
   }
-  throw new Error(`${path}.kind must be "room", "item", or "message".`);
+  if (kind === "rule") {
+    if (!clueRuleIds.has(id)) {
+      throw new Error(`${path}.id references an unknown clue rule.`);
+    }
+    return { kind: "rule", ruleId: id as ClueRuleId };
+  }
+  throw new Error(`${path}.kind must be "room", "item", "message", or "rule".`);
 }
 
 function parseInitialState(value: unknown) {

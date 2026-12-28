@@ -54,6 +54,12 @@ Hide the clue section while no clues have been discovered. Repeated onboarding
 text should disappear after the first turn unless the active mode or prompt
 requires more specific guidance.
 
+The discovered-clues journal must retain every fact that a later endgame question
+or puzzle step depends on. Clue definitions may trigger from a room, an exact
+examination message, or a named state rule; generated values are formatted from
+the current validated state so the journal, save history, and visible panel stay
+in agreement.
+
 ## Current-location drawing
 
 The current-location panel is the primary spatial view.

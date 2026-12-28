@@ -35,6 +35,25 @@ void test("round-trips the complete mutable game state", () => {
   assert.deepEqual(loadGameState(storage), state);
 });
 
+void test("round-trips generated clue values in the journal view", () => {
+  const storage = new MemoryStorage();
+  const state = {
+    ...createGameState(),
+    combination: 731,
+    combinationKnown: true,
+    discoveredClues: ["dos-combination"] as const,
+  };
+
+  saveGameState(storage, state);
+  const restored = loadGameState(storage);
+
+  assert.ok(restored);
+  assert.equal(
+    createGameView(restored).journal.find((clue) => clue.id === "dos-combination")?.text,
+    "The FOO.TXT file gives the three-digit combination 731.",
+  );
+});
+
 void test("creates named save slots, loads them, and deletes them independently", () => {
   const storage = new MemoryStorage();
   const firstState = createGameState();

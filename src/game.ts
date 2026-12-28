@@ -11,6 +11,7 @@ import {
   roomsById,
   unixCommandDefinitions,
 } from "./data.ts";
+import type { ClueRuleId } from "./data.ts";
 import { recentMessageLimit } from "./types.ts";
 import type {
   CommandResult,
@@ -658,7 +659,11 @@ export function createGameView(stateOrResult: GameState | CommandResult, message
       if (clue === undefined) {
         throw new Error(`Unknown discovered clue "${clueId}".`);
       }
-      return { id: clue.id, title: clue.title, text: clue.text };
+      return {
+        id: clue.id,
+        title: clue.title,
+        text: formatClueText(clue.text, state),
+      };
     }),
     status: {
       mode: state.mode === "unix" ? "Unix" : state.mode === "ftp" ? "FTP" : state.mode === "dos" ? "DOS" : "Dungeon",
@@ -3420,7 +3425,9 @@ function recordCommandOutput(previousState: GameState, commandResult: CommandRes
     const discovered = clue.triggers.some((trigger) =>
       trigger.kind === "room"
         ? commandResult.state.currentRoom === trigger.roomId && isRoomIlluminated(commandResult.state)
-        : commandResult.messages.includes(trigger.text),
+        : trigger.kind === "message"
+          ? commandResult.messages.includes(trigger.text)
+          : clueRuleMatches(trigger.ruleId, commandResult.state),
     );
     if (discovered) {
       discoveredClues.push(clue.id);
@@ -3449,6 +3456,42 @@ function recordCommandOutput(previousState: GameState, commandResult: CommandRes
     },
     highlights,
   };
+}
+
+function clueRuleMatches(ruleId: ClueRuleId, state: GameState): boolean {
+  switch (ruleId) {
+    case "combination-known":
+      return state.combinationKnown;
+    case "logged-in":
+      return state.loggedIn;
+    case "ftp-connected":
+      return state.ftpIdentity !== null;
+    case "fork-dug":
+      return state.diggables.fork === null;
+    case "horseshoe-dug":
+      return state.diggables["horseshoe-boulder-room"] === null;
+    case "treasure-locations-visited": {
+      const locations = [
+        "treasure-room",
+        "cave-entrance",
+        "post-office",
+        "north-end-tunnel",
+      ] satisfies readonly RoomId[];
+      return locations.every((roomId) => state.visitedRooms.includes(roomId));
+    }
+    case "town-explored":
+      return roomDefinitions
+        .filter((room) => room.region === "Town" && room.id !== "post-office")
+        .every((room) => state.visitedRooms.includes(room.id));
+    default:
+      throw new Error(`Unknown clue rule "${String(ruleId)}".`);
+  }
+}
+
+function formatClueText(text: string, state: GameState): string {
+  return text
+    .replace("{combination}", String(state.combination))
+    .replace("{ftpIdentity}", state.ftpIdentity ?? "unknown");
 }
 
 function displayedScore(state: GameState): number {

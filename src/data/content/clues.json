@@ -6,6 +6,12 @@
     "triggers": [{ "kind": "room", "id": "computer-room" }]
   },
   {
+    "id": "vax-login",
+    "title": "Pokey login",
+    "text": "You successfully logged in as toukmond with the password robert.",
+    "triggers": [{ "kind": "rule", "id": "logged-in" }]
+  },
+  {
     "id": "mailroom-names",
     "title": "Mailroom names",
     "text": "Readable names: Jeffrey Collier, Robert Toukmond, and Thomas Stock.",
@@ -33,16 +39,64 @@
     "triggers": [{ "kind": "item", "id": "towel" }]
   },
   {
+    "id": "shovel-price",
+    "title": "Shovel tag",
+    "text": "The shovel's price tag reads $19.99, or $20 to the nearest dollar.",
+    "triggers": [{ "kind": "item", "id": "shovel" }]
+  },
+  {
+    "id": "rms-author",
+    "title": "RMS statuette",
+    "text": "The statuette depicts Richard Stallman, author of EMACS.",
+    "triggers": [{ "kind": "item", "id": "rms" }]
+  },
+  {
+    "id": "cpu-memory",
+    "title": "VAX CPU board",
+    "text": "The VAX CPU board has 2 megabytes of RAM.",
+    "triggers": [{ "kind": "item", "id": "cpu" }]
+  },
+  {
+    "id": "bus-company",
+    "title": "Tour bus company",
+    "text": "The tour bus is operated by MobyTours.",
+    "triggers": [{ "kind": "item", "id": "bus" }]
+  },
+  {
+    "id": "bear-type",
+    "title": "Bear",
+    "text": "The bear is a grizzly.",
+    "triggers": [{ "kind": "item", "id": "bear" }]
+  },
+  {
+    "id": "weight-pounds",
+    "title": "Weight",
+    "text": "The heavy exercise weight weighs 10 pounds.",
+    "triggers": [{ "kind": "item", "id": "weight" }]
+  },
+  {
     "id": "treasure-chute",
     "title": "Scoring chute",
     "text": "Put treasures in the cave chute for points.",
     "triggers": [{ "kind": "item", "id": "chute" }]
   },
   {
+    "id": "treasure-places",
+    "title": "Scoring places",
+    "text": "There are four regular-game places where treasures can be deposited for points.",
+    "triggers": [{ "kind": "rule", "id": "treasure-locations-visited" }]
+  },
+  {
     "id": "pc-instructions",
     "title": "PC instructions",
     "text": "Insert a floppy disk, then reset the PC.",
     "triggers": [{ "kind": "room", "id": "pc-area" }]
+  },
+  {
+    "id": "dos-combination",
+    "title": "Locked-door code",
+    "text": "The FOO.TXT file gives the three-digit combination {combination}.",
+    "triggers": [{ "kind": "rule", "id": "combination-known" }]
   },
   {
     "id": "bone-writing",
@@ -61,6 +115,54 @@
     "title": "Classroom rule",
     "text": "No children are allowed downstairs.",
     "triggers": [{ "kind": "item", "id": "blackboard" }]
+  },
+  {
+    "id": "key-upgrade",
+    "title": "Key upgrade",
+    "text": "Put the brass key in the upgrade box to obtain a higher-level key.",
+    "triggers": [{ "kind": "item", "id": "box" }]
+  },
+  {
+    "id": "network-protocol",
+    "title": "Computer network",
+    "text": "The link between Pokey and Gamma uses TCP/IP.",
+    "triggers": [{ "kind": "message", "id": "unixWelcome" }]
+  },
+  {
+    "id": "ftp-identity",
+    "title": "Gamma FTP identity",
+    "text": "The identity used for anonymous FTP to Gamma was {ftpIdentity}.",
+    "triggers": [{ "kind": "rule", "id": "ftp-connected" }]
+  },
+  {
+    "id": "dug-cpu",
+    "title": "First excavation",
+    "text": "The soft ground at the road fork concealed a VAX CPU board.",
+    "triggers": [{ "kind": "rule", "id": "fork-dug" }]
+  },
+  {
+    "id": "dug-platinum",
+    "title": "Cave excavation",
+    "text": "The bare cave room concealed a platinum bar beneath its ground.",
+    "triggers": [{ "kind": "rule", "id": "horseshoe-dug" }]
+  },
+  {
+    "id": "state-street",
+    "title": "Town streets",
+    "text": "Vermont Avenue is the town street named after a U.S. state.",
+    "triggers": [{ "kind": "room", "id": "first-vermont" }]
+  },
+  {
+    "id": "subway-street",
+    "title": "Subway location",
+    "text": "The Vermont Street subway station is reached from Fourth Street.",
+    "triggers": [{ "kind": "room", "id": "vermont-station" }]
+  },
+  {
+    "id": "town-corners",
+    "title": "Town survey",
+    "text": "You counted 24 town corners, excluding the post office corner.",
+    "triggers": [{ "kind": "rule", "id": "town-explored" }]
   },
   {
     "id": "endgame-name",

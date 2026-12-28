@@ -218,6 +218,12 @@
       triggers: [{ kind: "room", id: "computer-room" }],
     },
     {
+      id: "vax-login",
+      title: "Pokey login",
+      text: "You successfully logged in as toukmond with the password robert.",
+      triggers: [{ kind: "rule", id: "logged-in" }],
+    },
+    {
       id: "mailroom-names",
       title: "Mailroom names",
       text: "Readable names: Jeffrey Collier, Robert Toukmond, and Thomas Stock.",
@@ -245,16 +251,64 @@
       triggers: [{ kind: "item", id: "towel" }],
     },
     {
+      id: "shovel-price",
+      title: "Shovel tag",
+      text: "The shovel's price tag reads $19.99, or $20 to the nearest dollar.",
+      triggers: [{ kind: "item", id: "shovel" }],
+    },
+    {
+      id: "rms-author",
+      title: "RMS statuette",
+      text: "The statuette depicts Richard Stallman, author of EMACS.",
+      triggers: [{ kind: "item", id: "rms" }],
+    },
+    {
+      id: "cpu-memory",
+      title: "VAX CPU board",
+      text: "The VAX CPU board has 2 megabytes of RAM.",
+      triggers: [{ kind: "item", id: "cpu" }],
+    },
+    {
+      id: "bus-company",
+      title: "Tour bus company",
+      text: "The tour bus is operated by MobyTours.",
+      triggers: [{ kind: "item", id: "bus" }],
+    },
+    {
+      id: "bear-type",
+      title: "Bear",
+      text: "The bear is a grizzly.",
+      triggers: [{ kind: "item", id: "bear" }],
+    },
+    {
+      id: "weight-pounds",
+      title: "Weight",
+      text: "The heavy exercise weight weighs 10 pounds.",
+      triggers: [{ kind: "item", id: "weight" }],
+    },
+    {
       id: "treasure-chute",
       title: "Scoring chute",
       text: "Put treasures in the cave chute for points.",
       triggers: [{ kind: "item", id: "chute" }],
     },
     {
+      id: "treasure-places",
+      title: "Scoring places",
+      text: "There are four regular-game places where treasures can be deposited for points.",
+      triggers: [{ kind: "rule", id: "treasure-locations-visited" }],
+    },
+    {
       id: "pc-instructions",
       title: "PC instructions",
       text: "Insert a floppy disk, then reset the PC.",
       triggers: [{ kind: "room", id: "pc-area" }],
+    },
+    {
+      id: "dos-combination",
+      title: "Locked-door code",
+      text: "The FOO.TXT file gives the three-digit combination {combination}.",
+      triggers: [{ kind: "rule", id: "combination-known" }],
     },
     {
       id: "bone-writing",
@@ -273,6 +327,54 @@
       title: "Classroom rule",
       text: "No children are allowed downstairs.",
       triggers: [{ kind: "item", id: "blackboard" }],
+    },
+    {
+      id: "key-upgrade",
+      title: "Key upgrade",
+      text: "Put the brass key in the upgrade box to obtain a higher-level key.",
+      triggers: [{ kind: "item", id: "box" }],
+    },
+    {
+      id: "network-protocol",
+      title: "Computer network",
+      text: "The link between Pokey and Gamma uses TCP/IP.",
+      triggers: [{ kind: "message", id: "unixWelcome" }],
+    },
+    {
+      id: "ftp-identity",
+      title: "Gamma FTP identity",
+      text: "The identity used for anonymous FTP to Gamma was {ftpIdentity}.",
+      triggers: [{ kind: "rule", id: "ftp-connected" }],
+    },
+    {
+      id: "dug-cpu",
+      title: "First excavation",
+      text: "The soft ground at the road fork concealed a VAX CPU board.",
+      triggers: [{ kind: "rule", id: "fork-dug" }],
+    },
+    {
+      id: "dug-platinum",
+      title: "Cave excavation",
+      text: "The bare cave room concealed a platinum bar beneath its ground.",
+      triggers: [{ kind: "rule", id: "horseshoe-dug" }],
+    },
+    {
+      id: "state-street",
+      title: "Town streets",
+      text: "Vermont Avenue is the town street named after a U.S. state.",
+      triggers: [{ kind: "room", id: "first-vermont" }],
+    },
+    {
+      id: "subway-street",
+      title: "Subway location",
+      text: "The Vermont Street subway station is reached from Fourth Street.",
+      triggers: [{ kind: "room", id: "vermont-station" }],
+    },
+    {
+      id: "town-corners",
+      title: "Town survey",
+      text: "You counted 24 town corners, excluding the post office corner.",
+      triggers: [{ kind: "rule", id: "town-explored" }],
     },
     {
       id: "endgame-name",
@@ -3649,16 +3751,42 @@
   var symbolIds = /* @__PURE__ */ new Set(["player", "location", "connection"]);
   var clueIds = /* @__PURE__ */ new Set([
     "pokey-name",
+    "vax-login",
     "mailroom-names",
     "paper-password",
     "cave-dream",
     "towel-character",
+    "shovel-price",
+    "rms-author",
+    "cpu-memory",
+    "bus-company",
+    "bear-type",
+    "weight-pounds",
     "treasure-chute",
+    "treasure-places",
     "pc-instructions",
+    "dos-combination",
     "bone-writing",
     "museum-gate",
     "classroom-rule",
+    "key-upgrade",
+    "network-protocol",
+    "ftp-identity",
+    "dug-cpu",
+    "dug-platinum",
+    "state-street",
+    "subway-street",
+    "town-corners",
     "endgame-name",
+  ]);
+  var clueRuleIds = /* @__PURE__ */ new Set([
+    "combination-known",
+    "logged-in",
+    "ftp-connected",
+    "fork-dug",
+    "horseshoe-dug",
+    "treasure-locations-visited",
+    "town-explored",
   ]);
   var itemCategoryIds = /* @__PURE__ */ new Set(["treasure", "tool", "container", "clue", "hazard", "scenery"]);
   var regionAtmosphereIds = /* @__PURE__ */ new Set(["outdoors", "building", "cave", "town", "museum", "endgame"]);
@@ -4136,7 +4264,13 @@
       const text = expectString(message, `${path}.id`);
       return { kind: "message", text };
     }
-    throw new Error(`${path}.kind must be "room", "item", or "message".`);
+    if (kind === "rule") {
+      if (!clueRuleIds.has(id)) {
+        throw new Error(`${path}.id references an unknown clue rule.`);
+      }
+      return { kind: "rule", ruleId: id };
+    }
+    throw new Error(`${path}.kind must be "room", "item", "message", or "rule".`);
   }
   function parseInitialState(value) {
     const state2 = expectRecord(value, "initial-state");
@@ -4844,7 +4978,11 @@
         if (clue === void 0) {
           throw new Error(`Unknown discovered clue "${clueId}".`);
         }
-        return { id: clue.id, title: clue.title, text: clue.text };
+        return {
+          id: clue.id,
+          title: clue.title,
+          text: formatClueText(clue.text, state2),
+        };
       }),
       status: {
         mode:
@@ -7449,7 +7587,9 @@ ${fogPreviewArtRows.join("\n")}`,
       const discovered = clue.triggers.some((trigger) =>
         trigger.kind === "room"
           ? commandResult.state.currentRoom === trigger.roomId && isRoomIlluminated(commandResult.state)
-          : commandResult.messages.includes(trigger.text),
+          : trigger.kind === "message"
+            ? commandResult.messages.includes(trigger.text)
+            : clueRuleMatches(trigger.ruleId, commandResult.state),
       );
       if (discovered) {
         discoveredClues.push(clue.id);
@@ -7477,6 +7617,35 @@ ${fogPreviewArtRows.join("\n")}`,
       },
       highlights,
     };
+  }
+  function clueRuleMatches(ruleId, state2) {
+    switch (ruleId) {
+      case "combination-known":
+        return state2.combinationKnown;
+      case "logged-in":
+        return state2.loggedIn;
+      case "ftp-connected":
+        return state2.ftpIdentity !== null;
+      case "fork-dug":
+        return state2.diggables.fork === null;
+      case "horseshoe-dug":
+        return state2.diggables["horseshoe-boulder-room"] === null;
+      case "treasure-locations-visited": {
+        const locations = ["treasure-room", "cave-entrance", "post-office", "north-end-tunnel"];
+        return locations.every((roomId) => state2.visitedRooms.includes(roomId));
+      }
+      case "town-explored":
+        return roomDefinitions
+          .filter((room) => room.region === "Town" && room.id !== "post-office")
+          .every((room) => state2.visitedRooms.includes(room.id));
+      default:
+        throw new Error(`Unknown clue rule "${String(ruleId)}".`);
+    }
+  }
+  function formatClueText(text, state2) {
+    return text
+      .replace("{combination}", String(state2.combination))
+      .replace("{ftpIdentity}", state2.ftpIdentity ?? "unknown");
   }
   function displayedScore(state2) {
     return state2.endgame ? endgameScore(state2) : regularScore(state2);

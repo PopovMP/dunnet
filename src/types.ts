@@ -183,15 +183,32 @@ export type RegionAtmosphere = "outdoors" | "building" | "cave" | "town" | "muse
 export type ExitState = "available" | "blocked";
 export type ClueId =
   | "pokey-name"
+  | "vax-login"
   | "mailroom-names"
   | "paper-password"
   | "cave-dream"
   | "towel-character"
+  | "shovel-price"
+  | "rms-author"
+  | "cpu-memory"
+  | "bus-company"
+  | "bear-type"
+  | "weight-pounds"
   | "treasure-chute"
+  | "treasure-places"
   | "pc-instructions"
+  | "dos-combination"
   | "bone-writing"
   | "museum-gate"
   | "classroom-rule"
+  | "key-upgrade"
+  | "network-protocol"
+  | "ftp-identity"
+  | "dug-cpu"
+  | "dug-platinum"
+  | "state-street"
+  | "subway-street"
+  | "town-corners"
   | "endgame-name";
 export type ActionCategory = "movement" | "object" | "utility" | "prompt";
 export type ActionTargetScope = "movement" | "room" | "inventory" | "utility";

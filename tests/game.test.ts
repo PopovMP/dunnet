@@ -871,6 +871,123 @@ void test("room clues are discovered in restored states only when the room is li
   assert.ok(lit.state.discoveredClues.includes("pc-instructions"));
 });
 
+void test("records item discoveries, dreams, and generated codes in the journal", () => {
+  const base = createGameState();
+  const towel = dispatchCommand(
+    {
+      ...base,
+      currentRoom: "red-room",
+      visitedRooms: [...base.visitedRooms, "red-room"],
+      turn: 10,
+    },
+    "examine towel",
+  );
+  const dream = dispatchCommand(
+    {
+      ...towel.state,
+      currentRoom: "bedroom",
+    },
+    "sleep",
+  );
+  const combination = dispatchCommand(
+    {
+      ...dream.state,
+      currentRoom: "pc-area",
+      mode: "dos",
+      floppyInserted: true,
+      combination: 731,
+    },
+    "type foo.txt",
+  );
+  const view = createGameView(combination);
+
+  assert.ok(combination.state.discoveredClues.includes("towel-character"));
+  assert.ok(combination.state.discoveredClues.includes("cave-dream"));
+  assert.ok(combination.state.discoveredClues.includes("dos-combination"));
+  assert.ok(view.journal.some((clue) => clue.id === "towel-character"));
+  assert.ok(view.journal.some((clue) => clue.id === "cave-dream"));
+  assert.deepEqual(
+    view.journal.find((clue) => clue.id === "dos-combination")?.text,
+    "The FOO.TXT file gives the three-digit combination 731.",
+  );
+});
+
+void test("records successful computer sessions and excavation findings", () => {
+  const base = createGameState();
+  const pokey = dispatchCommand(
+    {
+      ...base,
+      currentRoom: "computer-room",
+      mode: "unix",
+      loggedIn: true,
+      turn: 10,
+    },
+    "help",
+  );
+  const ftp = dispatchCommand(
+    {
+      ...pokey.state,
+      mode: "ftp",
+      ftpIdentity: "guest@example.test",
+    },
+    "help",
+  );
+  const excavated = dispatchCommand(
+    {
+      ...ftp.state,
+      currentRoom: "fork",
+      mode: "dungeon",
+      inventory: ["lamp", "shovel"],
+    },
+    "dig",
+  );
+  const view = createGameView(excavated);
+
+  assert.ok(excavated.state.discoveredClues.includes("vax-login"));
+  assert.ok(excavated.state.discoveredClues.includes("ftp-identity"));
+  assert.ok(excavated.state.discoveredClues.includes("dug-cpu"));
+  assert.equal(
+    view.journal.find((clue) => clue.id === "ftp-identity")?.text,
+    "The identity used for anonymous FTP to Gamma was guest@example.test.",
+  );
+});
+
+void test("records survey findings only after all relevant locations are explored", () => {
+  const base = createGameState();
+  const townRooms = roomDefinitions
+    .filter((room) => room.region === "Town" && room.id !== "post-office")
+    .map((room) => room.id);
+  const early = dispatchCommand(
+    {
+      ...base,
+      visitedRooms: [...base.visitedRooms, ...townRooms.slice(1)],
+      turn: 10,
+    },
+    "help",
+  );
+  const explored = dispatchCommand(
+    {
+      ...early.state,
+      visitedRooms: [
+        ...new Set<RoomId>([
+          ...early.state.visitedRooms,
+          ...townRooms,
+          "treasure-room",
+          "cave-entrance",
+          "post-office",
+          "north-end-tunnel",
+        ]),
+      ],
+    },
+    "help",
+  );
+
+  assert.ok(!early.state.discoveredClues.includes("town-corners"));
+  assert.ok(!early.state.discoveredClues.includes("treasure-places"));
+  assert.ok(explored.state.discoveredClues.includes("town-corners"));
+  assert.ok(explored.state.discoveredClues.includes("treasure-places"));
+});
+
 function findMovementSegment(view: ReturnType<typeof createGameView>, command: string) {
   const segment = view.locationSegments
     .flat()
